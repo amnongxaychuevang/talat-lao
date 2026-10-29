@@ -18,6 +18,8 @@ import CreateOrderUseCase from '../src/application/use-cases/orders/CreateOrderU
 import CreatePosOrderUseCase from '../src/application/use-cases/orders/CreatePosOrderUseCase';
 import ChangeOrderStatusUseCase from '../src/application/use-cases/orders/ChangeOrderStatusUseCase';
 import UpdateBillUseCase from '../src/application/use-cases/orders/UpdateBillUseCase';
+import SaveStockImportUseCase from '../src/application/use-cases/stock/SaveStockImportUseCase';
+import ReviewStockImportUseCase from '../src/application/use-cases/stock/ReviewStockImportUseCase';
 
 const DEMO_PASSWORD = 'demo1234';
 const DAY = 24 * 60 * 60 * 1000;
@@ -83,31 +85,25 @@ async function main() {
   }
 
   // ── Stock in: a first big round 30 days ago, a second round 10 days ago (re-averages cost) ──
-  const firstRound = await stockImportRepository.create({
+  const saveImport = new SaveStockImportUseCase(stockImportRepository);
+  const reviewImport = new ReviewStockImportUseCase(stockImportRepository);
+  const adminCost = { userId: admin.userId, canSetCost: true };
+  const employeeCost = { userId: employee.userId, canSetCost: false };
+  const firstRound = await saveImport.create({
     lines: PRODUCTS.filter((p) => p[7] > 0).map(([sku, , , , , , cost, qty]) => ({ productId: product.get(sku)!, qty, costPerUnit: cost })),
-    note: 'ล็อตแรก เปิดร้าน', createdBy: admin.userId, canSetCost: true,
-  });
-  await stockImportRepository.approve(firstRound.importId, admin.userId);
-  const secondRound = await stockImportRepository.create({
-    lines: [
-      { productId: product.get('TS-WHT-M')!, qty: 60, costPerUnit: 80 },
-      { productId: product.get('TS-BLK-M')!, qty: 60, costPerUnit: 84 },
-    ],
-    note: 'เติมเสื้อยืดขายดี', createdBy: employee.userId, canSetCost: false,
-  });
+    note: 'ล็อตแรก เปิดร้าน',
+  }, adminCost);
+  await reviewImport.approve(firstRound.importId, admin.userId);
+  const restock = [
+    { productId: product.get('TS-WHT-M')!, qty: 60, costPerUnit: 80 },
+    { productId: product.get('TS-BLK-M')!, qty: 60, costPerUnit: 84 },
+  ];
+  const secondRound = await saveImport.create({ lines: restock, note: 'เติมเสื้อยืดขายดี' }, employeeCost);
   // The employee leaves cost blank; the admin fills it in and approves.
-  await stockImportRepository.update(secondRound.importId, {
-    lines: [
-      { productId: product.get('TS-WHT-M')!, qty: 60, costPerUnit: 80 },
-      { productId: product.get('TS-BLK-M')!, qty: 60, costPerUnit: 84 },
-    ],
-    canSetCost: true,
-  });
-  await stockImportRepository.approve(secondRound.importId, admin.userId);
+  await saveImport.update(secondRound.importId, { lines: restock }, adminCost);
+  await reviewImport.approve(secondRound.importId, admin.userId);
   // One still waiting for the admin (shows on the dashboard).
-  await stockImportRepository.create({
-    lines: [{ productId: product.get('BG-SLING-BLK')!, qty: 30 }], note: 'ของเข้าวันนี้ รอแอดมินใส่ต้นทุน', createdBy: employee.userId, canSetCost: false,
-  });
+  await saveImport.create({ lines: [{ productId: product.get('BG-SLING-BLK')!, qty: 30 }], note: 'ของเข้าวันนี้ รอแอดมินใส่ต้นทุน' }, employeeCost);
   await prisma.stockImport.update({ where: { importId: firstRound.importId }, data: { createdAt: daysAgo(30, 9), approvedAt: daysAgo(30, 10) } });
   await prisma.stockImport.update({ where: { importId: secondRound.importId }, data: { createdAt: daysAgo(10, 9), approvedAt: daysAgo(10, 10) } });
 

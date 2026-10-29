@@ -99,7 +99,7 @@ import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import AddressFields, { type AddressModel } from '../../../components/shop/AddressFields.vue';
-import { backOfficeRepository } from '../../../infrastructure/api/BackOfficeRepository';
+import { customerRepository } from '../../../infrastructure/api/CustomerRepository';
 import type { Customer } from '../../../domain/models/User';
 import type { CustomerProductPrice, PriceTier } from '../../../domain/models/Catalog';
 import { useAuthStore } from '../../../application/stores/auth';
@@ -135,7 +135,7 @@ const saveProfile = async () => {
   savingProfile.value = true;
   profileError.value = '';
   try {
-    fill(await backOfficeRepository.updateCustomer(customerId, {
+    fill(await customerRepository.updateCustomer(customerId, {
       fullName: profile.fullName, phone: profile.phone || undefined, addressDetail: address.detail,
       province: address.province, district: address.district, subDistrict: address.subDistrict, zipcode: address.zipcode,
       password: profile.password || undefined,
@@ -153,7 +153,7 @@ const toggleBan = async () => {
   await dialog.confirm({
     message: t(c.isActive ? 'account.ban_confirm' : 'account.unban_confirm', { name: c.fullName || c.username }),
     tone: c.isActive ? 'danger' : 'primary',
-    onConfirm: async () => fill(await backOfficeRepository.setCustomerActive(customerId, !c.isActive)),
+    onConfirm: async () => fill(await customerRepository.setCustomerActive(customerId, !c.isActive)),
   });
 };
 
@@ -162,7 +162,7 @@ const remove = async () => {
     message: t('customer.delete_confirm', { name: customer.value?.username }),
     tone: 'danger',
     confirmLabel: t('common.delete'),
-    onConfirm: () => backOfficeRepository.deleteCustomer(customerId),
+    onConfirm: () => customerRepository.deleteCustomer(customerId),
   });
   if (ok) await router.push('/admin/customers');
 };
@@ -175,7 +175,7 @@ const sorted = (tiers: PriceTier[]) => [...tiers].sort((a, b) => a.minQty - b.mi
 const loadPrices = async () => {
   pricesLoading.value = true;
   try {
-    prices.value = await backOfficeRepository.getCustomerPrices(customerId, { search: priceSearch.value });
+    prices.value = await customerRepository.getCustomerPrices(customerId, { search: priceSearch.value });
   } finally {
     pricesLoading.value = false;
   }
@@ -205,7 +205,7 @@ const saveTiers = async () => {
   savingTiers.value = true;
   tierError.value = '';
   try {
-    const saved = await backOfficeRepository.setCustomerPrice(customerId, tierProduct.value.productId, tierRows.value);
+    const saved = await customerRepository.setCustomerPrice(customerId, tierProduct.value.productId, tierRows.value);
     tierProduct.value.tiers = saved;
     tiersOpen.value = false;
   } catch (err) {
@@ -217,7 +217,7 @@ const saveTiers = async () => {
 
 onMounted(async () => {
   try {
-    fill(await backOfficeRepository.getCustomer(customerId));
+    fill(await customerRepository.getCustomer(customerId));
   } catch (err) {
     error.value = getErrorMessage(err);
     return;

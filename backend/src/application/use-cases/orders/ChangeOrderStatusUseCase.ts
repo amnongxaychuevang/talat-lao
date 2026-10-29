@@ -1,4 +1,5 @@
 import { fail, forbidden, notFound } from '../../../domain/errors';
+import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
 import { ROLES } from '../../../domain/roles';
 import { PACK_STATUSES, OrderStatus, canMove, mayMoveTo, qtyByProduct } from '../../../domain/orderRules';
 
@@ -8,8 +9,8 @@ import { PACK_STATUSES, OrderStatus, canMove, mayMoveTo, qtyByProduct } from '..
  * cancelling puts every piece back in stock.
  */
 class ChangeOrderStatusUseCase {
-  orderRepository: any;
-  constructor(orderRepository) {
+  orderRepository: IOrderRepository;
+  constructor(orderRepository: IOrderRepository) {
     this.orderRepository = orderRepository;
   }
 

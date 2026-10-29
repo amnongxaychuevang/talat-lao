@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { weightedAverageCost } from './stockCost';
+import { checkAdjustmentLines, importLineCost, weightedAverageCost } from './stockCost';
 import { shippingFee } from './shipping';
 import { parseRange, shopDayKey, dayKeysBetween } from './shopTime';
 
@@ -36,5 +36,19 @@ describe('shop time (UTC+7)', () => {
 
   it('rejects an end before the start', () => {
     expect(() => parseRange('2026-10-10', '2026-10-01')).toThrow();
+  });
+});
+
+describe('stock bills', () => {
+  it('import cost: admin types it, otherwise the line keeps its cost, otherwise the product cost', () => {
+    expect(importLineCost(55, true, 40, 30)).toBe(55);
+    expect(importLineCost(55, false, 40, 30)).toBe(40);
+    expect(importLineCost(undefined, true, undefined, 30)).toBe(30);
+  });
+
+  it('adjustments name each product once and change something', () => {
+    expect(() => checkAdjustmentLines([{ productId: 1, qtyChange: -2 }, { productId: 2, qtyChange: 3 }])).not.toThrow();
+    expect(() => checkAdjustmentLines([{ productId: 1, qtyChange: -2 }, { productId: 1, qtyChange: 3 }])).toThrow('once');
+    expect(() => checkAdjustmentLines([{ productId: 1, qtyChange: 0 }])).toThrow('cannot be 0');
   });
 });

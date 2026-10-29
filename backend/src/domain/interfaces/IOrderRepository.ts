@@ -1,0 +1,26 @@
+import type { ITransactional, Tx } from './Transaction';
+
+export interface OrderLineInput {
+  itemId?: number;
+  productId: number;
+  qty: number;
+  unitPrice: number;
+  costPrice: number;
+  status: string;
+  note?: string | null;
+}
+
+export interface IOrderRepository extends ITransactional {
+  generateOrderNo(): string;
+  getById(orderId: number, tx?: Tx): Promise<any>;
+  /** Active and inactive products by id, for pricing a bill. */
+  productsForSale(productIds: number[], tx: Tx): Promise<Map<number, any>>;
+  /** Minus takes pieces off the shelf (refused when there are not enough), plus puts them back. */
+  moveStock(deltas: Map<number, number>, tx: Tx): Promise<void>;
+  create(data: any, lines: OrderLineInput[], tx: Tx): Promise<any>;
+  update(orderId: number, data: any, tx?: Tx): Promise<any>;
+  replaceItems(orderId: number, lines: OrderLineInput[], tx: Tx): Promise<void>;
+  delete(orderId: number, tx: Tx): Promise<unknown>;
+  findOtherWithSlipHash(slipHash: string, orderId: number): Promise<any | null>;
+  findOtherWithPaymentRef(paymentRef: string, orderId: number): Promise<any | null>;
+}

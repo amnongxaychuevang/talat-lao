@@ -11,17 +11,11 @@ const publicUser = {
   lastLogin: true, createdAt: true,
 } as const;
 
-export interface ProfileInput {
-  fullName?: string;
-  phone?: string;
-  addressDetail?: string;
-  province?: string;
-  district?: string;
-  subDistrict?: string;
-  zipcode?: string;
-}
+import type { IUserRepository, ProfileInput } from '../../domain/interfaces/IUserRepository';
 
-class UserRepository {
+export type { ProfileInput };
+
+class UserRepository implements IUserRepository {
   findById(userId: number) {
     return prisma.user.findUnique({ where: { userId } });
   }

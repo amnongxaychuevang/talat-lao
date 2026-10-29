@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { billTotals, billProfit, canMove, mayMoveTo, nextStatuses, stockDeltas } from './orderRules';
+import { billTotals, billProfit, canMove, canSeeOrder, guestOwnsOrder, mayMoveTo, nextStatuses, stockDeltas } from './orderRules';
 
 describe('billTotals', () => {
   it('does not charge freebie or claim lines and adds shipping after the discount', () => {
@@ -57,5 +57,30 @@ describe('stockDeltas', () => {
   it('adds and returns the difference only', () => {
     const deltas = stockDeltas([{ productId: 1, qty: 4 }, { productId: 2, qty: 2 }], [{ productId: 1, qty: 6 }, { productId: 3, qty: 1 }]);
     expect(Object.fromEntries(deltas)).toEqual({ 1: 2, 2: -2, 3: 1 });
+  });
+});
+
+describe('who may see a bill', () => {
+  const bill = { customerId: 7, status: 'paid' as const, contactPhone: '081-234-5678' };
+
+  it('customers see only their own', () => {
+    expect(canSeeOrder(bill, { userId: 7, role: 'customer' })).toBe(true);
+    expect(canSeeOrder(bill, { userId: 8, role: 'customer' })).toBe(false);
+  });
+
+  it('pack team sees only bills sent to packing', () => {
+    expect(canSeeOrder(bill, { userId: 1, role: 'pack_team' })).toBe(false);
+    expect(canSeeOrder({ ...bill, status: 'confirmed' }, { userId: 1, role: 'pack_team' })).toBe(true);
+  });
+
+  it('sales desk sees everything; nobody signed out does', () => {
+    expect(canSeeOrder(bill, { userId: 1, role: 'employee' })).toBe(true);
+    expect(canSeeOrder(bill, null)).toBe(false);
+  });
+
+  it('guests match by phone digits, never by an empty phone', () => {
+    expect(guestOwnsOrder(bill, '0812345678')).toBe(true);
+    expect(guestOwnsOrder(bill, '0812345679')).toBe(false);
+    expect(guestOwnsOrder({ contactPhone: '' }, '')).toBe(false);
   });
 });

@@ -5,7 +5,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { STATUS_BADGE, type OrderStatus } from '../domain/models/Order';
-import { APPROVAL_BADGE, type ApprovalStatus } from '../domain/models/BackOffice';
+import { APPROVAL_BADGE, type ApprovalStatus } from '../domain/models/Approval';
 
 const props = withDefaults(defineProps<{ status: string; group?: 'orderStatus' | 'approval' | 'slipStatus' }>(), { group: 'orderStatus' });
 

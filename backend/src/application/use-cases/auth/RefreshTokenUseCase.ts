@@ -1,10 +1,11 @@
 import { fail } from '../../../domain/errors';
+import type { IRefreshTokenRepository } from '../../../domain/interfaces/IUserRepository';
 import { signAccessToken, sessionUser } from './tokens';
 
 // Swaps a refresh token for a new pair (rotation): the old one stops working at once.
 class RefreshTokenUseCase {
-  refreshTokenRepository: any;
-  constructor(refreshTokenRepository) {
+  refreshTokenRepository: IRefreshTokenRepository;
+  constructor(refreshTokenRepository: IRefreshTokenRepository) {
     this.refreshTokenRepository = refreshTokenRepository;
   }
 

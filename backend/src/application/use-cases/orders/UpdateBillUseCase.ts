@@ -2,6 +2,9 @@ import { fail, forbidden } from '../../../domain/errors';
 import { isSalesDesk } from '../../../domain/roles';
 import { unitPriceFor } from '../../../domain/pricing';
 import { EDITABLE_STATUSES, billTotals, stockDeltas } from '../../../domain/orderRules';
+import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
+import type { IPricingRepository } from '../../../domain/interfaces/IPricingRepository';
+import type { IShippingRepository } from '../../../domain/interfaces/IShippingRepository';
 import { quoteShipping } from './pricedLines';
 
 export interface BillLineInput {
@@ -30,8 +33,8 @@ export interface UpdateBillInput {
  * Stock follows every quantity change; existing lines keep the cost they were sold at.
  */
 class UpdateBillUseCase {
-  orderRepository: any; pricingRepository: any; shippingRepository: any;
-  constructor(orderRepository, pricingRepository, shippingRepository) {
+  orderRepository: IOrderRepository; pricingRepository: IPricingRepository; shippingRepository: IShippingRepository;
+  constructor(orderRepository: IOrderRepository, pricingRepository: IPricingRepository, shippingRepository: IShippingRepository) {
     this.orderRepository = orderRepository;
     this.pricingRepository = pricingRepository;
     this.shippingRepository = shippingRepository;

@@ -1,11 +1,12 @@
 import crypto from 'crypto';
 import prisma from '../database/PrismaClient';
+import type { IRefreshTokenRepository } from '../../domain/interfaces/IUserRepository';
 
 const DAYS = Number(process.env.REFRESH_TOKEN_DAYS || 30);
 const hash = (raw: string) => crypto.createHash('sha256').update(raw).digest('hex');
 
 // Only the hash is stored, so a database leak does not hand out working sessions.
-class RefreshTokenRepository {
+class RefreshTokenRepository implements IRefreshTokenRepository {
   async issue(userId: number, userAgent?: string) {
     const rawToken = crypto.randomBytes(48).toString('base64url');
     await prisma.refreshToken.create({

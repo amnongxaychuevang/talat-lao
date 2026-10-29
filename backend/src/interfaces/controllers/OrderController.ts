@@ -11,9 +11,8 @@ import ChangeOrderStatusUseCase from '../../application/use-cases/orders/ChangeO
 import DeleteOrderUseCase from '../../application/use-cases/orders/DeleteOrderUseCase';
 import SubmitSlipUseCase from '../../application/use-cases/orders/SubmitSlipUseCase';
 import { presentOrder } from '../../application/presenters/OrderPresenter';
-import { PACK_STATUSES } from '../../domain/orderRules';
+import { PACK_STATUSES, canSeeOrder, guestOwnsOrder } from '../../domain/orderRules';
 import { ROLES, isSalesDesk } from '../../domain/roles';
-import { digitsOnly } from '../../domain/address';
 import { fail, notFound } from '../../domain/errors';
 import { audit, idParam, pageParams, viewer } from './http';
 
@@ -24,19 +23,16 @@ const changeStatusUseCase = new ChangeOrderStatusUseCase(orderRepository);
 const deleteOrderUseCase = new DeleteOrderUseCase(orderRepository);
 const submitSlipUseCase = new SubmitSlipUseCase(orderRepository, slipVerifier, { saveSlip, removeSlip, sha256 });
 
-// The order this caller may see: customers their own, pack team only bills sent to packing.
+// Someone else's bill answers "not found", so its existence is not given away.
 async function visibleOrder(req: any) {
   const order = await orderRepository.getById(idParam(req.params.id));
-  const role = req.user?.role;
-  if (role === ROLES.customer && order.customerId !== req.user.userId) throw notFound('Order not found');
-  if (role === ROLES.packTeam && !PACK_STATUSES.includes(order.status as any)) throw notFound('Order not found');
+  if (!canSeeOrder(order as any, req.user)) throw notFound('Order not found');
   return order;
 }
 
-// Guests prove the order is theirs with order number + the phone used at checkout.
 async function guestOrder(orderNo: string, phone: string) {
   const order = await orderRepository.findByOrderNo(String(orderNo || '').trim());
-  if (!order || digitsOnly(order.contactPhone) !== digitsOnly(phone) || !digitsOnly(phone)) throw notFound('Order not found');
+  if (!order || !guestOwnsOrder(order, phone)) throw notFound('Order not found');
   return order;
 }
 

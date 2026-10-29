@@ -93,8 +93,8 @@ import ExportButtons from '../../components/admin/ExportButtons.vue';
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
-import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory } from '../../domain/models/BackOffice';
+import { expenseRepository } from '../../infrastructure/api/ExpenseRepository';
+import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory } from '../../domain/models/Expense';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
 import { shopToday, useFormat } from '../../composables/useFormat';
@@ -122,7 +122,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await backOfficeRepository.getExpenses({ search: search.value, status: status.value || undefined, category: category.value || undefined, page: page.value, limit });
+    const res = await expenseRepository.getExpenses({ search: search.value, status: status.value || undefined, category: category.value || undefined, page: page.value, limit });
     expenses.value = res.expenses;
     total.value = res.total;
   } catch (err) {
@@ -150,7 +150,7 @@ const save = async () => {
   saving.value = true;
   formError.value = '';
   try {
-    await backOfficeRepository.createExpense({ ...form, note: form.note || undefined });
+    await expenseRepository.createExpense({ ...form, note: form.note || undefined });
     modalOpen.value = false;
     reload();
   } catch (err) {
@@ -164,7 +164,7 @@ const decide = async (e: Expense, decision: 'approve' | 'reject') => {
   const ok = await dialog.confirm({
     message: t(decision === 'approve' ? 'expense.approve_confirm' : 'expense.reject_confirm', { title: e.title, amount: f.baht(e.amount) }),
     tone: decision === 'approve' ? 'primary' : 'danger',
-    onConfirm: () => backOfficeRepository.decideExpense(e.expenseId, decision),
+    onConfirm: () => expenseRepository.decideExpense(e.expenseId, decision),
   });
   if (ok) void load();
 };

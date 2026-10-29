@@ -112,8 +112,8 @@ import { onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ProductPicker from '../../components/admin/ProductPicker.vue';
-import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
-import { ADJUSTMENT_REASONS, type AdjustmentReason, type StockAdjustment } from '../../domain/models/BackOffice';
+import { stockRepository } from '../../infrastructure/api/StockRepository';
+import { ADJUSTMENT_REASONS, type AdjustmentReason, type StockAdjustment } from '../../domain/models/Stock';
 import type { Product } from '../../domain/models/Catalog';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
@@ -146,7 +146,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await backOfficeRepository.getStockAdjustments({ search: search.value, status: status.value || undefined, reason: reason.value || undefined, page: page.value, limit });
+    const res = await stockRepository.getStockAdjustments({ search: search.value, status: status.value || undefined, reason: reason.value || undefined, page: page.value, limit });
     rows.value = res.adjustments;
     total.value = res.total;
   } catch (err) {
@@ -188,7 +188,7 @@ const save = async () => {
   saving.value = true;
   formError.value = '';
   try {
-    await backOfficeRepository.createStockAdjustment({
+    await stockRepository.createStockAdjustment({
       reason: form.reason,
       note: form.note || undefined,
       items: lines.value.map((l) => ({ productId: l.productId, qtyChange: l.qtyChange })),
@@ -206,7 +206,7 @@ const decide = async (row: StockAdjustment, decision: 'approve' | 'reject') => {
   const ok = await dialog.confirm({
     message: t(decision === 'approve' ? 'adjustment.approve_confirm' : 'adjustment.reject_confirm', { no: row.adjustmentNo }),
     tone: decision === 'approve' ? 'primary' : 'danger',
-    onConfirm: () => backOfficeRepository.decideStockAdjustment(row.adjustmentId, decision),
+    onConfirm: () => stockRepository.decideStockAdjustment(row.adjustmentId, decision),
   });
   if (ok) void load();
 };

@@ -1,11 +1,12 @@
 import { forbidden } from '../../../domain/errors';
+import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
 import { isAdmin } from '../../../domain/roles';
 import { qtyByProduct } from '../../../domain/orderRules';
 
 // Admin only. Stock comes back unless the goods already left or the order was cancelled.
 class DeleteOrderUseCase {
-  orderRepository: any;
-  constructor(orderRepository) {
+  orderRepository: IOrderRepository;
+  constructor(orderRepository: IOrderRepository) {
     this.orderRepository = orderRepository;
   }
 

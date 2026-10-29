@@ -2,18 +2,7 @@
 // the bank, so edited or made-up slips fail here. Without an API key every slip goes to
 // staff for a manual check.
 
-export interface SlipReading {
-  ok: boolean;
-  transRef?: string;
-  amount?: number;
-  receiverName?: string;
-  message: string;
-}
-
-export interface ISlipVerifier {
-  readonly enabled: boolean;
-  verify(buffer: Buffer, mimetype: string): Promise<SlipReading>;
-}
+import type { ISlipVerifier, SlipReading } from '../../domain/interfaces/ISlipVerifier';
 
 class EasySlipVerifier implements ISlipVerifier {
   get enabled() {

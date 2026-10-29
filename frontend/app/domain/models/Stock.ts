@@ -1,11 +1,6 @@
-export type ApprovalStatus = 'pending' | 'approved' | 'rejected';
+import type { ApprovalStatus } from './Approval';
 
-export const APPROVAL_BADGE: Record<ApprovalStatus, string> = {
-  pending: 'badge-warning',
-  approved: 'badge-success',
-  rejected: 'badge-danger',
-};
-
+// Receiving bills (stock in, with this round's cost).
 export interface StockImportItem {
   itemId: number;
   productId: number;
@@ -37,41 +32,7 @@ export interface StockImportInput {
   approveNow?: boolean;
 }
 
-export type ExpenseCategory = 'salary' | 'electricity' | 'water' | 'supplies' | 'rent' | 'other';
-export const EXPENSE_CATEGORIES: ExpenseCategory[] = ['salary', 'electricity', 'water', 'supplies', 'rent', 'other'];
-
-export interface Expense {
-  expenseId: number;
-  expenseNo: string;
-  category: ExpenseCategory;
-  title: string;
-  amount: number;
-  note: string | null;
-  status: ApprovalStatus;
-  createdAt: string;
-  approvedAt: string | null;
-  creator: { userId: number; username: string } | null;
-  approver: { userId: number; username: string } | null;
-}
-
-export interface ExpenseInput {
-  title: string;
-  amount: number;
-  category: ExpenseCategory;
-  note?: string;
-}
-
-export interface AuditLog {
-  auditId: number;
-  action: string;
-  entityType: string | null;
-  entityId: string | null;
-  detail: unknown;
-  ipAddress: string | null;
-  createdAt: string;
-  user: { userId: number; username: string; role: string } | null;
-}
-
+// Stock adjustments: damaged, lost or miscounted pieces.
 export type AdjustmentReason = 'damaged' | 'lost' | 'count_correction' | 'sample' | 'other';
 export const ADJUSTMENT_REASONS: AdjustmentReason[] = ['damaged', 'lost', 'count_correction', 'sample', 'other'];
 

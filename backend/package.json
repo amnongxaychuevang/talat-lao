@@ -12,7 +12,6 @@
     "db:seed": "ts-node -T prisma/seed.ts",
     "db:import-addresses": "ts-node -T prisma/import-thai-addresses.ts",
     "prisma:generate": "prisma generate",
-    "prisma:push": "prisma db push",
     "db:seed:demo": "ts-node -T prisma/seed-demo.ts",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",

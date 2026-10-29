@@ -105,8 +105,8 @@ import { onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ProductPicker from '../../components/admin/ProductPicker.vue';
-import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
-import type { StockImport } from '../../domain/models/BackOffice';
+import { stockRepository } from '../../infrastructure/api/StockRepository';
+import type { StockImport } from '../../domain/models/Stock';
 import type { Product } from '../../domain/models/Catalog';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
@@ -134,7 +134,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await backOfficeRepository.getStockImports({ search: search.value, status: status.value || undefined, page: page.value, limit });
+    const res = await stockRepository.getStockImports({ search: search.value, status: status.value || undefined, page: page.value, limit });
     imports.value = res.imports;
     total.value = res.total;
   } catch (err) {
@@ -177,8 +177,8 @@ const save = async () => {
   formError.value = '';
   try {
     const items = lines.value.map((l) => ({ productId: l.productId, qty: l.qty, ...(authStore.isAdmin ? { costPerUnit: Number(l.costPerUnit) || 0 } : {}) }));
-    if (editing.value) await backOfficeRepository.updateStockImport(editing.value.importId, { items, note: note.value || undefined });
-    else await backOfficeRepository.createStockImport({ items, note: note.value || undefined, approveNow: approveNow.value || undefined });
+    if (editing.value) await stockRepository.updateStockImport(editing.value.importId, { items, note: note.value || undefined });
+    else await stockRepository.createStockImport({ items, note: note.value || undefined, approveNow: approveNow.value || undefined });
     editorOpen.value = false;
     void load();
   } catch (err) {
@@ -192,7 +192,7 @@ const decide = async (row: StockImport, decision: 'approve' | 'reject') => {
   const ok = await dialog.confirm({
     message: t(decision === 'approve' ? 'stockImport.approve_confirm' : 'stockImport.reject_confirm', { no: row.importNo }),
     tone: decision === 'approve' ? 'primary' : 'danger',
-    onConfirm: () => backOfficeRepository.decideStockImport(row.importId, decision),
+    onConfirm: () => stockRepository.decideStockImport(row.importId, decision),
   });
   if (ok) void load();
 };

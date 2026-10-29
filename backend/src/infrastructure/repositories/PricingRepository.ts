@@ -1,9 +1,10 @@
 import prisma, { Tx } from '../database/PrismaClient';
 import type { PriceTier } from '../../domain/pricing';
+import type { IPricingRepository, TierMap } from '../../domain/interfaces/IPricingRepository';
 
-export type TierMap = Map<number, PriceTier[]>;
+export type { TierMap };
 
-class PricingRepository {
+class PricingRepository implements IPricingRepository {
   // productId → steps (ascending) for one customer. Guests and staff have none.
   async tierMap(customerId: number | null | undefined, productIds?: number[], db: Tx = prisma): Promise<TierMap> {
     const map: TierMap = new Map();

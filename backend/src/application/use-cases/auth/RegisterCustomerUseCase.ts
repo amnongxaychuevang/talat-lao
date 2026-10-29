@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { fail } from '../../../domain/errors';
 import { ROLES } from '../../../domain/roles';
+import type { IRefreshTokenRepository, IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { signAccessToken, sessionUser } from './tokens';
 
 export interface RegisterInput {
@@ -17,8 +18,8 @@ export interface RegisterInput {
 
 // Self sign-up: username + password + phone + address. No email needed.
 class RegisterCustomerUseCase {
-  userRepository: any; refreshTokenRepository: any;
-  constructor(userRepository, refreshTokenRepository) {
+  userRepository: IUserRepository; refreshTokenRepository: IRefreshTokenRepository;
+  constructor(userRepository: IUserRepository, refreshTokenRepository: IRefreshTokenRepository) {
     this.userRepository = userRepository;
     this.refreshTokenRepository = refreshTokenRepository;
   }

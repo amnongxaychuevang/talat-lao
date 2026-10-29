@@ -1,4 +1,6 @@
 import { fail } from '../../../domain/errors';
+import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
+import type { ISlipStorage, ISlipVerifier } from '../../../domain/interfaces/ISlipVerifier';
 
 /**
  * Customer (or staff) attaches a transfer slip to an unpaid order.
@@ -8,8 +10,8 @@ import { fail } from '../../../domain/errors';
  * - Verifier off: waits for staff to check it by hand.
  */
 class SubmitSlipUseCase {
-  orderRepository: any; slipVerifier: any; storage: { saveSlip: Function; removeSlip: Function; sha256: Function };
-  constructor(orderRepository, slipVerifier, storage) {
+  orderRepository: IOrderRepository; slipVerifier: ISlipVerifier; storage: ISlipStorage;
+  constructor(orderRepository: IOrderRepository, slipVerifier: ISlipVerifier, storage: ISlipStorage) {
     this.orderRepository = orderRepository;
     this.slipVerifier = slipVerifier;
     this.storage = storage;

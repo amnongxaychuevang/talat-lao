@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import prisma, { Tx } from '../database/PrismaClient';
 import { fail, notFound } from '../../domain/errors';
+import type { IOrderRepository, OrderLineInput } from '../../domain/interfaces/IOrderRepository';
 
 export const orderInclude = {
   items: { include: { product: { select: { productId: true, sku: true, name: true, imageUrl: true } } }, orderBy: { itemId: 'asc' } },
@@ -9,15 +10,7 @@ export const orderInclude = {
   confirmer: { select: { userId: true, username: true } },
 } as const;
 
-export interface OrderLineInput {
-  itemId?: number;
-  productId: number;
-  qty: number;
-  unitPrice: number;
-  costPrice: number;
-  status: string;
-  note?: string | null;
-}
+export type { OrderLineInput };
 
 export interface OrderListQuery {
   search?: string;
@@ -31,7 +24,7 @@ export interface OrderListQuery {
   limit?: number;
 }
 
-class OrderRepository {
+class OrderRepository implements IOrderRepository {
   transaction<T>(fn: (tx: Tx) => Promise<T>) {
     return prisma.$transaction(fn, { timeout: 20000 });
   }

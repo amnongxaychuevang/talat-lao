@@ -43,8 +43,8 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
-import type { AuditLog } from '../../domain/models/BackOffice';
+import { adminRepository } from '../../infrastructure/api/AdminRepository';
+import type { AuditLog } from '../../domain/models/AuditLog';
 import { useFormat } from '../../composables/useFormat';
 import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
@@ -68,7 +68,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await backOfficeRepository.getAuditLogs({ search: search.value, action: action.value || undefined, page: page.value, limit });
+    const res = await adminRepository.getAuditLogs({ search: search.value, action: action.value || undefined, page: page.value, limit });
     logs.value = res.logs;
     total.value = res.total;
   } catch (err) {

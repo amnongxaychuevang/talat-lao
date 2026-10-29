@@ -60,7 +60,7 @@
 import ExportButtons from '../../../components/admin/ExportButtons.vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { backOfficeRepository } from '../../../infrastructure/api/BackOfficeRepository';
+import { customerRepository } from '../../../infrastructure/api/CustomerRepository';
 import type { Customer } from '../../../domain/models/User';
 import { useDialog } from '../../../composables/useDialog';
 import { shopToday, useFormat } from '../../../composables/useFormat';
@@ -84,7 +84,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await backOfficeRepository.getCustomers({ search: search.value, status: status.value || undefined, page: page.value, limit });
+    const res = await customerRepository.getCustomers({ search: search.value, status: status.value || undefined, page: page.value, limit });
     customers.value = res.customers;
     total.value = res.total;
   } catch (err) {
@@ -101,7 +101,7 @@ const toggleBan = async (c: Customer) => {
   const ok = await dialog.confirm({
     message: t(c.isActive ? 'account.ban_confirm' : 'account.unban_confirm', { name: c.fullName || c.username }),
     tone: c.isActive ? 'danger' : 'primary',
-    onConfirm: async () => Object.assign(c, await backOfficeRepository.setCustomerActive(c.userId, !c.isActive)),
+    onConfirm: async () => Object.assign(c, await customerRepository.setCustomerActive(c.userId, !c.isActive)),
   });
   if (ok) void load();
 };

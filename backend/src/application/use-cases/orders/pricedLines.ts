@@ -2,7 +2,10 @@ import { fail } from '../../../domain/errors';
 import { unitPriceFor } from '../../../domain/pricing';
 import { qtyByProduct, OrderItemStatus } from '../../../domain/orderRules';
 import { shippingFee } from '../../../domain/shipping';
-import type { Tx } from '../../../infrastructure/database/PrismaClient';
+import type { Tx } from '../../../domain/interfaces/Transaction';
+import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
+import type { IPricingRepository } from '../../../domain/interfaces/IPricingRepository';
+import type { IShippingRepository } from '../../../domain/interfaces/IShippingRepository';
 
 export interface CartLine {
   productId: number;
@@ -16,7 +19,7 @@ export interface CartLine {
 export async function takeAndPrice(
   lines: CartLine[],
   customerId: number | null,
-  deps: { orderRepository: any; pricingRepository: any },
+  deps: { orderRepository: IOrderRepository; pricingRepository: IPricingRepository },
   tx: Tx,
 ) {
   if (!lines?.length) throw fail('Order must contain at least one item');
@@ -43,7 +46,7 @@ export async function takeAndPrice(
   });
 }
 
-export async function quoteShipping(shippingRepository: any, courier: string, pieces: number, tx: Tx) {
+export async function quoteShipping(shippingRepository: IShippingRepository, courier: string, pieces: number, tx: Tx) {
   const rate = await shippingRepository.find(courier, tx);
   if (!rate || !rate.isActive) throw fail('Selected courier is not available');
   return shippingFee(rate, pieces);

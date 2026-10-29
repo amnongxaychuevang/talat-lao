@@ -1,5 +1,5 @@
 import type { OrderStatus } from './Order';
-import type { ExpenseCategory } from './BackOffice';
+import type { ExpenseCategory } from './Expense';
 
 export interface SalesSummary {
   netSales: number;

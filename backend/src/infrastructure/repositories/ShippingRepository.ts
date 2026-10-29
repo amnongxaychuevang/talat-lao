@@ -1,4 +1,5 @@
 import prisma, { Tx } from '../database/PrismaClient';
+import type { IShippingRepository } from '../../domain/interfaces/IShippingRepository';
 
 // Starting values only; admin changes them in the back office.
 const DEFAULT_RATES = [
@@ -17,7 +18,7 @@ const toView = (r: any) => ({
   sortOrder: r.sortOrder,
 });
 
-class ShippingRepository {
+class ShippingRepository implements IShippingRepository {
   async ensureDefaults() {
     for (const rate of DEFAULT_RATES) {
       await prisma.shippingRate.upsert({ where: { courier: rate.courier }, update: {}, create: rate as any });

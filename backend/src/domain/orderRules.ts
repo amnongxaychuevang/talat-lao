@@ -1,5 +1,6 @@
 import { ROLES, Role } from './roles';
 import { round2 } from './money';
+import { digitsOnly } from './address';
 
 export type OrderStatus = 'pending_payment' | 'paid' | 'confirmed' | 'packed' | 'shipped' | 'pack_failed' | 'cancelled';
 export type OrderItemStatus = 'normal' | 'freebie' | 'claim' | 'other';
@@ -37,6 +38,19 @@ const ROLES_FOR_TARGET: Record<OrderStatus, Role[]> = {
   pack_failed: PACK_ROLES,
   shipped: PACK_ROLES,
   cancelled: [ROLES.admin, ROLES.employee],
+};
+
+/** Customers see their own bills, the pack team only bills sent to packing, the sales desk all. */
+export const canSeeOrder = (order: { customerId: number | null; status: OrderStatus }, viewer: { userId: number; role: string } | null | undefined) => {
+  if (viewer?.role === ROLES.customer) return order.customerId === viewer.userId;
+  if (viewer?.role === ROLES.packTeam) return PACK_STATUSES.includes(order.status);
+  return !!viewer;
+};
+
+/** Guests prove a bill is theirs with the phone number given at checkout. */
+export const guestOwnsOrder = (order: { contactPhone: string | null }, phone: string | null | undefined) => {
+  const given = digitsOnly(phone);
+  return !!given && digitsOnly(order.contactPhone) === given;
 };
 
 export const canMove = (from: OrderStatus, to: OrderStatus) => TRANSITIONS[from].includes(to);

@@ -2,6 +2,9 @@ import { fail } from '../../../domain/errors';
 import { ROLES } from '../../../domain/roles';
 import { billTotals } from '../../../domain/orderRules';
 import { formatAddress, AddressParts } from '../../../domain/address';
+import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
+import type { IPricingRepository } from '../../../domain/interfaces/IPricingRepository';
+import type { IShippingRepository } from '../../../domain/interfaces/IShippingRepository';
 import { takeAndPrice, quoteShipping, CartLine } from './pricedLines';
 
 export interface CreateOrderInput {
@@ -20,8 +23,8 @@ export interface CreateOrderInput {
  * shipping fee are always worked out here, so nobody can change them.
  */
 class CreateOrderUseCase {
-  orderRepository: any; pricingRepository: any; shippingRepository: any;
-  constructor(orderRepository, pricingRepository, shippingRepository) {
+  orderRepository: IOrderRepository; pricingRepository: IPricingRepository; shippingRepository: IShippingRepository;
+  constructor(orderRepository: IOrderRepository, pricingRepository: IPricingRepository, shippingRepository: IShippingRepository) {
     this.orderRepository = orderRepository;
     this.pricingRepository = pricingRepository;
     this.shippingRepository = shippingRepository;

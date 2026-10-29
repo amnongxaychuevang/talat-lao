@@ -83,7 +83,7 @@ import CustomerPicker from '../../components/admin/CustomerPicker.vue';
 import ProductPicker from '../../components/admin/ProductPicker.vue';
 import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
 import { orderRepository } from '../../infrastructure/api/OrderRepository';
-import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
+import { customerRepository } from '../../infrastructure/api/CustomerRepository';
 import { shippingFee, unitPriceFor, type Courier, type PriceTier, type Product, type ShippingRate } from '../../domain/models/Catalog';
 import type { Customer } from '../../domain/models/User';
 import { useFormat } from '../../composables/useFormat';
@@ -121,7 +121,7 @@ watch(customer, async (c) => {
   form.recipientName = c?.fullName || '';
   form.contactPhone = c?.phone || '';
   if (!c) return;
-  const prices = await backOfficeRepository.getCustomerPrices(c.userId);
+  const prices = await customerRepository.getCustomerPrices(c.userId);
   tiers.value = new Map(prices.filter((p) => p.tiers.length).map((p) => [p.productId, p.tiers]));
 });
 

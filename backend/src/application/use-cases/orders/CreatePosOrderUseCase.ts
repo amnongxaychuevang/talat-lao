@@ -2,6 +2,10 @@ import { fail, forbidden, notFound } from '../../../domain/errors';
 import { ROLES, isSalesDesk } from '../../../domain/roles';
 import { billTotals } from '../../../domain/orderRules';
 import { formatAddress, AddressParts } from '../../../domain/address';
+import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
+import type { IPricingRepository } from '../../../domain/interfaces/IPricingRepository';
+import type { IShippingRepository } from '../../../domain/interfaces/IShippingRepository';
+import type { IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { takeAndPrice, quoteShipping, CartLine } from './pricedLines';
 
 export interface CreatePosOrderInput {
@@ -20,8 +24,8 @@ export interface CreatePosOrderInput {
 
 // Staff/admin key in an order for a walk-in or LINE customer.
 class CreatePosOrderUseCase {
-  orderRepository: any; pricingRepository: any; shippingRepository: any; userRepository: any;
-  constructor(orderRepository, pricingRepository, shippingRepository, userRepository) {
+  orderRepository: IOrderRepository; pricingRepository: IPricingRepository; shippingRepository: IShippingRepository; userRepository: IUserRepository;
+  constructor(orderRepository: IOrderRepository, pricingRepository: IPricingRepository, shippingRepository: IShippingRepository, userRepository: IUserRepository) {
     this.orderRepository = orderRepository;
     this.pricingRepository = pricingRepository;
     this.shippingRepository = shippingRepository;

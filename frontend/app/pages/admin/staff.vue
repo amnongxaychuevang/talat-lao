@@ -78,7 +78,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
+import { adminRepository } from '../../infrastructure/api/AdminRepository';
 import { STAFF_ROLES, type Account, type Role } from '../../domain/models/User';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
@@ -105,7 +105,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    staff.value = await backOfficeRepository.getStaff();
+    staff.value = await adminRepository.getStaff();
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {
@@ -132,9 +132,9 @@ const save = async () => {
   try {
     const common = { fullName: form.fullName || undefined, phone: form.phone || undefined };
     if (editing.value) {
-      await backOfficeRepository.updateStaff(editing.value.userId, { ...common, role: form.role, password: form.password || undefined });
+      await adminRepository.updateStaff(editing.value.userId, { ...common, role: form.role, password: form.password || undefined });
     } else {
-      await backOfficeRepository.createStaff({ ...common, username: form.username, password: form.password, role: form.role });
+      await adminRepository.createStaff({ ...common, username: form.username, password: form.password, role: form.role });
     }
     editorOpen.value = false;
     void load();
@@ -149,7 +149,7 @@ const toggleBan = async (u: Account) => {
   const ok = await dialog.confirm({
     message: t(u.isActive ? 'account.ban_confirm' : 'account.unban_confirm', { name: u.username }),
     tone: u.isActive ? 'danger' : 'primary',
-    onConfirm: () => backOfficeRepository.setUserActive(u.userId, !u.isActive),
+    onConfirm: () => adminRepository.setUserActive(u.userId, !u.isActive),
   });
   if (ok) void load();
 };

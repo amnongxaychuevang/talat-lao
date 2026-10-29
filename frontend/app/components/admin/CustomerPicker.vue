@@ -31,7 +31,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
+import { customerRepository } from '../../infrastructure/api/CustomerRepository';
 import type { Customer } from '../../domain/models/User';
 import { useSearch } from '../../composables/useSearch';
 
@@ -43,7 +43,7 @@ const results = ref<Customer[]>([]);
 const open = ref(false);
 
 const { input, onInput, clear } = useSearch(async (search) => {
-  results.value = search ? (await backOfficeRepository.getCustomers({ search, limit: 10 })).customers : [];
+  results.value = search ? (await customerRepository.getCustomers({ search, limit: 10 })).customers : [];
   open.value = true;
 }, 250);
 
