@@ -550,5 +550,12 @@
     "pack": "New order to pack",
     "sound_on": "Turn alert sound on",
     "sound_off": "Turn alert sound off"
+  },
+  "export": {
+    "excel": "Excel",
+    "pdf": "Print / PDF",
+    "preparing": "Preparing…",
+    "excel_hint": "Download what is on screen as an Excel file",
+    "pdf_hint": "Print, or choose \"Save as PDF\" in the print window"
   }
 }

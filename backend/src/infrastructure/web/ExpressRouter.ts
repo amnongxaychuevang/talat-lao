@@ -14,6 +14,7 @@ import expenseController from '../../interfaces/controllers/ExpenseController';
 import customerController from '../../interfaces/controllers/CustomerController';
 import staffController from '../../interfaces/controllers/StaffController';
 import reportController from '../../interfaces/controllers/ReportController';
+import exportController from '../../interfaces/controllers/ExportController';
 import paymentSettingController from '../../interfaces/controllers/PaymentSettingController';
 
 // Middlewares
@@ -98,6 +99,7 @@ router.post('/orders/track/slip', guestOrderLimiter, uploadImage('slip'), valida
 router.get('/orders/my', verifyToken, orderController.myOrders);
 router.post('/orders/pos', verifyToken, SALES, validate(posOrderCreateSchema), orderController.createPos);
 router.get('/orders', verifyToken, BACK_OFFICE, orderController.list);
+router.get('/orders/export', verifyToken, ADMIN, exportController.orders);
 router.get('/orders/activity', verifyToken, BACK_OFFICE, orderController.activity);
 router.get('/orders/status-counts', verifyToken, BACK_OFFICE, orderController.countByStatus);
 router.get('/orders/:id', verifyToken, orderController.get);
@@ -118,12 +120,14 @@ router.patch('/stock-imports/:id/reject', verifyToken, ADMIN, stockImportControl
 
 // ─── 7. Expenses ─────────────────────────────────────────
 router.get('/expenses', verifyToken, SALES, expenseController.list);
+router.get('/expenses/export', verifyToken, ADMIN, exportController.expenses);
 router.post('/expenses', verifyToken, SALES, validate(expenseCreateSchema), expenseController.create);
 router.patch('/expenses/:id/approve', verifyToken, ADMIN, expenseController.approve);
 router.patch('/expenses/:id/reject', verifyToken, ADMIN, expenseController.reject);
 
 // ─── 8. Customers ────────────────────────────────────────
 router.get('/customers', verifyToken, SALES, customerController.list);
+router.get('/customers/export', verifyToken, ADMIN, exportController.customers);
 router.get('/customers/:id', verifyToken, SALES, customerController.get);
 router.put('/customers/:id', verifyToken, SALES, validate(customerUpdateSchema), customerController.update);
 router.patch('/customers/:id/status', verifyToken, SALES, validate(accountStatusSchema), customerController.setStatus);
@@ -138,6 +142,12 @@ router.patch('/users/:id/status', verifyToken, ADMIN, validate(accountStatusSche
 
 // ─── 10. Reports ─────────────────────────────────────────
 router.get('/reports/dashboard', verifyToken, SALES, reportController.dashboard);
+router.get('/reports/summary/export', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), exportController.summary);
+router.get('/reports/daily/export', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), exportController.daily);
+router.get('/reports/top-products/export', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), exportController.topProducts);
+router.get('/reports/stock/export', verifyToken, ADMIN, exportController.stock);
+router.get('/reports/expenses/export', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), exportController.expensesByCategory);
+router.get('/reports/cash/export', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), exportController.cash);
 router.get('/reports/summary', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), reportController.summary);
 router.get('/reports/daily', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), reportController.daily);
 router.get('/reports/top-products', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), reportController.topProducts);

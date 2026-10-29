@@ -1,8 +1,9 @@
 <template>
-  <div class="flex flex-col gap-5 page-enter">
+  <div class="flex flex-col gap-5 page-enter print-document">
     <PageHeader :title="$t('nav.reports')" :subtitle="$t('report.range', { from: f.date(range.from), to: f.date(range.to) })">
       <SearchInput v-if="active === 'stock'" v-model="stockInput" :placeholder="$t('product.search_placeholder')" @input="onStockInput" @clear="clearStock" />
       <DateRangeBar v-else :from="range.from" :to="range.to" @change="setRange" />
+      <ExportButtons :path="exportTarget.path" :filters="exportTarget.filters" :file-name="exportTarget.file" printable />
     </PageHeader>
 
     <div class="flex gap-1 border-b border-line overflow-x-auto" role="tablist">
@@ -142,7 +143,8 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue';
+import ExportButtons from '../../components/admin/ExportButtons.vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import DateRangeBar from '../../components/admin/DateRangeBar.vue';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
 import type { DailyRow, ExpenseReport, SalesSummary, StockReport, TopProduct } from '../../domain/models/Report';
@@ -188,6 +190,21 @@ const load = async () => {
 };
 
 const { input: stockInput, search: stockSearch, onInput: onStockInput, clear: clearStock } = useSearch(load);
+
+// The Excel file for whichever tab is open, with the same dates/search.
+const EXPORTS: Record<Tab, { path: string; file: string }> = {
+  summary: { path: '/reports/summary/export', file: 'profit-loss' },
+  daily: { path: '/reports/daily/export', file: 'daily-sales' },
+  products: { path: '/reports/top-products/export', file: 'best-sellers' },
+  stock: { path: '/reports/stock/export', file: 'stock-value' },
+  expenses: { path: '/reports/expenses/export', file: 'expenses-by-category' },
+};
+const exportTarget = computed(() => {
+  const target = EXPORTS[active.value];
+  return active.value === 'stock'
+    ? { path: target.path, filters: { search: stockSearch.value }, file: `${target.file}-${shopToday()}` }
+    : { path: target.path, filters: { from: range.from, to: range.to }, file: `${target.file}-${range.from}-${range.to}` };
+});
 const open = (tab: Tab) => { active.value = tab; void load(); };
 const setRange = (r: { from: string; to: string }) => { Object.assign(range, r); void load(); };
 

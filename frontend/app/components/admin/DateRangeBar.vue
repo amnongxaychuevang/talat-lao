@@ -1,5 +1,5 @@
 <template>
-  <div class="flex flex-wrap items-center gap-2">
+  <div class="flex flex-wrap items-center gap-2 print:hidden">
     <button v-for="p in presets" :key="p.key" type="button" class="btn-ghost px-2.5 text-xs" @click="apply(p.from(), p.to())">{{ $t(`range.${p.key}`) }}</button>
     <input :value="from" type="date" class="input-field w-auto text-xs" :aria-label="$t('range.from')" @change="apply(($event.target as HTMLInputElement).value, to)" >
     <span class="text-ink-subtle">–</span>

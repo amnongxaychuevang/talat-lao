@@ -83,6 +83,7 @@ enum AuditAction {
   ban
   unban
   slip_upload
+  export
 }
 
 model AuditLog {

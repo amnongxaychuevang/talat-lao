@@ -7,6 +7,7 @@
         <option value="active">{{ $t('account.active') }}</option>
         <option value="banned">{{ $t('account.banned') }}</option>
       </select>
+      <ExportButtons path="/customers/export" :filters="{ search, status }" :file-name="`customers-${shopToday()}`" />
     </PageHeader>
 
     <section class="panel overflow-hidden">
@@ -56,12 +57,13 @@
 </template>
 
 <script setup lang="ts">
+import ExportButtons from '../../../components/admin/ExportButtons.vue';
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { backOfficeRepository } from '../../../infrastructure/api/BackOfficeRepository';
 import type { Customer } from '../../../domain/models/User';
 import { useDialog } from '../../../composables/useDialog';
-import { useFormat } from '../../../composables/useFormat';
+import { shopToday, useFormat } from '../../../composables/useFormat';
 import { useSearch } from '../../../composables/useSearch';
 import { getErrorMessage } from '../../../utils/errors';
 

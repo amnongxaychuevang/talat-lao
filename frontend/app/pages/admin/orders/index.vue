@@ -2,6 +2,7 @@
   <div class="flex flex-col gap-5 page-enter">
     <PageHeader :title="$t('nav.orders')" :subtitle="$t('orders.subtitle')">
       <SearchInput v-model="input" :placeholder="$t('order.search_placeholder')" @input="onInput" @clear="clear" />
+      <ExportButtons path="/orders/export" :filters="{ search, status, slipStatus }" :file-name="`orders-${shopToday()}`" />
       <NuxtLink to="/admin/pos" class="btn-primary"><AppIcon name="plus" class="h-4 w-4" />{{ $t('nav.pos') }}</NuxtLink>
     </PageHeader>
 
@@ -60,13 +61,14 @@
 </template>
 
 <script setup lang="ts">
+import ExportButtons from '../../../components/admin/ExportButtons.vue';
 import { onOrderActivity } from '../../../composables/useOrderAlerts';
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { orderRepository } from '../../../infrastructure/api/OrderRepository';
 import { ORDER_STATUSES, type Order, type OrderStatus } from '../../../domain/models/Order';
 import { useAuthStore } from '../../../application/stores/auth';
-import { useFormat } from '../../../composables/useFormat';
+import { shopToday, useFormat } from '../../../composables/useFormat';
 import { useSearch } from '../../../composables/useSearch';
 import { getErrorMessage } from '../../../utils/errors';
 

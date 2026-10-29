@@ -10,6 +10,7 @@
         <option value="">{{ $t('common.all') }}</option>
         <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
       </select>
+      <ExportButtons path="/expenses/export" :filters="{ search, status, category }" :file-name="`expenses-${shopToday()}`" />
       <button type="button" class="btn-primary" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('expense.add') }}</button>
     </PageHeader>
 
@@ -88,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import ExportButtons from '../../components/admin/ExportButtons.vue';
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -95,7 +97,7 @@ import { backOfficeRepository } from '../../infrastructure/api/BackOfficeReposit
 import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory } from '../../domain/models/BackOffice';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
-import { useFormat } from '../../composables/useFormat';
+import { shopToday, useFormat } from '../../composables/useFormat';
 import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
 

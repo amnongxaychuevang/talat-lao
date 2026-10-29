@@ -1,8 +1,9 @@
 <template>
-  <div class="flex flex-col gap-5 page-enter">
+  <div class="flex flex-col gap-5 page-enter print-document">
     <PageHeader :title="$t('nav.cash')" :subtitle="$t('cash.subtitle')">
       <DateRangeBar :from="range.from" :to="range.to" @change="setRange" />
-      <button type="button" class="btn-primary" @click="openAdjust"><AppIcon name="plus" class="h-4 w-4" />{{ $t('cash.add') }}</button>
+      <ExportButtons path="/reports/cash/export" :filters="{ from: range.from, to: range.to }" :file-name="`cash-ledger-${range.from}-${range.to}`" printable />
+      <button type="button" class="btn-primary print:hidden" @click="openAdjust"><AppIcon name="plus" class="h-4 w-4" />{{ $t('cash.add') }}</button>
     </PageHeader>
 
     <LoadingSpinner v-if="loading && !ledger" />
@@ -90,6 +91,7 @@
 </template>
 
 <script setup lang="ts">
+import ExportButtons from '../../components/admin/ExportButtons.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DateRangeBar from '../../components/admin/DateRangeBar.vue';

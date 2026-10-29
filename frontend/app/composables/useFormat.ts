@@ -38,11 +38,11 @@ export function useFormat() {
     dateTime: (value: DateInput) => fmt(value, { dateStyle: 'medium', timeStyle: 'short' }),
     time: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     number,
-    /** ฿1,250 (satang shown only when there are some) */
+    /** ฿1,250 / -฿1,446.70 (satang shown only when there are some) */
     baht: (value: number | string | null | undefined) => {
       if (number(value) === '—') return '—';
       const n = Number(value);
-      return `฿${number(n, 2, Number.isInteger(n) ? 0 : 2)}`;
+      return `${n < 0 ? '-' : ''}฿${number(Math.abs(n), 2, Number.isInteger(n) ? 0 : 2)}`;
     },
     percent: (value: number | null | undefined, digits = 1) =>
       value === null || value === undefined ? '—' : `${number(value, digits)}%`,
