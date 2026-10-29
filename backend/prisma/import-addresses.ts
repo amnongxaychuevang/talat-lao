@@ -1,7 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import data from './data/lao-addresses.json';
 
-// The 18 provinces and 148 districts of Laos, [{ id, lo, en, districts: [{ id, lo, en }] }].
+// The 18 provinces and 148 districts of Laos, copied as-is (ids, spelling, order) from the
+// security-guard system's provinces / districts tables so both systems show the same list.
+// Shape: [{ id, lo, en, districts: [{ id, lo, en }] }].
 // Villages are typed in by the customer, so there is no village list.
 type District = { id: number; lo: string; en: string };
 type Province = { id: number; lo: string; en: string; districts: District[] };

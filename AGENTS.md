@@ -10,7 +10,7 @@ Online shop and back office, selling in Lao kip to customers in Laos. Built in t
   The browser's language is ignored (`detectBrowserLanguage: false`); a visitor's own choice is kept in the `lang` cookie.
 * **Money** is Lao kip (₭, `f.money`). Shop days follow UTC+7 (same clock in Vientiane and Bangkok); the DB stores UTC.
 * **Addresses** are Lao only, like security-guard: province → district from the lists (`provinces` /
-  `districts`, 18 / 148, seeded from `prisma/data/lao-addresses.json`), village typed in.
+  `districts`, 18 / 148, copied as-is from security-guard into `prisma/data/lao-addresses.json`), village typed in.
   `domain/address.ts` writes the parcel line (the frontend copy in `domain/models/Address.ts` must stay the same).
 * **Couriers** (enum): Anousith, HAL, Mixay, pickup (pickup only from the back office POS).
 

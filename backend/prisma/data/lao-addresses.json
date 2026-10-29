@@ -1,186 +1,186 @@
 [
   { "id": 1, "lo": "ນະຄອນຫຼວງວຽງຈັນ", "en": "Vientiane Capital", "districts": [
-    { "id": 101, "lo": "ຈັນທະບູລີ", "en": "Chanthabouly" },
-    { "id": 102, "lo": "ສີໂຄດຕະບອງ", "en": "Sikhottabong" },
-    { "id": 103, "lo": "ໄຊເສດຖາ", "en": "Xaysetha" },
-    { "id": 104, "lo": "ສີສັດຕະນາກ", "en": "Sisattanak" },
-    { "id": 105, "lo": "ນາຊາຍທອງ", "en": "Naxaythong" },
-    { "id": 106, "lo": "ໄຊທານີ", "en": "Xaythany" },
-    { "id": 107, "lo": "ຫາດຊາຍຟອງ", "en": "Hadxayfong" },
-    { "id": 108, "lo": "ສັງທອງ", "en": "Sangthong" },
-    { "id": 109, "lo": "ປາກງື່ມ", "en": "Parkngum" }
+    { "id": 1, "lo": "ຈັນທະບູລີ", "en": "Chanthabuly" },
+    { "id": 2, "lo": "ຫາດຂາຍຟອງ", "en": "Hadxayfong" },
+    { "id": 3, "lo": "ປາກງືນ", "en": "Meungparkngum" },
+    { "id": 4, "lo": "ນາຊາຍທອງ", "en": "Naxaithong" },
+    { "id": 5, "lo": "ສັງທອງ", "en": "Sangthong" },
+    { "id": 6, "lo": "ສິໂຄດຕະບອງ", "en": "Sikhottabong" },
+    { "id": 7, "lo": "ສີສັດຕະນາກ", "en": "Sisattanak" },
+    { "id": 8, "lo": "ໄຊເສດຖາ", "en": "Xaysetha" },
+    { "id": 9, "lo": "ໄຊທານີ", "en": "Xaythani" }
   ] },
   { "id": 2, "lo": "ຜົ້ງສາລີ", "en": "Phongsaly", "districts": [
-    { "id": 201, "lo": "ຜົ້ງສາລີ", "en": "Phongsaly" },
-    { "id": 202, "lo": "ໃໝ່", "en": "May" },
-    { "id": 203, "lo": "ຂວາ", "en": "Khua" },
-    { "id": 204, "lo": "ສຳພັນ", "en": "Samphanh" },
-    { "id": 205, "lo": "ບູນເໜືອ", "en": "Boun Neua" },
-    { "id": 206, "lo": "ຍອດອູ", "en": "Nhot Ou" },
-    { "id": 207, "lo": "ບູນໃຕ້", "en": "Boun Tai" }
+    { "id": 10, "lo": "ບຸນເໜືອ", "en": "Bounneua" },
+    { "id": 11, "lo": "ບຸນໃຕ້", "en": "Bountay" },
+    { "id": 12, "lo": "ຂວາ", "en": "Khoua" },
+    { "id": 13, "lo": "ໃໝ່", "en": "May" },
+    { "id": 14, "lo": "ຜົ້ງສາລີ", "en": "Phongsaly" },
+    { "id": 15, "lo": "ສຳພັນ", "en": "Samphanh" },
+    { "id": 16, "lo": "ຍອດອູ", "en": "Yort ou" }
   ] },
-  { "id": 3, "lo": "ຫຼວງນ້ຳທາ", "en": "Luang Namtha", "districts": [
-    { "id": 301, "lo": "ນ້ຳທາ", "en": "Namtha" },
-    { "id": 302, "lo": "ສິງ", "en": "Sing" },
-    { "id": 303, "lo": "ລອງ", "en": "Long" },
-    { "id": 304, "lo": "ວຽງພູຄາ", "en": "Viengphoukha" },
-    { "id": 305, "lo": "ນາແລ", "en": "Nalae" }
+  { "id": 3, "lo": "ຫົວພັນ", "en": "Huaphanh", "districts": [
+    { "id": 17, "lo": "ຫົວເມືອງ", "en": "Houameuang" },
+    { "id": 18, "lo": "ແອດ", "en": "Muang et" },
+    { "id": 19, "lo": "ຊຳໃຕ້", "en": "Samtay" },
+    { "id": 20, "lo": "ສົບເບົາ", "en": "Sobbao" },
+    { "id": 21, "lo": "ວຽງໄຊ", "en": "Viengxay" },
+    { "id": 22, "lo": "ຊໍາເໜືອ", "en": "Xamneua" },
+    { "id": 23, "lo": "ຊຽງຄໍ້", "en": "Xiengkho" },
+    { "id": 24, "lo": "ຮຽມ", "en": "Hiam" },
+    { "id": 25, "lo": "ຊ່ອນ", "en": "Xone" },
+    { "id": 26, "lo": "ກັວນ", "en": "Kouan" }
   ] },
-  { "id": 4, "lo": "ອຸດົມໄຊ", "en": "Oudomxay", "districts": [
-    { "id": 401, "lo": "ໄຊ", "en": "Xay" },
-    { "id": 402, "lo": "ຫຼາ", "en": "La" },
-    { "id": 403, "lo": "ນາໝໍ້", "en": "Namor" },
-    { "id": 404, "lo": "ງາ", "en": "Nga" },
-    { "id": 405, "lo": "ແບ່ງ", "en": "Beng" },
-    { "id": 406, "lo": "ຮຸນ", "en": "Houn" },
-    { "id": 407, "lo": "ປາກແບ່ງ", "en": "Pakbeng" }
+  { "id": 4, "lo": "ບໍ່ແກ້ວ", "en": "Bokeo", "districts": [
+    { "id": 27, "lo": "ຫ້ວຍຊາຍ", "en": "Houayxay" },
+    { "id": 28, "lo": "ເມິງ", "en": "Meung" },
+    { "id": 30, "lo": "ປາກທາ", "en": "Paktha" },
+    { "id": 31, "lo": "ຜາອຸດົມ", "en": "Phaoudom" },
+    { "id": 32, "lo": "ຕົ້ນເຜິ້ງ", "en": "Tonheung" }
   ] },
-  { "id": 5, "lo": "ບໍ່ແກ້ວ", "en": "Bokeo", "districts": [
-    { "id": 501, "lo": "ຫ້ວຍຊາຍ", "en": "Houayxay" },
-    { "id": 502, "lo": "ຕົ້ນເຜິ້ງ", "en": "Tonpheung" },
-    { "id": 503, "lo": "ເມິງ", "en": "Meung" },
-    { "id": 504, "lo": "ຜາອຸດົມ", "en": "Phaoudom" },
-    { "id": 505, "lo": "ປາກທາ", "en": "Paktha" }
+  { "id": 5, "lo": "ຫຼວງນ້ຳທາ", "en": "Luangnamtha", "districts": [
+    { "id": 33, "lo": "ລອງ", "en": "Long" },
+    { "id": 34, "lo": "ນາແລ", "en": "Nalae" },
+    { "id": 35, "lo": "ຫຼວງນໍ້າທາ", "en": "Namtha" },
+    { "id": 36, "lo": "ສີງ", "en": "Sing" },
+    { "id": 37, "lo": "ວຽງພູຄາ", "en": "Viengphoukham" }
   ] },
-  { "id": 6, "lo": "ຫຼວງພະບາງ", "en": "Luang Prabang", "districts": [
-    { "id": 601, "lo": "ຫຼວງພະບາງ", "en": "Luang Prabang" },
-    { "id": 602, "lo": "ຊຽງເງິນ", "en": "Xiengngeun" },
-    { "id": 603, "lo": "ນານ", "en": "Nan" },
-    { "id": 604, "lo": "ປາກອູ", "en": "Pak Ou" },
-    { "id": 605, "lo": "ນ້ຳບາກ", "en": "Nambak" },
-    { "id": 606, "lo": "ງອຍ", "en": "Ngoy" },
-    { "id": 607, "lo": "ປາກແຊງ", "en": "Pakxeng" },
-    { "id": 608, "lo": "ໂພນໄຊ", "en": "Phonxay" },
-    { "id": 609, "lo": "ຈອມເພັດ", "en": "Chomphet" },
-    { "id": 610, "lo": "ວຽງຄຳ", "en": "Viengkham" },
-    { "id": 611, "lo": "ພູຄູນ", "en": "Phoukhoune" },
-    { "id": 612, "lo": "ໂພນທອງ", "en": "Phonthong" }
+  { "id": 6, "lo": "ອຸດົມໄຊ", "en": "Oudomsay", "districts": [
+    { "id": 41, "lo": "ນາໝໍ້", "en": "Nan" },
+    { "id": 50, "lo": "ແບ່ງ", "en": "Beng" },
+    { "id": 51, "lo": "ຮຸນ", "en": "Houne" },
+    { "id": 52, "lo": "ຫຼາ", "en": "La" },
+    { "id": 54, "lo": "ງາ", "en": "Nga" },
+    { "id": 55, "lo": "ປາກເເບງ", "en": "Pakbeng" },
+    { "id": 56, "lo": "ໄຊ", "en": "Xay" }
   ] },
-  { "id": 7, "lo": "ຫົວພັນ", "en": "Houaphanh", "districts": [
-    { "id": 701, "lo": "ຊຳເໜືອ", "en": "Xamneua" },
-    { "id": 702, "lo": "ຊຽງຄໍ້", "en": "Xiengkhor" },
-    { "id": 703, "lo": "ຮ້ຽມ", "en": "Hiam" },
-    { "id": 704, "lo": "ວຽງໄຊ", "en": "Viengxay" },
-    { "id": 705, "lo": "ຫົວເມືອງ", "en": "Huameuang" },
-    { "id": 706, "lo": "ຊຳໃຕ້", "en": "Xamtay" },
-    { "id": 707, "lo": "ສົບເບົາ", "en": "Sopbao" },
-    { "id": 708, "lo": "ແອດ", "en": "Add" },
-    { "id": 709, "lo": "ກວັນ", "en": "Kuan" },
-    { "id": 710, "lo": "ຊ່ອນ", "en": "Xone" }
+  { "id": 7, "lo": "ຫຼວງພະບາງ", "en": "Luangnamtha", "districts": [
+    { "id": 153, "lo": "ຫຼວງພະບາງ", "en": "Luangprabang" },
+    { "id": 154, "lo": "ຊຽງເງິນ", "en": "Xiengngern" },
+    { "id": 155, "lo": "ນານ", "en": "Narn" },
+    { "id": 156, "lo": "ປາກອູ", "en": "Parkeou" },
+    { "id": 157, "lo": "ນ້ຳບາກ", "en": "Nambark" },
+    { "id": 158, "lo": "ງອຍ", "en": "Ngioy" },
+    { "id": 159, "lo": "ປາກແຊງ", "en": "Parkbaeng" },
+    { "id": 160, "lo": "ໂພນໄຊ", "en": "Phonxay" },
+    { "id": 161, "lo": "ຈອມເພັດ", "en": "Jomphet" },
+    { "id": 162, "lo": "ວຽງຄຳ", "en": "Vienkham" },
+    { "id": 163, "lo": "ພູຄູນ", "en": "Phoukhoun" },
+    { "id": 164, "lo": "ໂພນທອງ", "en": "Phonthong" }
   ] },
-  { "id": 8, "lo": "ໄຊຍະບູລີ", "en": "Xayabury", "districts": [
-    { "id": 801, "lo": "ໄຊຍະບູລີ", "en": "Xayabury" },
-    { "id": 802, "lo": "ຄອບ", "en": "Khop" },
-    { "id": 803, "lo": "ຫົງສາ", "en": "Hongsa" },
-    { "id": 804, "lo": "ເງິນ", "en": "Ngeun" },
-    { "id": 805, "lo": "ຊຽງຮ່ອນ", "en": "Xienghon" },
-    { "id": 806, "lo": "ພຽງ", "en": "Phiang" },
-    { "id": 807, "lo": "ປາກລາຍ", "en": "Parklai" },
-    { "id": 808, "lo": "ແກ່ນທ້າວ", "en": "Kenethao" },
-    { "id": 809, "lo": "ບໍ່ແຕນ", "en": "Botene" },
-    { "id": 810, "lo": "ທົ່ງມີໄຊ", "en": "Thongmyxay" },
-    { "id": 811, "lo": "ໄຊສະຖານ", "en": "Xaysathan" }
+  { "id": 8, "lo": "ວຽງຈັນ", "en": "Vientiane Province", "districts": [
+    { "id": 57, "lo": "ເຟືອງ", "en": "Feuang" },
+    { "id": 58, "lo": "ຫີນເຫິບ", "en": "Hinherp" },
+    { "id": 60, "lo": "ກາສີ", "en": "Kasi" },
+    { "id": 61, "lo": "ເເກັວອູດົມ", "en": "Keoudom" },
+    { "id": 62, "lo": "ແມດ", "en": "Mead" },
+    { "id": 63, "lo": "ໂພນໂຮງ", "en": "Phonhong" },
+    { "id": 65, "lo": "ທູລະຄົມ", "en": "Thoulakhom" },
+    { "id": 66, "lo": "ວັງວຽງ", "en": "Vangvieng" },
+    { "id": 67, "lo": "ສະນະຄານ", "en": "Xanakharm" },
+    { "id": 68, "lo": "ໝື່ນ", "en": "Muen" },
+    { "id": 69, "lo": "ວຽງຄໍາ", "en": "Viengkham" }
   ] },
-  { "id": 9, "lo": "ຊຽງຂວາງ", "en": "Xiengkhouang", "districts": [
-    { "id": 901, "lo": "ແປກ", "en": "Pek" },
-    { "id": 902, "lo": "ຄຳ", "en": "Kham" },
-    { "id": 903, "lo": "ໜອງແຮດ", "en": "Nonghed" },
-    { "id": 904, "lo": "ຄູນ", "en": "Khoune" },
-    { "id": 905, "lo": "ໝອກໃໝ່", "en": "Mok-May" },
-    { "id": 906, "lo": "ພູກູດ", "en": "Phoukood" },
-    { "id": 907, "lo": "ຜາໄຊ", "en": "Phaxay" }
+  { "id": 9, "lo": "ໄຊຍະບູລີ", "en": "Sayabouri", "districts": [
+    { "id": 70, "lo": "ບໍ່ເເຕນ", "en": "Bortain" },
+    { "id": 71, "lo": "ຫົງສາ", "en": "Hongsa" },
+    { "id": 72, "lo": "ແກນທ້າວ", "en": "Kenthao" },
+    { "id": 73, "lo": "ຄອບ", "en": "Khop" },
+    { "id": 74, "lo": "ເງິນ", "en": "Ngeun" },
+    { "id": 75, "lo": "ປາກລາຍ", "en": "Parklai" },
+    { "id": 76, "lo": "ພຽງ", "en": "Phieng" },
+    { "id": 77, "lo": "ໄຊຍະບູລີ", "en": "Sayyabouli" },
+    { "id": 78, "lo": "ທົງມີໃຊ", "en": "Thongmixay" },
+    { "id": 79, "lo": "ຊຽງຮອນ", "en": "Xienghone" },
+    { "id": 80, "lo": "ໄຊສະຖານ", "en": "Xaisathan" }
   ] },
-  { "id": 10, "lo": "ວຽງຈັນ", "en": "Vientiane Province", "districts": [
-    { "id": 1001, "lo": "ໂພນໂຮງ", "en": "Phonhong" },
-    { "id": 1002, "lo": "ທຸລະຄົມ", "en": "Thoulakhom" },
-    { "id": 1003, "lo": "ແກ້ວອຸດົມ", "en": "Keo-Oudom" },
-    { "id": 1004, "lo": "ກາສີ", "en": "Kasy" },
-    { "id": 1005, "lo": "ວັງວຽງ", "en": "Vangvieng" },
-    { "id": 1006, "lo": "ເຟືອງ", "en": "Feuang" },
-    { "id": 1007, "lo": "ຊະນະຄາມ", "en": "Xanakharm" },
-    { "id": 1008, "lo": "ແມດ", "en": "Mad" },
-    { "id": 1009, "lo": "ວຽງຄຳ", "en": "Viengkham" },
-    { "id": 1010, "lo": "ຫີນເຫີບ", "en": "Hinherb" },
-    { "id": 1011, "lo": "ໝື່ນ", "en": "Meun" }
+  { "id": 10, "lo": "ຊຽງຂວາງ", "en": "Xiengkhouang", "districts": [
+    { "id": 81, "lo": "ຄໍາ", "en": "Kham" },
+    { "id": 82, "lo": "ຄູນ", "en": "Khoun" },
+    { "id": 83, "lo": "ມອກ", "en": "Mock" },
+    { "id": 84, "lo": "ໜອງເເຮດ", "en": "Nonghet" },
+    { "id": 85, "lo": "ແປກ", "en": "Peak" },
+    { "id": 86, "lo": "ຜາໄຊ", "en": "Phaxay" },
+    { "id": 87, "lo": "ພູກູດ", "en": "Phoukout" }
   ] },
-  { "id": 11, "lo": "ບໍລິຄຳໄຊ", "en": "Bolikhamxay", "districts": [
-    { "id": 1101, "lo": "ປາກຊັນ", "en": "Paksan" },
-    { "id": 1102, "lo": "ທ່າພະບາດ", "en": "Thaphabath" },
-    { "id": 1103, "lo": "ປາກກະດິງ", "en": "Pakkading" },
-    { "id": 1104, "lo": "ບໍລິຄັນ", "en": "Bolikhanh" },
-    { "id": 1105, "lo": "ຄຳເກີດ", "en": "Khamkeuth" },
-    { "id": 1106, "lo": "ວຽງທອງ", "en": "Viengthong" },
-    { "id": 1107, "lo": "ໄຊຈຳພອນ", "en": "Xaychamphone" }
+  { "id": 11, "lo": "ໄຊສົມບູນ", "en": "Saysomboun", "districts": [
+    { "id": 88, "lo": "ທ່າໂທມ", "en": "Thathom" },
+    { "id": 89, "lo": "ອະນຸວົງ", "en": "Anouvong" },
+    { "id": 90, "lo": "ລ້ອງເເຈ້ງ", "en": "Longcheng" },
+    { "id": 91, "lo": "ລ້ອງຊານ", "en": "Longxan" },
+    { "id": 92, "lo": "ຮົ່ມ", "en": "Hom" }
   ] },
-  { "id": 12, "lo": "ຄຳມ່ວນ", "en": "Khammouane", "districts": [
-    { "id": 1201, "lo": "ທ່າແຂກ", "en": "Thakhek" },
-    { "id": 1202, "lo": "ມະຫາໄຊ", "en": "Mahaxay" },
-    { "id": 1203, "lo": "ໜອງບົກ", "en": "Nongbok" },
-    { "id": 1204, "lo": "ຫີນບູນ", "en": "Hinboun" },
-    { "id": 1205, "lo": "ຍົມມະລາດ", "en": "Yommalath" },
-    { "id": 1206, "lo": "ບົວລະພາ", "en": "Boualapha" },
-    { "id": 1207, "lo": "ນາກາຍ", "en": "Nakai" },
-    { "id": 1208, "lo": "ເຊບັ້ງໄຟ", "en": "Xebangfai" },
-    { "id": 1209, "lo": "ໄຊບົວທອງ", "en": "Xaybouathong" },
-    { "id": 1210, "lo": "ຄູນຄຳ", "en": "Khounkham" }
+  { "id": 12, "lo": "ບໍລິຄຳໄຊ", "en": "Bolrikhamsay", "districts": [
+    { "id": 93, "lo": "ບໍລິຄັນ", "en": "Borikhane" },
+    { "id": 94, "lo": "ຄໍາເກີດ", "en": "Khamkeut" },
+    { "id": 95, "lo": "ປາກກະດິງ", "en": "Pakkading" },
+    { "id": 96, "lo": "ປາຊັນ", "en": "Paksane" },
+    { "id": 97, "lo": "ທາດພະບາດ", "en": "Thaphabat" },
+    { "id": 98, "lo": "ໄຊຈຳພອນ", "en": "Xaychomphone" },
+    { "id": 99, "lo": "ວຽງທອງ", "en": "Viengthong" }
   ] },
-  { "id": 13, "lo": "ສະຫວັນນະເຂດ", "en": "Savannakhet", "districts": [
-    { "id": 1301, "lo": "ໄກສອນ ພົມວິຫານ", "en": "Kaysone Phomvihane" },
-    { "id": 1302, "lo": "ອຸທຸມພອນ", "en": "Outhoumphone" },
-    { "id": 1303, "lo": "ອາດສະພັງທອງ", "en": "Atsaphangthong" },
-    { "id": 1304, "lo": "ພີນ", "en": "Phine" },
-    { "id": 1305, "lo": "ເຊໂປນ", "en": "Xepon" },
-    { "id": 1306, "lo": "ນອງ", "en": "Nong" },
-    { "id": 1307, "lo": "ທ່າປາງທອງ", "en": "Thapangthong" },
-    { "id": 1308, "lo": "ສອງຄອນ", "en": "Songkhone" },
-    { "id": 1309, "lo": "ຈຳພອນ", "en": "Champhone" },
-    { "id": 1310, "lo": "ຊົນນະບູລີ", "en": "Xonnabouly" },
-    { "id": 1311, "lo": "ໄຊບູລີ", "en": "Xaybouly" },
-    { "id": 1312, "lo": "ວິລະບູລີ", "en": "Vilabouly" },
-    { "id": 1313, "lo": "ອາດສະພອນ", "en": "Atsaphone" },
-    { "id": 1314, "lo": "ໄຊພູທອງ", "en": "Xayphouthong" },
-    { "id": 1315, "lo": "ພະລານໄຊ", "en": "Phalanxay" }
+  { "id": 13, "lo": "ຄຳມ່ວນ", "en": "Khammouane", "districts": [
+    { "id": 100, "lo": "ບົວລະພາ", "en": "Boualapha" },
+    { "id": 101, "lo": "ຫີນບູນ", "en": "Hineboune" },
+    { "id": 102, "lo": "ຄູນຄຳ", "en": "Kounkham" },
+    { "id": 103, "lo": "ມະຫາໄຊ", "en": "Mahaxay" },
+    { "id": 104, "lo": "ນາກາຍ", "en": "Nakai" },
+    { "id": 105, "lo": "ໜອງບົກ", "en": "Nongbok" },
+    { "id": 106, "lo": "ໄຊບົວທອງ", "en": "Saybouathong" },
+    { "id": 107, "lo": "ເຊບັ້ງໄຟ", "en": "Sebangfai" },
+    { "id": 108, "lo": "ທ່າແຂກ", "en": "Thakhek" },
+    { "id": 109, "lo": "ຍົມມະລາດ", "en": "Yommalath" }
   ] },
-  { "id": 14, "lo": "ສາລະວັນ", "en": "Salavan", "districts": [
-    { "id": 1401, "lo": "ສາລະວັນ", "en": "Salavan" },
-    { "id": 1402, "lo": "ຕະໂອ້ຍ", "en": "Ta Oy" },
-    { "id": 1403, "lo": "ຕຸ້ມລານ", "en": "Toumlan" },
-    { "id": 1404, "lo": "ລະຄອນເພັງ", "en": "Lakhonepheng" },
-    { "id": 1405, "lo": "ວາປີ", "en": "Vapy" },
-    { "id": 1406, "lo": "ຄົງເຊໂດນ", "en": "Khongxedone" },
-    { "id": 1407, "lo": "ເລົ່າງາມ", "en": "Lao Ngam" },
-    { "id": 1408, "lo": "ສະມ້ວຍ", "en": "Samouay" }
+  { "id": 14, "lo": "ສະຫວັນນະເຂດ", "en": "Savanakhet", "districts": [
+    { "id": 111, "lo": "ອາດສະພອນ", "en": "Assaphone" },
+    { "id": 112, "lo": "ອາດສະພັງທອງ", "en": "Atsaphangthong" },
+    { "id": 113, "lo": "ຈຳພອນ", "en": "Champhone" },
+    { "id": 114, "lo": "ໄກສອນ ພົມວິຫານ", "en": "Kaysonephomvihane" },
+    { "id": 115, "lo": "ຊົນນະບູລີ", "en": "Xonnabouly" },
+    { "id": 116, "lo": "ນອງ", "en": "Nong" },
+    { "id": 117, "lo": "ອຸທຸມພອນ", "en": "Outhoumphone" },
+    { "id": 118, "lo": "ພີນ", "en": "Phine" },
+    { "id": 119, "lo": "ເຊໂປນ", "en": "Seponh" },
+    { "id": 120, "lo": "ສອງຄອນ", "en": "Songkhone" },
+    { "id": 121, "lo": "ພະລານໄຊ", "en": "Phalanxay" },
+    { "id": 122, "lo": "ວິລະບຸລີ", "en": "Viraboury" },
+    { "id": 123, "lo": "ໄຊບູລີ", "en": "Xayboury" },
+    { "id": 124, "lo": "ໄຊພູທອງ", "en": "Xayphoothong" },
+    { "id": 125, "lo": "ທ່າປາງທອງ", "en": "Tharpangthong" }
   ] },
-  { "id": 15, "lo": "ເຊກອງ", "en": "Sekong", "districts": [
-    { "id": 1501, "lo": "ລະມາມ", "en": "Lamarm" },
-    { "id": 1502, "lo": "ກະເລີມ", "en": "Kaleum" },
-    { "id": 1503, "lo": "ດາກຈຶງ", "en": "Dakcheung" },
-    { "id": 1504, "lo": "ທ່າແຕງ", "en": "Thateng" }
+  { "id": 15, "lo": "ສາລະວັນ", "en": "Saravane", "districts": [
+    { "id": 126, "lo": "ຄົງເຊໂດນ", "en": "Khongsedon" },
+    { "id": 127, "lo": "ລະຄອນເພັງ", "en": "Lakhonepheng" },
+    { "id": 128, "lo": "ເລົ່າງາມ", "en": "Laongam" },
+    { "id": 129, "lo": "ສະມ້ວຍ", "en": "Sa mouay" },
+    { "id": 130, "lo": "ສັນລະວັນ", "en": "Saravane" },
+    { "id": 131, "lo": "ຕະໂອ້ຍ", "en": "Tar oy" },
+    { "id": 132, "lo": "ຕຸ້ມລານ", "en": "Toumlane" },
+    { "id": 133, "lo": "ວາປີ", "en": "Vapy" }
   ] },
-  { "id": 16, "lo": "ຈຳປາສັກ", "en": "Champasak", "districts": [
-    { "id": 1601, "lo": "ປາກເຊ", "en": "Pakse" },
-    { "id": 1602, "lo": "ຊະນະສົມບູນ", "en": "Sanasomboun" },
-    { "id": 1603, "lo": "ບາຈຽງຈະເລີນສຸກ", "en": "Bachiangchaleunsook" },
-    { "id": 1604, "lo": "ປາກຊ່ອງ", "en": "Paksong" },
-    { "id": 1605, "lo": "ປະທຸມພອນ", "en": "Pathoumphone" },
-    { "id": 1606, "lo": "ໂພນທອງ", "en": "Phonthong" },
-    { "id": 1607, "lo": "ຈຳປາສັກ", "en": "Champasak" },
-    { "id": 1608, "lo": "ສຸຂຸມາ", "en": "Soukhouma" },
-    { "id": 1609, "lo": "ມູນລະປະໂມກ", "en": "Mounlapamok" },
-    { "id": 1610, "lo": "ໂຂງ", "en": "Khong" }
+  { "id": 16, "lo": "ຈຳປາສັກ", "en": "Champassack", "districts": [
+    { "id": 134, "lo": "ບາຈຽງຈະເລີນສຸກ", "en": "Bajiengchaleunsouk" },
+    { "id": 135, "lo": "ຈໍາປາສັກ", "en": "Champassack" },
+    { "id": 136, "lo": "ໂຂງ", "en": "Khong" },
+    { "id": 137, "lo": "ມູນລະປະໂມກ", "en": "Mounlapamok" },
+    { "id": 138, "lo": "ປາກເຊ", "en": "Pakse" },
+    { "id": 139, "lo": "ປາກຊອງ", "en": "Paksong" },
+    { "id": 140, "lo": "ປະທຸມພອນ", "en": "Pathoumphone" },
+    { "id": 141, "lo": "ຊະນະສົມບູນ", "en": "Sanasomboun" },
+    { "id": 142, "lo": "ສຸຂຸມາ", "en": "Soukhouma" },
+    { "id": 143, "lo": "ໂພນທອງ", "en": "Phonthong" }
   ] },
-  { "id": 17, "lo": "ອັດຕະປື", "en": "Attapeu", "districts": [
-    { "id": 1701, "lo": "ໄຊເສດຖາ", "en": "Xaysetha" },
-    { "id": 1702, "lo": "ສາມັກຄີໄຊ", "en": "Samakkhixay" },
-    { "id": 1703, "lo": "ສະໜາມໄຊ", "en": "Sanamxay" },
-    { "id": 1704, "lo": "ສານໄຊ", "en": "Sanxay" },
-    { "id": 1705, "lo": "ພູວົງ", "en": "Phouvong" }
+  { "id": 17, "lo": "ເຊກອງ", "en": "Sekong", "districts": [
+    { "id": 144, "lo": "ດາກຈຶງ", "en": "Dakcheung" },
+    { "id": 145, "lo": "ກະລືມ", "en": "Kaleum" },
+    { "id": 146, "lo": "ລະມາມ", "en": "Lamam" },
+    { "id": 147, "lo": "ທ່າແຕງ", "en": "Thateng" }
   ] },
-  { "id": 18, "lo": "ໄຊສົມບູນ", "en": "Xaysomboun", "districts": [
-    { "id": 1801, "lo": "ອະນຸວົງ", "en": "Anouvong" },
-    { "id": 1802, "lo": "ລ້ອງແຈ້ງ", "en": "Longchaeng" },
-    { "id": 1803, "lo": "ລ້ອງຊານ", "en": "Longxan" },
-    { "id": 1804, "lo": "ຮົ່ມ", "en": "Hom" },
-    { "id": 1805, "lo": "ທ່າໂທມ", "en": "Thathom" }
+  { "id": 18, "lo": "ອັດຕະປື", "en": "Attapeu", "districts": [
+    { "id": 148, "lo": "ພູວົງ", "en": "Phouvong" },
+    { "id": 149, "lo": "ສາມັກຄີໃຊ", "en": "Samakkhixay" },
+    { "id": 150, "lo": "ສະໝາມໄຊ", "en": "Sanamxay" },
+    { "id": 151, "lo": "ຊານໄຊ", "en": "Sanxay" },
+    { "id": 152, "lo": "ໄຊເສດຖາ", "en": "Saysetha" }
   ] }
 ]
