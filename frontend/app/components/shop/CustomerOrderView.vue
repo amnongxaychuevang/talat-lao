@@ -1,0 +1,92 @@
+<template>
+  <article class="panel overflow-hidden">
+    <header class="px-5 py-4 border-b border-line flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <p class="text-xs text-ink-subtle">{{ $t('order.order_no') }}</p>
+        <p class="text-lg font-bold font-mono">{{ order.orderNo }}</p>
+        <p class="text-xs text-ink-subtle">{{ f.dateTime(order.createdAt) }}</p>
+      </div>
+      <StatusBadge :status="order.status" />
+    </header>
+
+    <!-- Shipping: courier and tracking number once the parcel has left -->
+    <div v-if="order.courier" class="px-5 py-3 border-b border-line flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      <span><span class="text-ink-muted">{{ $t('order.courier') }}:</span> <strong>{{ $t(`courier.${order.courier}`) }}</strong></span>
+      <span v-if="order.trackingNo"><span class="text-ink-muted">{{ $t('order.tracking_no') }}:</span> <strong class="font-mono">{{ order.trackingNo }}</strong></span>
+    </div>
+
+    <ul>
+      <li v-for="item in order.items" :key="item.itemId" class="flex items-center gap-3 px-5 py-2.5 border-b border-line text-sm">
+        <span class="flex-1 min-w-0">
+          <span class="font-semibold">{{ item.name }}</span>
+          <span v-if="item.status !== 'normal'" class="ml-2 badge-info">{{ $t(`itemStatus.${item.status}`) }}</span>
+          <span class="block text-xs text-ink-subtle">{{ item.sku }} · {{ item.qty }} × {{ f.baht(item.unitPrice) }}</span>
+        </span>
+        <span class="font-semibold tnum">{{ f.baht(item.lineTotal) }}</span>
+      </li>
+    </ul>
+
+    <dl class="px-5 py-4 text-sm space-y-1 tnum">
+      <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.baht(order.subtotal) }}</dd></div>
+      <div v-if="order.discount" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}</dt><dd>−{{ f.baht(order.discount) }}</dd></div>
+      <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.baht(order.shippingCost) }}</dd></div>
+      <div class="flex justify-between text-base font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.baht(order.totalAmount) }}</dd></div>
+    </dl>
+
+    <div class="px-5 py-3 border-t border-line text-sm">
+      <p class="text-ink-muted">{{ $t('order.ship_to') }}</p>
+      <p>{{ order.recipientName }} · {{ order.contactPhone }}</p>
+      <p class="text-ink-muted">{{ order.shippingAddress }}</p>
+    </div>
+
+    <!-- Payment: upload the transfer slip while the order waits for money -->
+    <section v-if="order.status === 'pending_payment'" class="px-5 py-4 border-t border-line bg-surface-2/50 flex flex-col gap-3">
+      <div v-if="order.slipStatus && order.slipStatus !== 'none'" class="flex items-center gap-2 text-sm">
+        <StatusBadge :status="order.slipStatus" group="slipStatus" />
+        <span v-if="order.slipStatus === 'rejected'" class="text-danger">{{ order.slipMessage }}</span>
+      </div>
+      <template v-if="order.slipStatus !== 'pending_review' && order.slipStatus !== 'verified'">
+        <p class="text-sm">{{ $t('order.pay_hint', { amount: f.baht(order.totalAmount) }) }}</p>
+        <PaymentInfo />
+        <label class="btn-primary self-start cursor-pointer">
+          <AppIcon name="upload" class="h-4 w-4" />
+          {{ uploading ? $t('common.saving') : $t('order.upload_slip') }}
+          <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="uploading" @change="onFile" >
+        </label>
+      </template>
+      <p v-else-if="order.slipStatus === 'pending_review'" class="text-sm text-ink-muted">{{ $t('order.slip_waiting') }}</p>
+      <p v-if="uploadError" role="alert" class="text-sm text-danger">{{ uploadError }}</p>
+    </section>
+  </article>
+</template>
+
+<script setup lang="ts">
+import { ref } from 'vue';
+import PaymentInfo from './PaymentInfo.vue';
+import type { Order } from '../../domain/models/Order';
+import { useFormat } from '../../composables/useFormat';
+import { getErrorMessage } from '../../utils/errors';
+
+const props = defineProps<{ order: Order; upload: (file: File) => Promise<Order> }>();
+const emit = defineEmits<{ (e: 'updated', order: Order): void }>();
+
+const f = useFormat();
+const uploading = ref(false);
+const uploadError = ref('');
+
+const onFile = async (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  uploading.value = true;
+  uploadError.value = '';
+  try {
+    emit('updated', await props.upload(file));
+  } catch (err) {
+    uploadError.value = getErrorMessage(err);
+  } finally {
+    uploading.value = false;
+  }
+};
+</script>

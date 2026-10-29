@@ -2,35 +2,49 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "dist/src/main.js",
   "scripts": {
-    "dev": "nodemon src/index.ts",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node dist/src/main.js",
+    "dev": "ts-node-dev --respawn --transpile-only src/main.ts",
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:seed": "ts-node -T prisma/seed.ts",
+    "db:import-addresses": "ts-node -T prisma/import-thai-addresses.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "db:seed:demo": "ts-node -T prisma/seed-demo.ts"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@types/bcrypt": "^6.0.0",
+    "@prisma/client": "^5.22.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
     "@types/node": "^26.0.0",
-    "bcrypt": "^6.0.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.1",
+    "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
-    "mysql2": "^3.22.5",
-    "reflect-metadata": "^0.2.2",
-    "typeorm": "^1.0.0",
-    "typescript": "^6.0.3"
+    "multer": "^2.5.0",
+    "typescript": "^6.0.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "nodemon": "^3.1.14",
-    "ts-node": "^10.9.2"
+    "@types/multer": "^2.3.0",
+    "prisma": "^5.22.0",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
+    "vitest": "^5.0.5"
+  },
+  "prisma": {
+    "seed": "ts-node -T prisma/seed.ts"
   }
 }

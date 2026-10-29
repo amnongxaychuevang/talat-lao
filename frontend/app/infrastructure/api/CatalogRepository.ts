@@ -1,0 +1,91 @@
+import { useApiClient } from './apiClient';
+import { API_ENDPOINTS, path, withQuery } from './endpoints';
+import type { ApiResponse, ListParams, Paged } from './types';
+import type { Category, District, Product, ProductInput, Province, ShippingRate, SubDistrict, Courier } from '../../domain/models/Catalog';
+
+// Shop front and product admin: categories, products, couriers and the Thai address lists.
+export const catalogRepository = {
+  // Categories
+  async getCategories(includeInactive = false) {
+    const res = await useApiClient()<ApiResponse<{ categories: Category[] }>>(withQuery(API_ENDPOINTS.categories.list, { includeInactive: includeInactive || undefined }));
+    return res.data.categories;
+  },
+
+  async createCategory(input: Partial<Category>) {
+    const res = await useApiClient()<ApiResponse<{ category: Category }>>(API_ENDPOINTS.categories.list, { method: 'POST', body: input });
+    return res.data.category;
+  },
+
+  async updateCategory(categoryId: number, input: Partial<Category>) {
+    const res = await useApiClient()<ApiResponse<{ category: Category }>>(path(API_ENDPOINTS.categories.detail, { id: categoryId }), { method: 'PUT', body: input });
+    return res.data.category;
+  },
+
+  async deleteCategory(categoryId: number) {
+    await useApiClient()(path(API_ENDPOINTS.categories.detail, { id: categoryId }), { method: 'DELETE' });
+  },
+
+  // Products
+  async getProducts(params: ListParams & { categoryId?: number; includeInactive?: boolean } = {}) {
+    const res = await useApiClient()<ApiResponse<Paged<'products', Product>>>(withQuery(API_ENDPOINTS.products.list, params));
+    return res.data;
+  },
+
+  async getProduct(productId: number) {
+    const res = await useApiClient()<ApiResponse<{ product: Product }>>(path(API_ENDPOINTS.products.detail, { id: productId }));
+    return res.data.product;
+  },
+
+  async createProduct(input: ProductInput) {
+    const res = await useApiClient()<ApiResponse<{ product: Product }>>(API_ENDPOINTS.products.list, { method: 'POST', body: input });
+    return res.data.product;
+  },
+
+  async updateProduct(productId: number, input: ProductInput) {
+    const res = await useApiClient()<ApiResponse<{ product: Product }>>(path(API_ENDPOINTS.products.detail, { id: productId }), { method: 'PUT', body: input });
+    return res.data.product;
+  },
+
+  async uploadProductImage(productId: number, file: File) {
+    const form = new FormData();
+    form.append('image', file);
+    const res = await useApiClient()<ApiResponse<{ product: Product }>>(path(API_ENDPOINTS.products.image, { id: productId }), { method: 'POST', body: form });
+    return res.data.product;
+  },
+
+  async deleteProduct(productId: number) {
+    await useApiClient()(path(API_ENDPOINTS.products.detail, { id: productId }), { method: 'DELETE' });
+  },
+
+  // Shipping
+  async getShippingRates(includeInactive = false) {
+    const res = await useApiClient()<ApiResponse<{ rates: ShippingRate[] }>>(withQuery(API_ENDPOINTS.shipping.list, { includeInactive: includeInactive || undefined }));
+    return res.data.rates;
+  },
+
+  async quoteShipping(courier: Courier, qty: number) {
+    const res = await useApiClient()<ApiResponse<{ courier: Courier; shippingCost: number }>>(withQuery(API_ENDPOINTS.shipping.quote, { courier, qty }));
+    return res.data.shippingCost;
+  },
+
+  async updateShippingRate(courier: Courier, input: Partial<ShippingRate>) {
+    const res = await useApiClient()<ApiResponse<{ rate: ShippingRate }>>(path(API_ENDPOINTS.shipping.detail, { courier }), { method: 'PUT', body: input });
+    return res.data.rate;
+  },
+
+  // Thai addresses
+  async getProvinces() {
+    const res = await useApiClient()<ApiResponse<{ provinces: Province[] }>>(API_ENDPOINTS.provinces);
+    return res.data.provinces;
+  },
+
+  async getDistricts(provinceId: number) {
+    const res = await useApiClient()<ApiResponse<{ districts: District[] }>>(path(API_ENDPOINTS.districts, { id: provinceId }));
+    return res.data.districts;
+  },
+
+  async getSubDistricts(districtId: number) {
+    const res = await useApiClient()<ApiResponse<{ subDistricts: SubDistrict[] }>>(path(API_ENDPOINTS.subDistricts, { id: districtId }));
+    return res.data.subDistricts;
+  },
+};

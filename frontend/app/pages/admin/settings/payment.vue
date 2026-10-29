@@ -1,0 +1,124 @@
+<template>
+  <div class="max-w-4xl flex flex-col gap-5 page-enter">
+    <PageHeader :title="$t('nav.payment')" :subtitle="$t('payment.subtitle')" />
+
+    <LoadingSpinner v-if="loading" />
+    <div v-else class="grid gap-5 lg:grid-cols-[1fr_18rem] items-start">
+      <form class="panel p-5 flex flex-col gap-3" @submit.prevent="save">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('payment.bank') }}</span>
+          <input v-model.trim="form.bankName" class="input-field" maxlength="100" :placeholder="$t('payment.bank_hint')">
+        </label>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('payment.account_no') }}</span>
+            <input v-model.trim="form.accountNo" class="input-field font-mono tnum" maxlength="50">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('payment.account_name') }}</span>
+            <input v-model.trim="form.accountName" class="input-field" maxlength="150">
+          </label>
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('payment.promptpay') }}</span>
+          <input v-model.trim="form.promptPayId" class="input-field font-mono tnum" maxlength="20" inputmode="numeric" :placeholder="$t('payment.promptpay_hint')">
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('payment.instructions') }}</span>
+          <textarea v-model.trim="form.instructions" rows="3" class="input-field" maxlength="1000" :placeholder="$t('payment.instructions_hint')" />
+        </label>
+        <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+        <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+      </form>
+
+      <section class="panel p-5 flex flex-col gap-3 items-center text-center">
+        <h2 class="font-bold self-start">{{ $t('payment.qr') }}</h2>
+        <img v-if="qr" :src="qr" :alt="$t('payment.qr_alt')" class="w-48 h-48 object-contain rounded border border-line bg-white">
+        <div v-else class="w-48 h-48 rounded border border-dashed border-line-strong flex items-center justify-center text-ink-subtle">
+          <AppIcon name="image" class="h-10 w-10" />
+        </div>
+        <label class="btn-secondary cursor-pointer">
+          <AppIcon name="upload" class="h-4 w-4" />{{ qr ? $t('payment.qr_change') : $t('payment.qr_upload') }}
+          <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="saving" @change="uploadQr">
+        </label>
+        <button v-if="qr" type="button" class="btn-ghost text-danger" :disabled="saving" @click="removeQr">{{ $t('common.delete') }}</button>
+        <p class="text-xs text-ink-subtle">{{ $t('payment.qr_hint') }}</p>
+      </section>
+    </div>
+
+    <!-- What customers will see on their order page -->
+    <section v-if="!loading" class="flex flex-col gap-2">
+      <h2 class="text-sm font-bold text-ink-muted">{{ $t('payment.preview') }}</h2>
+      <PaymentInfo :key="previewKey" />
+      <p v-if="!hasPaymentDetails(saved)" class="text-sm text-warning">{{ $t('payment.empty_warning') }}</p>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import PaymentInfo from '../../../components/shop/PaymentInfo.vue';
+import { settingsRepository } from '../../../infrastructure/api/SettingsRepository';
+import { hasPaymentDetails, type PaymentSetting } from '../../../domain/models/Settings';
+import { useDialog } from '../../../composables/useDialog';
+import { useMediaUrl } from '../../../composables/useMediaUrl';
+import { getErrorMessage } from '../../../utils/errors';
+
+definePageMeta({ layout: 'admin' });
+
+const { t } = useI18n();
+const dialog = useDialog();
+const media = useMediaUrl();
+const saved = ref<PaymentSetting | null>(null);
+const form = reactive({ bankName: '', accountName: '', accountNo: '', promptPayId: '', instructions: '' });
+const loading = ref(true);
+const saving = ref(false);
+const error = ref('');
+// Re-mounts the preview after each save so it shows the new details.
+const previewKey = ref(0);
+const qr = computed(() => media(saved.value?.qrImageUrl));
+
+const fill = (p: PaymentSetting) => {
+  saved.value = p;
+  Object.assign(form, {
+    bankName: p.bankName ?? '', accountName: p.accountName ?? '', accountNo: p.accountNo ?? '',
+    promptPayId: p.promptPayId ?? '', instructions: p.instructions ?? '',
+  });
+  previewKey.value += 1;
+};
+
+const run = async (action: () => Promise<PaymentSetting>, message?: string) => {
+  saving.value = true;
+  error.value = '';
+  try {
+    fill(await action());
+    if (message) void dialog.success(message);
+  } catch (err) {
+    error.value = getErrorMessage(err);
+  } finally {
+    saving.value = false;
+  }
+};
+
+const save = () => run(() => settingsRepository.updatePayment({ ...form }), t('common.saved'));
+
+const uploadQr = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (file) void run(() => settingsRepository.uploadPaymentQr(file));
+};
+
+const removeQr = () => run(() => settingsRepository.removePaymentQr());
+
+onMounted(async () => {
+  try {
+    fill(await settingsRepository.getPayment());
+  } catch (err) {
+    error.value = getErrorMessage(err);
+  } finally {
+    loading.value = false;
+  }
+});
+</script>

@@ -1,0 +1,135 @@
+import type { Courier } from './Catalog';
+
+export type OrderStatus = 'pending_payment' | 'paid' | 'confirmed' | 'packed' | 'shipped' | 'pack_failed' | 'cancelled';
+export type SlipStatus = 'none' | 'pending_review' | 'verified' | 'rejected';
+export type OrderItemStatus = 'normal' | 'freebie' | 'claim' | 'other';
+
+export const ORDER_STATUSES: OrderStatus[] = ['pending_payment', 'paid', 'confirmed', 'packed', 'shipped', 'pack_failed', 'cancelled'];
+export const PACK_STATUSES: OrderStatus[] = ['confirmed', 'packed', 'pack_failed', 'shipped'];
+export const ITEM_STATUSES: OrderItemStatus[] = ['normal', 'freebie', 'claim', 'other'];
+// Same as the server: a bill can change until it is with the pack team.
+export const EDITABLE_STATUSES: OrderStatus[] = ['pending_payment', 'paid', 'pack_failed'];
+
+/** Badge class per status, from the design system's status colours. */
+export const STATUS_BADGE: Record<OrderStatus, string> = {
+  pending_payment: 'badge-warning',
+  paid: 'badge-info',
+  confirmed: 'badge-info',
+  packed: 'badge-neutral',
+  shipped: 'badge-success',
+  pack_failed: 'badge-danger',
+  cancelled: 'badge-neutral',
+};
+
+export interface OrderItem {
+  itemId: number;
+  productId: number;
+  sku: string;
+  name: string;
+  imageUrl: string | null;
+  qty: number;
+  status: OrderItemStatus;
+  note: string | null;
+  // Not sent to the pack team
+  unitPrice?: number;
+  lineTotal?: number;
+  // Admin only
+  costPrice?: number;
+  lineCost?: number;
+}
+
+/** An order as the API shapes it for the viewer (the pack team gets no money fields). */
+export interface Order {
+  orderId: number;
+  orderNo: string;
+  status: OrderStatus;
+  channel?: 'online' | 'staff';
+  recipientName: string;
+  contactPhone: string;
+  shippingAddress: string;
+  courier: Courier | null;
+  trackingNo: string | null;
+  totalQty: number;
+  items: OrderItem[];
+  subtotal?: number;
+  discount?: number;
+  shippingCost?: number;
+  totalAmount?: number;
+  note?: string | null;
+  staffNote?: string | null;
+  slipStatus?: SlipStatus;
+  slipMessage?: string | null;
+  hasSlip?: boolean;
+  createdAt?: string;
+  paidAt?: string | null;
+  confirmedAt?: string | null;
+  packedAt?: string | null;
+  shippedAt?: string | null;
+  cancelledAt?: string | null;
+  // Staff
+  customer?: { userId: number; username: string; fullName: string | null; phone: string | null } | null;
+  createdBy?: string | null;
+  confirmedBy?: string | null;
+  slipAmount?: number | null;
+  paymentRef?: string | null;
+  nextStatuses?: OrderStatus[];
+  // Admin
+  totalCost?: number;
+  profit?: number;
+}
+
+export interface CartLine {
+  productId: number;
+  qty: number;
+}
+
+export interface AddressInput {
+  detail: string;
+  subDistrict?: string;
+  district?: string;
+  province?: string;
+  zipcode?: string;
+}
+
+export interface CheckoutInput {
+  items: CartLine[];
+  courier: Exclude<Courier, 'pickup'>;
+  recipientName: string;
+  contactPhone: string;
+  address?: AddressInput;
+  shippingAddress?: string;
+  note?: string;
+}
+
+export interface PosOrderInput {
+  customerId?: number;
+  items: CartLine[];
+  courier?: Courier;
+  recipientName?: string;
+  contactPhone?: string;
+  shippingAddress?: string;
+  discount?: number;
+  note?: string;
+  staffNote?: string;
+  paid?: boolean;
+}
+
+export interface BillLineInput {
+  itemId?: number;
+  productId: number;
+  qty: number;
+  unitPrice?: number;
+  status?: OrderItemStatus;
+  note?: string;
+}
+
+export interface BillUpdateInput {
+  items?: BillLineInput[];
+  discount?: number;
+  shippingCost?: number;
+  courier?: Courier;
+  staffNote?: string;
+  recipientName?: string;
+  contactPhone?: string;
+  shippingAddress?: string;
+}

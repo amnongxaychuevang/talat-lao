@@ -1,0 +1,69 @@
+import { useApiClient } from './apiClient';
+import { API_ENDPOINTS } from './endpoints';
+import type { ApiResponse } from './types';
+import type { Account, ProfileInput, RegisterInput, SessionUser } from '../../domain/models/User';
+import { getErrorMessage } from '../../utils/errors';
+
+export interface Session {
+  token: string;
+  refreshToken: string;
+  user: SessionUser;
+}
+
+// The only file that knows how sign-in talks to the server.
+export const authRepository = {
+  async login(username: string, password: string): Promise<Session> {
+    try {
+      const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.login, { method: 'POST', body: { username, password } });
+      return res.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Login failed'), { cause: error });
+    }
+  },
+
+  async register(input: RegisterInput): Promise<Session> {
+    try {
+      const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.register, { method: 'POST', body: input });
+      return res.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Could not create the account'), { cause: error });
+    }
+  },
+
+  async refresh(refreshToken: string): Promise<Session> {
+    const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.refresh, { method: 'POST', body: { refreshToken } });
+    if (!res.success) throw new Error('Failed to refresh session');
+    return res.data;
+  },
+
+  async getMe(): Promise<Account> {
+    const res = await useApiClient()<ApiResponse<{ user: Account }>>(API_ENDPOINTS.auth.me, { method: 'GET' });
+    return res.data.user;
+  },
+
+  async updateMe(input: ProfileInput): Promise<Account> {
+    try {
+      const res = await useApiClient()<ApiResponse<{ user: Account }>>(API_ENDPOINTS.auth.me, { method: 'PUT', body: input });
+      return res.data.user;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Could not save'), { cause: error });
+    }
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    try {
+      await useApiClient()(API_ENDPOINTS.auth.changePassword, { method: 'POST', body: { currentPassword, newPassword } });
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Could not change the password'), { cause: error });
+    }
+  },
+
+  async logout(refreshToken?: string | null): Promise<void> {
+    // Best effort: signing out locally must work even if this request fails.
+    try {
+      await useApiClient()(API_ENDPOINTS.auth.logout, { method: 'POST', body: refreshToken ? { refreshToken } : {} });
+    } catch (error) {
+      console.warn('Server logout request failed:', error);
+    }
+  },
+};

@@ -1,0 +1,95 @@
+import { ROLES, Role } from './roles';
+import { round2 } from './money';
+
+export type OrderStatus = 'pending_payment' | 'paid' | 'confirmed' | 'packed' | 'shipped' | 'pack_failed' | 'cancelled';
+export type OrderItemStatus = 'normal' | 'freebie' | 'claim' | 'other';
+
+// Money has been received for these (reports, cash ledger, customer ranking).
+export const PAID_STATUSES: OrderStatus[] = ['paid', 'confirmed', 'packed', 'shipped', 'pack_failed'];
+
+// What the pack team works on. Bills reach them only after an admin confirms.
+export const PACK_STATUSES: OrderStatus[] = ['confirmed', 'packed', 'pack_failed', 'shipped'];
+
+// Staff can edit a bill until it is sent to the pack team (or the pack team sends it back).
+export const EDITABLE_STATUSES: OrderStatus[] = ['pending_payment', 'paid', 'pack_failed'];
+
+// Freebie and claim lines are sent but not charged.
+export const UNCHARGED_ITEM_STATUSES: OrderItemStatus[] = ['freebie', 'claim'];
+
+const TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
+  pending_payment: ['paid', 'cancelled'],
+  paid: ['confirmed', 'pending_payment', 'cancelled'],
+  confirmed: ['packed', 'pack_failed', 'cancelled'],
+  packed: ['shipped', 'pack_failed', 'cancelled'],
+  pack_failed: ['confirmed', 'cancelled'],
+  shipped: [],
+  cancelled: [],
+};
+
+const PACK_ROLES: Role[] = [ROLES.admin, ROLES.packTeam];
+
+// Who may move a bill INTO each status.
+const ROLES_FOR_TARGET: Record<OrderStatus, Role[]> = {
+  pending_payment: [ROLES.admin, ROLES.employee], // slip turned out wrong
+  paid: [ROLES.admin, ROLES.employee],            // slip checked by hand / paid at the counter
+  confirmed: [ROLES.admin],                       // only admin sends a bill to the pack team
+  packed: PACK_ROLES,
+  pack_failed: PACK_ROLES,
+  shipped: PACK_ROLES,
+  cancelled: [ROLES.admin, ROLES.employee],
+};
+
+export const canMove = (from: OrderStatus, to: OrderStatus) => TRANSITIONS[from].includes(to);
+export const mayMoveTo = (role: string, to: OrderStatus) => ROLES_FOR_TARGET[to].includes(role as Role);
+export const nextStatuses = (from: OrderStatus, role: string) =>
+  TRANSITIONS[from].filter((to) => mayMoveTo(role, to));
+
+export interface BillLine {
+  qty: number;
+  unitPrice: number;
+  costPrice: number;
+  status: OrderItemStatus;
+}
+
+export const isCharged = (line: Pick<BillLine, 'status'>) => !UNCHARGED_ITEM_STATUSES.includes(line.status);
+
+export const lineTotal = (line: Pick<BillLine, 'qty' | 'unitPrice' | 'status'>) =>
+  isCharged(line) ? round2(Number(line.unitPrice) * line.qty) : 0;
+
+/** subtotal = charged goods; discount never goes above the goods; total = what to transfer. */
+export const billTotals = (lines: Pick<BillLine, 'qty' | 'unitPrice' | 'status'>[], discount: number, shippingCost: number) => {
+  const subtotal = round2(lines.reduce((total, line) => total + lineTotal(line), 0));
+  const appliedDiscount = round2(Math.min(Math.max(0, Number(discount || 0)), subtotal));
+  const shipping = round2(Math.max(0, Number(shippingCost || 0)));
+  return {
+    subtotal,
+    discount: appliedDiscount,
+    shippingCost: shipping,
+    totalAmount: round2(subtotal - appliedDiscount + shipping),
+  };
+};
+
+/** Profit of one bill: goods money after discount minus cost of every piece sent (freebies too). Shipping is left out. */
+export const billProfit = (lines: BillLine[], subtotal: number, discount: number) => {
+  const totalCost = round2(lines.reduce((total, line) => total + Number(line.costPrice) * line.qty, 0));
+  return { totalCost, profit: round2(Number(subtotal) - Number(discount) - totalCost) };
+};
+
+// Pieces per product, for stock moves.
+export const qtyByProduct = (lines: { productId: number; qty: number }[]) => {
+  const map = new Map<number, number>();
+  for (const line of lines) map.set(line.productId, (map.get(line.productId) || 0) + line.qty);
+  return map;
+};
+
+// Positive = take from stock, negative = put back.
+export const stockDeltas = (before: { productId: number; qty: number }[], after: { productId: number; qty: number }[]) => {
+  const oldQty = qtyByProduct(before);
+  const newQty = qtyByProduct(after);
+  const deltas = new Map<number, number>();
+  for (const productId of new Set([...oldQty.keys(), ...newQty.keys()])) {
+    const delta = (newQty.get(productId) || 0) - (oldQty.get(productId) || 0);
+    if (delta !== 0) deltas.set(productId, delta);
+  }
+  return deltas;
+};

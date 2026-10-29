@@ -1,0 +1,227 @@
+<template>
+  <div class="flex flex-col gap-5 page-enter">
+    <NuxtLink to="/admin/customers" class="btn-ghost self-start px-2"><AppIcon name="back" class="h-4 w-4" />{{ $t('nav.customers') }}</NuxtLink>
+
+    <LoadingSpinner v-if="!customer && !error" />
+    <p v-else-if="!customer" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <template v-else>
+      <PageHeader :title="customer.fullName || customer.username" :subtitle="`${customer.username} · ${customer.phone ?? ''}`">
+        <span :class="customer.isActive ? 'badge-success' : 'badge-danger'">{{ customer.isActive ? $t('account.active') : $t('account.banned') }}</span>
+        <button type="button" :class="customer.isActive ? 'btn-danger' : 'btn-secondary'" @click="toggleBan">{{ customer.isActive ? $t('account.ban') : $t('account.unban') }}</button>
+        <button v-if="authStore.isAdmin" type="button" class="btn-ghost text-danger" @click="remove"><AppIcon name="trash" class="h-4 w-4" />{{ $t('common.delete') }}</button>
+      </PageHeader>
+
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard :label="$t('customer.orders')" :value="f.number(customer.totalOrders)" icon="receipt" />
+        <StatCard :label="$t('customer.total_spent')" :value="f.baht(customer.totalSpent)" icon="wallet" tone="success" />
+        <StatCard :label="$t('customer.last_order')" :value="customer.lastOrderAt ? f.date(customer.lastOrderAt) : '—'" icon="chart" />
+        <StatCard :label="$t('customer.joined')" :value="f.date(customer.createdAt)" icon="user" />
+      </section>
+
+      <div class="grid gap-5 xl:grid-cols-[1fr_24rem] items-start">
+        <!-- Step prices for this customer -->
+        <section class="panel overflow-hidden">
+          <header class="px-5 py-3 border-b border-line flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold">{{ $t('price.title') }}</h2>
+              <p class="text-xs text-ink-subtle">{{ $t('price.hint') }}</p>
+            </div>
+            <SearchInput v-model="priceInput" :placeholder="$t('product.search_placeholder')" @input="onPriceInput" @clear="clearPrice" />
+          </header>
+          <LoadingSpinner v-if="pricesLoading" padding="py-10" />
+          <div v-else class="overflow-x-auto max-h-[36rem]">
+            <table class="data-table w-full min-w-max">
+              <thead>
+                <tr>
+                  <th>{{ $t('product.sku') }}</th>
+                  <th>{{ $t('product.name') }}</th>
+                  <th class="text-right">{{ $t('product.price') }}</th>
+                  <th>{{ $t('price.steps') }}</th>
+                  <th class="w-16" />
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="p in prices" :key="p.productId">
+                  <td class="font-mono text-xs">{{ p.sku }}</td>
+                  <td>{{ p.name }}<span v-if="!p.isActive" class="ml-1.5 badge-neutral">{{ $t('product.hidden') }}</span></td>
+                  <td class="text-right tnum text-ink-muted">{{ f.baht(p.standardPrice) }}</td>
+                  <td class="text-sm">
+                    <span v-if="!p.tiers.length" class="text-ink-subtle">{{ $t('price.shop_price') }}</span>
+                    <span v-for="tier in sorted(p.tiers)" v-else :key="tier.minQty" class="inline-block mr-2 badge-success tnum">≥{{ tier.minQty }}: {{ f.baht(tier.price) }}</span>
+                  </td>
+                  <td class="text-right"><button type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="openTiers(p)"><AppIcon name="edit" class="h-4 w-4" /></button></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Profile -->
+        <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveProfile">
+          <h2 class="font-bold">{{ $t('customer.profile') }}</h2>
+          <input v-model.trim="profile.fullName" class="input-field" :placeholder="$t('auth.full_name')" :aria-label="$t('auth.full_name')" maxlength="150" >
+          <input v-model.trim="profile.phone" class="input-field tnum" :placeholder="$t('checkout.phone')" :aria-label="$t('checkout.phone')" maxlength="20" >
+          <AddressFields :model-value="address" :required="false" />
+          <input v-model="profile.password" type="password" class="input-field" :placeholder="$t('customer.new_password')" :aria-label="$t('customer.new_password')" minlength="6" maxlength="100" autocomplete="new-password" >
+          <p v-if="profileError" role="alert" class="text-sm text-danger">{{ profileError }}</p>
+          <button type="submit" class="btn-primary self-start" :disabled="savingProfile">{{ savingProfile ? $t('common.saving') : $t('common.save') }}</button>
+        </form>
+      </div>
+    </template>
+
+    <AppModal v-model:open="tiersOpen" :title="tierProduct?.name ?? ''" :subtitle="tierProduct ? `${tierProduct.sku} · ${$t('product.price')} ${f.baht(tierProduct.standardPrice)}` : ''">
+      <form id="tier-form" class="flex flex-col gap-3" @submit.prevent="saveTiers">
+        <p class="text-sm text-ink-muted">{{ $t('price.editor_hint') }}</p>
+        <div v-for="(tier, i) in tierRows" :key="i" class="flex items-center gap-2">
+          <label class="flex-1 flex items-center gap-2">
+            <span class="text-sm text-ink-muted whitespace-nowrap">{{ $t('price.from_qty') }}</span>
+            <input v-model.number="tier.minQty" type="number" min="1" class="input-field tnum" required >
+          </label>
+          <label class="flex-1 flex items-center gap-2">
+            <span class="text-sm text-ink-muted whitespace-nowrap">{{ $t('price.unit') }}</span>
+            <input v-model.number="tier.price" type="number" min="0" step="0.01" class="input-field tnum" required >
+          </label>
+          <button type="button" class="btn-ghost px-2 text-danger" :aria-label="$t('shop.remove')" @click="tierRows.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button>
+        </div>
+        <button type="button" class="btn-secondary self-start" @click="addTier"><AppIcon name="plus" class="h-4 w-4" />{{ $t('price.add_step') }}</button>
+        <p v-if="tierError" role="alert" class="text-sm text-danger">{{ tierError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="tiersOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="tier-form" class="btn-primary" :disabled="savingTiers">{{ savingTiers ? $t('common.saving') : $t('common.save') }}</button>
+      </template>
+    </AppModal>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import AddressFields, { type AddressModel } from '../../../components/shop/AddressFields.vue';
+import { backOfficeRepository } from '../../../infrastructure/api/BackOfficeRepository';
+import type { Customer } from '../../../domain/models/User';
+import type { CustomerProductPrice, PriceTier } from '../../../domain/models/Catalog';
+import { useAuthStore } from '../../../application/stores/auth';
+import { useDialog } from '../../../composables/useDialog';
+import { useFormat } from '../../../composables/useFormat';
+import { useSearch } from '../../../composables/useSearch';
+import { getErrorMessage } from '../../../utils/errors';
+
+definePageMeta({ layout: 'admin' });
+
+const route = useRoute();
+const router = useRouter();
+const { t } = useI18n();
+const dialog = useDialog();
+const authStore = useAuthStore();
+const f = useFormat();
+const customerId = Number(route.params.id);
+
+const customer = ref<Customer | null>(null);
+const error = ref('');
+const profile = reactive({ fullName: '', phone: '', password: '' });
+const address = reactive<AddressModel>({ detail: '', province: '', district: '', subDistrict: '', zipcode: '' });
+const savingProfile = ref(false);
+const profileError = ref('');
+
+const fill = (c: Customer) => {
+  customer.value = c;
+  Object.assign(profile, { fullName: c.fullName ?? '', phone: c.phone ?? '', password: '' });
+  Object.assign(address, { detail: c.addressDetail ?? '', province: c.province ?? '', district: c.district ?? '', subDistrict: c.subDistrict ?? '', zipcode: c.zipcode ?? '' });
+};
+
+const saveProfile = async () => {
+  savingProfile.value = true;
+  profileError.value = '';
+  try {
+    fill(await backOfficeRepository.updateCustomer(customerId, {
+      fullName: profile.fullName, phone: profile.phone || undefined, addressDetail: address.detail,
+      province: address.province, district: address.district, subDistrict: address.subDistrict, zipcode: address.zipcode,
+      password: profile.password || undefined,
+    }));
+    void dialog.success(t('common.saved'));
+  } catch (err) {
+    profileError.value = getErrorMessage(err);
+  } finally {
+    savingProfile.value = false;
+  }
+};
+
+const toggleBan = async () => {
+  const c = customer.value!;
+  await dialog.confirm({
+    message: t(c.isActive ? 'account.ban_confirm' : 'account.unban_confirm', { name: c.fullName || c.username }),
+    tone: c.isActive ? 'danger' : 'primary',
+    onConfirm: async () => fill(await backOfficeRepository.setCustomerActive(customerId, !c.isActive)),
+  });
+};
+
+const remove = async () => {
+  const ok = await dialog.confirm({
+    message: t('customer.delete_confirm', { name: customer.value?.username }),
+    tone: 'danger',
+    confirmLabel: t('common.delete'),
+    onConfirm: () => backOfficeRepository.deleteCustomer(customerId),
+  });
+  if (ok) await router.push('/admin/customers');
+};
+
+// ── Step prices ──
+const prices = ref<CustomerProductPrice[]>([]);
+const pricesLoading = ref(false);
+const sorted = (tiers: PriceTier[]) => [...tiers].sort((a, b) => a.minQty - b.minQty);
+
+const loadPrices = async () => {
+  pricesLoading.value = true;
+  try {
+    prices.value = await backOfficeRepository.getCustomerPrices(customerId, { search: priceSearch.value });
+  } finally {
+    pricesLoading.value = false;
+  }
+};
+const { input: priceInput, search: priceSearch, onInput: onPriceInput, clear: clearPrice } = useSearch(loadPrices);
+
+const tiersOpen = ref(false);
+const tierProduct = ref<CustomerProductPrice | null>(null);
+const tierRows = ref<PriceTier[]>([]);
+const savingTiers = ref(false);
+const tierError = ref('');
+
+const openTiers = (p: CustomerProductPrice) => {
+  tierProduct.value = p;
+  tierRows.value = p.tiers.length ? sorted(p.tiers).map((x) => ({ ...x })) : [{ minQty: 1, price: p.standardPrice }];
+  tierError.value = '';
+  tiersOpen.value = true;
+};
+
+const addTier = () => {
+  const last = tierRows.value[tierRows.value.length - 1];
+  tierRows.value.push({ minQty: last ? last.minQty * 10 : 1, price: last?.price ?? tierProduct.value?.standardPrice ?? 0 });
+};
+
+const saveTiers = async () => {
+  if (!tierProduct.value) return;
+  savingTiers.value = true;
+  tierError.value = '';
+  try {
+    const saved = await backOfficeRepository.setCustomerPrice(customerId, tierProduct.value.productId, tierRows.value);
+    tierProduct.value.tiers = saved;
+    tiersOpen.value = false;
+  } catch (err) {
+    tierError.value = getErrorMessage(err);
+  } finally {
+    savingTiers.value = false;
+  }
+};
+
+onMounted(async () => {
+  try {
+    fill(await backOfficeRepository.getCustomer(customerId));
+  } catch (err) {
+    error.value = getErrorMessage(err);
+    return;
+  }
+  void loadPrices();
+});
+</script>

@@ -1,0 +1,405 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Sans+Lao:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/*
+ * Shop design system (shared with Smart School).
+ * Tokens are RGB triplets so Tailwind can apply /<alpha> (see tailwind.config.ts).
+ * Light is the primary theme; dark mirrors it with the same structure.
+ */
+@layer base {
+  :root,
+  html.light {
+    --canvas: 248 250 252;        /* #F8FAFC */
+    --surface: 255 255 255;       /* #FFFFFF */
+    --surface-2: 241 245 249;     /* #F1F5F9 */
+    --line: 226 232 240;          /* #E2E8F0 */
+    --line-strong: 203 213 225;   /* #CBD5E1 */
+    --ink: 15 23 42;              /* #0F172A */
+    --ink-muted: 71 85 105;       /* #475569 */
+    --ink-subtle: 100 116 139;    /* #64748B */
+
+    --primary: 29 78 216;         /* #1D4ED8 */
+    --primary-hover: 30 64 175;   /* #1E40AF */
+    --primary-soft: 239 244 255;  /* #EFF4FF */
+    --primary-ink: 29 78 216;
+
+    --success: 6 95 70;           /* #065F46 */
+    --success-soft: 236 253 245;
+    --success-line: 167 243 208;
+    --warning: 146 64 14;         /* #92400E */
+    --warning-soft: 255 251 235;
+    --warning-line: 253 230 138;
+    --danger: 153 27 27;          /* #991B1B */
+    --danger-soft: 254 242 242;
+    --danger-line: 254 202 202;
+
+    --focus-ring: 0 0 0 2px rgba(59, 130, 246, 0.25);
+    --sidebar-w: 240px;
+    color-scheme: light;
+  }
+
+  html.dark {
+    --canvas: 11 18 32;           /* #0B1220 */
+    --surface: 17 26 46;          /* #111A2E */
+    --surface-2: 24 35 60;        /* #18233C */
+    --line: 36 50 78;             /* #24324E */
+    --line-strong: 51 68 102;     /* #334466 */
+    --ink: 226 232 240;           /* #E2E8F0 */
+    --ink-muted: 148 163 184;     /* #94A3B8 */
+    --ink-subtle: 100 116 139;    /* #64748B */
+
+    --primary: 37 99 235;         /* #2563EB */
+    --primary-hover: 29 78 216;   /* #1D4ED8 */
+    --primary-soft: 23 37 84;     /* #172554 */
+    --primary-ink: 147 197 253;   /* #93C5FD */
+
+    --success: 110 231 183;
+    --success-soft: 6 45 34;
+    --success-line: 6 95 70;
+    --warning: 252 211 77;
+    --warning-soft: 51 34 6;
+    --warning-line: 120 72 8;
+    --danger: 252 165 165;
+    --danger-soft: 58 14 14;
+    --danger-line: 127 29 29;
+
+    --focus-ring: 0 0 0 2px rgba(96, 165, 250, 0.35);
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply antialiased;
+    font-family: 'Inter', 'Noto Sans Thai', 'Noto Sans Lao', system-ui, sans-serif;
+    background-color: rgb(var(--canvas));
+    color: rgb(var(--ink));
+    min-height: 100vh;
+  }
+
+  /* Financial figures, IDs, card UIDs and timestamps align in columns. */
+  table,
+  .tnum {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Data tables: flat header strip, hairline rows, subtle hover. */
+  thead {
+    background-color: rgb(var(--surface-2));
+  }
+  thead th {
+    @apply px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide;
+    color: rgb(var(--ink-muted));
+  }
+  tbody td {
+    @apply px-4 py-1.5 text-sm;
+  }
+  tbody tr {
+    border-bottom: 1px solid rgb(var(--line));
+  }
+  tbody tr:last-child {
+    border-bottom: none;
+  }
+  tbody tr:hover {
+    background-color: rgb(var(--canvas));
+  }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--line-strong)); border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--ink-subtle)); }
+
+  ::selection { background: rgb(var(--primary) / 0.2); }
+}
+
+@layer components {
+  /* ── Panels ──────────────────────────────────────────────
+     Level 1 container: flat surface, 1px hairline, no shadow.
+     `glass-panel` is the legacy name kept for existing pages. */
+  .panel,
+  .glass-panel {
+    background-color: rgb(var(--surface));
+    border: 1px solid rgb(var(--line));
+    border-radius: 0.375rem;
+  }
+
+  .glass-panel-hover {
+    @apply glass-panel transition-colors duration-150;
+  }
+  .glass-panel-hover:hover {
+    border-color: rgb(var(--line-strong));
+  }
+
+  /* Level 2: dropdowns, popovers, modals. */
+  .panel-float {
+    @apply panel shadow-float;
+    border-color: rgb(var(--line-strong));
+  }
+
+  /* ── Buttons ─────────────────────────────────────────── */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 min-h-9 px-4 text-sm font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+  }
+  .btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+
+  .btn-primary {
+    @apply btn text-white;
+    background-color: rgb(var(--primary));
+    border-color: rgb(var(--primary-hover));
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: rgb(var(--primary-hover));
+  }
+
+  .btn-secondary {
+    @apply btn;
+    background-color: rgb(var(--surface));
+    border-color: rgb(var(--line-strong));
+    color: rgb(var(--ink));
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: rgb(var(--surface-2));
+  }
+
+  .btn-ghost {
+    @apply btn font-medium;
+    color: rgb(var(--ink-muted));
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background-color: rgb(var(--surface-2));
+    color: rgb(var(--ink));
+  }
+
+  /* Destructive: revoking access, freezing cards, deleting records. */
+  .btn-danger {
+    @apply btn;
+    background-color: rgb(var(--danger-soft));
+    border-color: rgb(var(--danger-line));
+    color: rgb(var(--danger));
+  }
+  .btn-danger:hover:not(:disabled) {
+    border-color: rgb(var(--danger));
+  }
+
+  /* Legacy name: was an orange call-to-action; now a warning-toned button. */
+  .btn-accent {
+    @apply btn;
+    background-color: rgb(var(--warning-soft));
+    border-color: rgb(var(--warning-line));
+    color: rgb(var(--warning));
+  }
+
+  /* ── Inputs ──────────────────────────────────────────── */
+  .input-field {
+    @apply w-full min-h-9 px-3 py-1.5 text-sm font-sans outline-none transition-shadow duration-150;
+    background-color: rgb(var(--surface));
+    border: 1px solid rgb(var(--line-strong));
+    border-radius: 0.25rem;
+    color: rgb(var(--ink));
+  }
+  .input-field::placeholder {
+    color: rgb(var(--ink-subtle));
+  }
+  .input-field:focus {
+    border-color: rgb(var(--primary));
+    box-shadow: var(--focus-ring);
+  }
+  /* The native arrow ignores padding and hugs the edge; draw our own, inset 12px. */
+  select.input-field {
+    @apply pr-10;
+    text-overflow: ellipsis;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.5rem center;
+    background-size: 1.125rem;
+  }
+  select.input-field[multiple] {
+    @apply pr-3;
+    background-image: none;
+  }
+
+  .search-bar {
+    @apply input-field pl-9 pr-9;
+    border-radius: 0.5rem;
+  }
+
+  /* ── Stat card (KPI tile) ────────────────────────────── */
+  .stat-card {
+    @apply panel p-4 flex flex-col gap-3;
+  }
+
+  /* ── Status badges ───────────────────────────────────────
+     Emerald = present/active/success, amber = late/pending/low balance,
+     crimson = absent/suspended/failed, sapphire = info, slate = neutral. */
+  .badge {
+    @apply inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold leading-4 whitespace-nowrap;
+    border: 1px solid transparent;
+    border-radius: 0.25rem;
+  }
+  .badge-success,
+  .badge-teal {
+    @apply badge;
+    background-color: rgb(var(--success-soft));
+    border-color: rgb(var(--success-line));
+    color: rgb(var(--success));
+  }
+  .badge-warning,
+  .badge-orange {
+    @apply badge;
+    background-color: rgb(var(--warning-soft));
+    border-color: rgb(var(--warning-line));
+    color: rgb(var(--warning));
+  }
+  .badge-danger,
+  .badge-red {
+    @apply badge;
+    background-color: rgb(var(--danger-soft));
+    border-color: rgb(var(--danger-line));
+    color: rgb(var(--danger));
+  }
+  .badge-info,
+  .badge-blue,
+  .badge-purple {
+    @apply badge;
+    background-color: rgb(var(--primary-soft));
+    border-color: rgb(var(--primary) / 0.25);
+    color: rgb(var(--primary-ink));
+  }
+  .badge-neutral,
+  .badge-slate {
+    @apply badge;
+    background-color: rgb(var(--surface-2));
+    border-color: rgb(var(--line));
+    color: rgb(var(--ink-muted));
+  }
+
+  /* Live telemetry pill: the only fully rounded shape in the system. */
+  .live-pill {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold;
+  }
+
+  /* ── Data table (opt-in, denser than the base table) ── */
+  /* :where() keeps these at element specificity, so per-column utilities
+     (text-right, text-center, w-12, ...) on a th/td still win. */
+  :where(.data-table) thead th {
+    @apply px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide;
+  }
+  :where(.data-table) tbody td {
+    @apply px-4 py-1.5;
+  }
+
+  /* ── Avatar ──────────────────────────────────────────── */
+  .avatar {
+    @apply flex items-center justify-center rounded-full font-bold shrink-0 select-none;
+    font-size: 0.75rem;
+  }
+  .avatar-sm { @apply avatar w-8 h-8 text-xs; }
+  .avatar-md { @apply avatar w-10 h-10 text-sm; }
+
+  /* ── Sidebar nav item ────────────────────────────────── */
+  .nav-item {
+    @apply flex items-center gap-3 px-3 py-2 text-sm font-medium transition-colors duration-150;
+    border-radius: 0.25rem;
+    color: rgb(var(--ink-muted));
+  }
+  .nav-item:hover {
+    background-color: rgb(var(--surface-2));
+    color: rgb(var(--ink));
+  }
+  .nav-item.active {
+    background-color: rgb(var(--primary-soft));
+    color: rgb(var(--primary-ink));
+    font-weight: 600;
+  }
+
+  /* ── Live status dot ─────────────────────────────────── */
+  .glow-dot {
+    @apply w-2 h-2 rounded-full;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  /* ── Page fade in ────────────────────────────────────── */
+  .page-enter { animation: fadeSlideUp 0.25s ease both; }
+}
+
+@layer utilities {
+  /* Legacy names; the design system has no gradient text or glows. */
+  .text-gradient-teal {
+    color: rgb(var(--primary-ink));
+  }
+  .glow-teal {
+    box-shadow: var(--focus-ring);
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--line-strong)) transparent;
+  }
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, rgb(var(--surface-2)) 25%, rgb(var(--line)) 50%, rgb(var(--surface-2)) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 0.25rem;
+}
+
+/* ── Printing a document page (receipt, invoice) ──
+   The sidebar and top bar belong to the layout, outside the page component, so a
+   page's scoped styles cannot hide them; this rule applies to any page that holds
+   an element with .print-document. */
+@media print {
+  body:has(.print-document) aside,
+  body:has(.print-document) header:not(.print-document header),
+  body:has(.print-document) nav,
+  body:has(.print-document) .print\:hidden {
+    display: none !important;
+  }
+  body:has(.print-document) .min-h-screen {
+    margin-left: 0 !important;
+    min-height: 0 !important;
+  }
+  body:has(.print-document) main {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  body:has(.print-document),
+  body:has(.print-document) main {
+    background: white !important;
+  }
+  .print-document {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    max-width: none !important;
+  }
+}

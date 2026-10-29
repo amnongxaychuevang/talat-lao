@@ -1,0 +1,27 @@
+import bcrypt from 'bcryptjs';
+import { fail } from '../../../domain/errors';
+import { signAccessToken, sessionUser } from './tokens';
+
+class LoginUseCase {
+  userRepository: any; refreshTokenRepository: any;
+  constructor(userRepository, refreshTokenRepository) {
+    this.userRepository = userRepository;
+    this.refreshTokenRepository = refreshTokenRepository;
+  }
+
+  async execute(username: string, password: string, userAgent?: string) {
+    const user = await this.userRepository.findByUsername(username.trim());
+    // Same message for unknown user and wrong password, so it does not reveal which accounts exist.
+    const isMatch = user ? await bcrypt.compare(password, user.passwordHash) : false;
+    if (!user || !isMatch) throw Object.assign(fail('Invalid username or password', 401), { userId: user?.userId ?? null });
+    if (!user.isActive) throw Object.assign(fail('Your account has been banned', 403), { userId: user.userId });
+
+    const { rawToken: refreshToken } = await this.refreshTokenRepository.issue(user.userId, userAgent);
+    this.userRepository.update(user.userId, { lastLogin: new Date() })
+      .catch((err) => console.error('Failed to update lastLogin:', err));
+
+    return { token: signAccessToken(user), refreshToken, user: sessionUser(user) };
+  }
+}
+
+export default LoginUseCase;

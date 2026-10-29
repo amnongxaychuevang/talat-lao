@@ -1,0 +1,96 @@
+import prisma from '../database/PrismaClient';
+import { fail } from '../../domain/errors';
+
+export interface ProductInput {
+  sku?: string;
+  name?: string;
+  categoryId?: number | null;
+  color?: string | null;
+  size?: string | null;
+  imageUrl?: string | null;
+  standardPrice?: number;
+  costPrice?: number;
+  stockQty?: number;
+  isActive?: boolean;
+}
+
+const withCategory = { category: { select: { categoryId: true, name: true } } } as const;
+
+class ProductRepository {
+  async list({ search = '', categoryId, includeInactive = false, inStockOnly = false, page = 1, limit = 50 }: {
+    search?: string; categoryId?: number; includeInactive?: boolean; inStockOnly?: boolean; page?: number; limit?: number;
+  } = {}) {
+    const where: any = {};
+    if (!includeInactive) where.isActive = true;
+    if (categoryId) where.categoryId = categoryId;
+    if (inStockOnly) where.stockQty = { gt: 0 };
+    if (search) {
+      where.OR = [
+        { name: { contains: search } },
+        { sku: { contains: search } },
+        { color: { contains: search } },
+        { size: { contains: search } },
+        { category: { name: { contains: search } } },
+      ];
+    }
+
+    const [products, total] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
+        include: withCategory,
+      }),
+      prisma.product.count({ where }),
+    ]);
+    return { products, total, page, limit };
+  }
+
+  findById(productId: number) {
+    return prisma.product.findUnique({ where: { productId }, include: withCategory });
+  }
+
+  findBySku(sku: string) {
+    return prisma.product.findUnique({ where: { sku } });
+  }
+
+  create(data: ProductInput) {
+    return prisma.product.create({ data: data as any, include: withCategory });
+  }
+
+  update(productId: number, data: ProductInput) {
+    return prisma.product.update({ where: { productId }, data: data as any, include: withCategory });
+  }
+
+  // Sold or imported products stay; hide them instead, or old bills lose their lines.
+  async delete(productId: number) {
+    const [sold, imported] = await Promise.all([
+      prisma.orderItem.count({ where: { productId } }),
+      prisma.stockImportItem.count({ where: { productId } }),
+    ]);
+    if (sold + imported > 0) {
+      throw fail('This product is used in bills or stock imports. Hide it instead of deleting.', 409);
+    }
+    return prisma.product.delete({ where: { productId } });
+  }
+
+  // Admin: money tied up in stock = Σ cost × qty over every SKU.
+  async stockSummary() {
+    const rows = await prisma.$queryRaw<{ stockValue: any; pieces: any; skus: any; outOfStock: any }[]>`
+      SELECT COALESCE(SUM(cost_price * stock_qty), 0) AS stockValue,
+             COALESCE(SUM(stock_qty), 0) AS pieces,
+             COUNT(*) AS skus,
+             COALESCE(SUM(stock_qty <= 0), 0) AS outOfStock
+      FROM products`;
+    const r = rows[0];
+    return {
+      stockValue: Number(r.stockValue),
+      totalPieces: Number(r.pieces),
+      skuCount: Number(r.skus),
+      outOfStock: Number(r.outOfStock),
+    };
+  }
+}
+
+export default new ProductRepository();

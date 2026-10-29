@@ -1,0 +1,73 @@
+import bcrypt from 'bcryptjs';
+import userRepository from '../../infrastructure/repositories/UserRepository';
+import refreshTokenRepository from '../../infrastructure/repositories/RefreshTokenRepository';
+import { notFound } from '../../domain/errors';
+import { audit, idParam, pageParams } from './http';
+
+const requireCustomer = async (userId: number) => {
+  const customer = await userRepository.getCustomer(userId);
+  if (!customer) throw notFound('Customer not found');
+  return customer;
+};
+
+// Staff: customer list ranked by total purchase, profile edits, ban / unban. Delete is admin only.
+class CustomerController {
+  async list(req: any, res: any, next: any) {
+    try {
+      const { search, page, limit } = pageParams(req.query);
+      const isActive = req.query.status === 'banned' ? false : req.query.status === 'active' ? true : undefined;
+      res.json({ success: true, data: await userRepository.listCustomers({ search, page, limit, isActive }) });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async get(req: any, res: any, next: any) {
+    try {
+      res.json({ success: true, data: { customer: await requireCustomer(idParam(req.params.id)) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async update(req: any, res: any, next: any) {
+    try {
+      const userId = idParam(req.params.id);
+      await requireCustomer(userId);
+      const { password, ...profile } = req.body;
+      await userRepository.update(userId, { ...profile, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) });
+      if (password) await refreshTokenRepository.revokeAllForUser(userId);
+      audit(req, 'update', 'customer', userId, { ...profile, passwordReset: !!password });
+      res.json({ success: true, data: { customer: await requireCustomer(userId) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async setStatus(req: any, res: any, next: any) {
+    try {
+      const userId = idParam(req.params.id);
+      await requireCustomer(userId);
+      await userRepository.update(userId, { isActive: req.body.isActive });
+      if (!req.body.isActive) await refreshTokenRepository.revokeAllForUser(userId);
+      audit(req, req.body.isActive ? 'unban' : 'ban', 'customer', userId);
+      res.json({ success: true, data: { customer: await requireCustomer(userId) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async remove(req: any, res: any, next: any) {
+    try {
+      const userId = idParam(req.params.id);
+      const customer = await requireCustomer(userId);
+      await userRepository.deleteCustomer(userId);
+      audit(req, 'delete', 'customer', userId, { username: customer.username });
+      res.json({ success: true, message: 'Customer deleted' });
+    } catch (error) {
+      next(error);
+    }
+  }
+}
+
+export default new CustomerController();

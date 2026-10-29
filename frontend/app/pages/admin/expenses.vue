@@ -1,0 +1,171 @@
+<template>
+  <div class="flex flex-col gap-5 page-enter">
+    <PageHeader :title="$t('nav.expenses')" :subtitle="authStore.isAdmin ? $t('expense.subtitle_admin') : $t('expense.subtitle_employee')">
+      <SearchInput v-model="input" :placeholder="$t('expense.search_placeholder')" @input="onInput" @clear="clear" />
+      <select v-model="category" class="input-field w-auto" :aria-label="$t('expense.category')" @change="reload">
+        <option value="">{{ $t('expense.all_categories') }}</option>
+        <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
+      </select>
+      <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
+        <option value="">{{ $t('common.all') }}</option>
+        <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
+      </select>
+      <button type="button" class="btn-primary" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('expense.add') }}</button>
+    </PageHeader>
+
+    <section class="panel overflow-hidden">
+      <LoadingSpinner v-if="loading && !expenses.length" />
+      <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
+      <p v-else-if="!expenses.length" class="py-16 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+      <div v-else class="overflow-x-auto">
+        <table class="data-table w-full min-w-max">
+          <thead>
+            <tr>
+              <th>{{ $t('expense.no') }}</th>
+              <th>{{ $t('order.date') }}</th>
+              <th>{{ $t('expense.title') }}</th>
+              <th>{{ $t('expense.category') }}</th>
+              <th class="text-right">{{ $t('expense.amount') }}</th>
+              <th>{{ $t('stockImport.by') }}</th>
+              <th>{{ $t('product.status') }}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="e in expenses" :key="e.expenseId">
+              <td class="font-mono text-xs font-semibold">{{ e.expenseNo }}</td>
+              <td class="text-xs text-ink-muted tnum whitespace-nowrap">{{ f.dateTime(e.createdAt) }}</td>
+              <td>
+                <span class="block font-medium">{{ e.title }}</span>
+                <span v-if="e.note" class="block text-xs text-ink-subtle max-w-xs truncate">{{ e.note }}</span>
+              </td>
+              <td><span class="badge-neutral">{{ $t(`expenseCategory.${e.category}`) }}</span></td>
+              <td class="text-right tnum font-semibold">{{ f.baht(e.amount) }}</td>
+              <td class="text-xs">{{ e.creator?.username }}<span v-if="e.approver" class="block text-ink-subtle">→ {{ e.approver.username }}</span></td>
+              <td><StatusBadge :status="e.status" group="approval" /></td>
+              <td class="text-right whitespace-nowrap">
+                <template v-if="authStore.isAdmin && e.status === 'pending'">
+                  <button type="button" class="btn-primary px-3" @click="decide(e, 'approve')">{{ $t('approval.approve') }}</button>
+                  <button type="button" class="btn-ghost px-2 text-danger" @click="decide(e, 'reject')">{{ $t('approval.reject') }}</button>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" />
+    </section>
+
+    <AppModal v-model:open="modalOpen" :title="$t('expense.add')" size="sm">
+      <form id="expense-form" class="flex flex-col gap-3" @submit.prevent="save">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('expense.title') }}</span>
+          <input v-model.trim="form.title" class="input-field" required maxlength="200" >
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('expense.category') }}</span>
+          <select v-model="form.category" class="input-field">
+            <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('expense.amount') }}</span>
+          <input v-model.number="form.amount" type="number" min="0.01" step="0.01" class="input-field tnum" required >
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
+          <textarea v-model.trim="form.note" rows="2" class="input-field" maxlength="1000" />
+        </label>
+        <p class="text-xs text-ink-subtle">{{ authStore.isAdmin ? $t('expense.admin_hint') : $t('expense.employee_hint') }}</p>
+        <p v-if="formError" role="alert" class="text-sm text-danger">{{ formError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="modalOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="expense-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+      </template>
+    </AppModal>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
+import { EXPENSE_CATEGORIES, type Expense, type ExpenseCategory } from '../../domain/models/BackOffice';
+import { useAuthStore } from '../../application/stores/auth';
+import { useDialog } from '../../composables/useDialog';
+import { useFormat } from '../../composables/useFormat';
+import { useSearch } from '../../composables/useSearch';
+import { getErrorMessage } from '../../utils/errors';
+
+definePageMeta({ layout: 'admin' });
+
+const route = useRoute();
+const { t } = useI18n();
+const dialog = useDialog();
+const authStore = useAuthStore();
+const f = useFormat();
+
+const expenses = ref<Expense[]>([]);
+const total = ref(0);
+const page = ref(1);
+const limit = 25;
+const status = ref(String(route.query.status ?? ''));
+const category = ref('');
+const loading = ref(false);
+const error = ref('');
+
+const load = async () => {
+  loading.value = true;
+  error.value = '';
+  try {
+    const res = await backOfficeRepository.getExpenses({ search: search.value, status: status.value || undefined, category: category.value || undefined, page: page.value, limit });
+    expenses.value = res.expenses;
+    total.value = res.total;
+  } catch (err) {
+    error.value = getErrorMessage(err);
+  } finally {
+    loading.value = false;
+  }
+};
+const reload = () => { page.value = 1; void load(); };
+const { input, search, onInput, clear } = useSearch(reload);
+const goTo = (p: number) => { page.value = p; void load(); };
+
+const modalOpen = ref(false);
+const saving = ref(false);
+const formError = ref('');
+const form = reactive({ title: '', amount: 0, category: 'other' as ExpenseCategory, note: '' });
+
+const openCreate = () => {
+  Object.assign(form, { title: '', amount: 0, category: 'other', note: '' });
+  formError.value = '';
+  modalOpen.value = true;
+};
+
+const save = async () => {
+  saving.value = true;
+  formError.value = '';
+  try {
+    await backOfficeRepository.createExpense({ ...form, note: form.note || undefined });
+    modalOpen.value = false;
+    reload();
+  } catch (err) {
+    formError.value = getErrorMessage(err);
+  } finally {
+    saving.value = false;
+  }
+};
+
+const decide = async (e: Expense, decision: 'approve' | 'reject') => {
+  const ok = await dialog.confirm({
+    message: t(decision === 'approve' ? 'expense.approve_confirm' : 'expense.reject_confirm', { title: e.title, amount: f.baht(e.amount) }),
+    tone: decision === 'approve' ? 'primary' : 'danger',
+    onConfirm: () => backOfficeRepository.decideExpense(e.expenseId, decision),
+  });
+  if (ok) void load();
+};
+
+onMounted(load);
+</script>

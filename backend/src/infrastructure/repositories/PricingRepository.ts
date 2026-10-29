@@ -1,0 +1,56 @@
+import prisma, { Tx } from '../database/PrismaClient';
+import type { PriceTier } from '../../domain/pricing';
+
+export type TierMap = Map<number, PriceTier[]>;
+
+class PricingRepository {
+  // productId → steps (ascending) for one customer. Guests and staff have none.
+  async tierMap(customerId: number | null | undefined, productIds?: number[], db: Tx = prisma): Promise<TierMap> {
+    const map: TierMap = new Map();
+    if (!customerId) return map;
+    const rows = await db.customerPrice.findMany({
+      where: { customerId, ...(productIds ? { productId: { in: productIds } } : {}) },
+      orderBy: { minQty: 'asc' },
+    });
+    for (const row of rows) {
+      const list = map.get(row.productId) || [];
+      list.push({ minQty: row.minQty, price: Number(row.price) });
+      map.set(row.productId, list);
+    }
+    return map;
+  }
+
+  // Every product with this customer's steps (empty = pays the shop front price).
+  async listForCustomer(customerId: number, { search = '', categoryId }: { search?: string; categoryId?: number } = {}) {
+    const where: any = {};
+    if (categoryId) where.categoryId = categoryId;
+    if (search) where.OR = [{ name: { contains: search } }, { sku: { contains: search } }];
+
+    const [products, tiers] = await Promise.all([
+      prisma.product.findMany({ where, orderBy: { name: 'asc' }, include: { category: { select: { name: true } } } }),
+      this.tierMap(customerId),
+    ]);
+    return products.map((p) => ({
+      productId: p.productId,
+      sku: p.sku,
+      name: p.name,
+      category: p.category?.name ?? null,
+      isActive: p.isActive,
+      standardPrice: Number(p.standardPrice),
+      tiers: tiers.get(p.productId) || [],
+    }));
+  }
+
+  // Replaces all steps of one product for one customer; an empty list removes the special price.
+  async replaceTiers(customerId: number, productId: number, tiers: PriceTier[]) {
+    await prisma.$transaction([
+      prisma.customerPrice.deleteMany({ where: { customerId, productId } }),
+      prisma.customerPrice.createMany({
+        data: tiers.map((t) => ({ customerId, productId, minQty: t.minQty, price: t.price })),
+      }),
+    ]);
+    return (await this.tierMap(customerId, [productId])).get(productId) || [];
+  }
+}
+
+export default new PricingRepository();
