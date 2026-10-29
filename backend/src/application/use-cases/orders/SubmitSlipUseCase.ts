@@ -31,7 +31,7 @@ class SubmitSlipUseCase {
     }
 
     const slipUrl = await this.storage.saveSlip(file.buffer, file.mimetype);
-    const data: any = { slipUrl, slipHash, slipAmount: null, paymentRef: null };
+    const data: any = { slipUrl, slipHash, slipAmount: null, paymentRef: null, slipUploadedAt: new Date() };
 
     if (!this.slipVerifier.enabled) {
       Object.assign(data, { slipStatus: 'pending_review', slipMessage: 'Waiting for staff to check the slip' });

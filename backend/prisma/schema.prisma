@@ -274,6 +274,7 @@ model Order {
   paymentRef      String?      @unique @map("payment_ref") @db.VarChar(100)
   slipAmount      Decimal?     @map("slip_amount") @db.Decimal(12, 2)
   slipMessage     String?      @map("slip_message") @db.VarChar(255)
+  slipUploadedAt  DateTime?    @map("slip_uploaded_at")
   paidAt          DateTime?    @map("paid_at")
   confirmedAt     DateTime?    @map("confirmed_at")
   confirmedBy     Int?         @map("confirmed_by")
@@ -293,6 +294,9 @@ model Order {
   @@index([contactPhone])
   @@index([slipHash])
   @@index([paidAt])
+  @@index([createdAt])
+  @@index([slipUploadedAt])
+  @@index([confirmedAt])
   @@map("orders")
 }
 

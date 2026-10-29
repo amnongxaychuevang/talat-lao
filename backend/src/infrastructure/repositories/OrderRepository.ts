@@ -80,6 +80,21 @@ class OrderRepository {
     return { orders, total, page, limit };
   }
 
+  /**
+   * What happened after `since`, for the back office alerts: online orders,
+   * slips sent, and bills the admin passed to packing. Newest first, capped.
+   */
+  async activitySince(since: Date, { packOnly = false }: { packOnly?: boolean } = {}) {
+    const select = { orderId: true, orderNo: true, recipientName: true, totalAmount: true, createdAt: true, slipUploadedAt: true, confirmedAt: true } as const;
+    const take = 10;
+    const [newOrders, newSlips, toPack] = await Promise.all([
+      packOnly ? [] : prisma.order.findMany({ where: { createdAt: { gt: since }, channel: 'online' }, select, orderBy: { createdAt: 'desc' }, take }),
+      packOnly ? [] : prisma.order.findMany({ where: { slipUploadedAt: { gt: since }, slipStatus: { in: ['pending_review', 'verified'] } }, select, orderBy: { slipUploadedAt: 'desc' }, take }),
+      packOnly ? prisma.order.findMany({ where: { confirmedAt: { gt: since }, status: 'confirmed' }, select, orderBy: { confirmedAt: 'desc' }, take }) : [],
+    ]);
+    return { newOrders, newSlips, toPack };
+  }
+
   async countByStatus() {
     const rows = await prisma.order.groupBy({ by: ['status'], _count: { _all: true } });
     return Object.fromEntries(rows.map((r) => [r.status, r._count._all])) as Record<string, number>;

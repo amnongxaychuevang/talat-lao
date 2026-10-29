@@ -98,6 +98,7 @@ router.post('/orders/track/slip', guestOrderLimiter, uploadImage('slip'), valida
 router.get('/orders/my', verifyToken, orderController.myOrders);
 router.post('/orders/pos', verifyToken, SALES, validate(posOrderCreateSchema), orderController.createPos);
 router.get('/orders', verifyToken, BACK_OFFICE, orderController.list);
+router.get('/orders/activity', verifyToken, BACK_OFFICE, orderController.activity);
 router.get('/orders/status-counts', verifyToken, BACK_OFFICE, orderController.countByStatus);
 router.get('/orders/:id', verifyToken, orderController.get);
 router.put('/orders/:id', verifyToken, SALES, validate(billUpdateSchema), orderController.updateBill);

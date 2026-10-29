@@ -543,5 +543,12 @@
     "empty_warning": "No account, PromptPay or QR yet — customers cannot see where to pay.",
     "copy": "Copy",
     "copied": "Copied"
+  },
+  "alerts": {
+    "order": "New order",
+    "slip": "New slip to check",
+    "pack": "New order to pack",
+    "sound_on": "Turn alert sound on",
+    "sound_off": "Turn alert sound off"
   }
 }

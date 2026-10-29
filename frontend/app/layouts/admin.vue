@@ -1,12 +1,29 @@
 <template>
   <AppShell :sections="sections" portal-key="layout.portal_admin" :badges="badges">
+    <template #topbar>
+      <button
+        type="button"
+        class="w-9 h-9 rounded flex items-center justify-center border border-line text-ink-muted hover:text-ink hover:bg-surface-2"
+        :title="soundOn ? $t('alerts.sound_off') : $t('alerts.sound_on')"
+        :aria-label="soundOn ? $t('alerts.sound_off') : $t('alerts.sound_on')"
+        :aria-pressed="soundOn"
+        @click="toggleSound"
+      >
+        <AppIcon :name="soundOn ? 'bell' : 'bellOff'" class="h-5 w-5" />
+      </button>
+    </template>
     <slot />
+    <OrderAlerts :alerts="alerts" :describe="describe" @dismiss="dismiss" />
   </AppShell>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import AppShell from '../components/layout/AppShell.vue';
+import OrderAlerts from '../components/admin/OrderAlerts.vue';
+import { useOrderAlerts, type OrderAlert } from '../composables/useOrderAlerts';
+import { useFormat } from '../composables/useFormat';
 import { ADMIN_NAV, canOpen } from '../components/layout/adminNav';
 import type { ShellNavSection } from '../components/layout/types';
 import { useAuthStore } from '../application/stores/auth';
@@ -41,6 +58,15 @@ const loadBadges = async () => {
     // Counts are a convenience; the pages still work without them.
   }
 };
+
+// New online orders and slips (sales desk) or bills to pack (pack team): ring and show.
+const { t } = useI18n();
+const f = useFormat();
+const describe = (a: OrderAlert) => ({
+  title: t(`alerts.${a.kind}`),
+  body: [a.orderNo, a.recipientName, a.totalAmount !== undefined ? f.baht(a.totalAmount) : null].filter(Boolean).join(" · "),
+});
+const { alerts, soundOn, toggleSound, dismiss } = useOrderAlerts(() => void loadBadges(), describe);
 
 let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {

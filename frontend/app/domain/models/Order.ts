@@ -133,3 +133,20 @@ export interface BillUpdateInput {
   contactPhone?: string;
   shippingAddress?: string;
 }
+
+/** One thing the back office should hear about. */
+export interface ActivityItem {
+  orderId: number;
+  orderNo: string;
+  recipientName: string;
+  at: string;
+  totalAmount?: number;
+}
+
+export interface OrderActivity {
+  /** Server time: send it back as the next `since`. */
+  now: string;
+  newOrders: ActivityItem[];
+  newSlips: ActivityItem[];
+  toPack: ActivityItem[];
+}

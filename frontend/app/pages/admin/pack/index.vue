@@ -33,6 +33,7 @@
 </template>
 
 <script setup lang="ts">
+import { onOrderActivity } from '../../../composables/useOrderAlerts';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { orderRepository } from '../../../infrastructure/api/OrderRepository';
 import { PACK_STATUSES, type Order, type OrderStatus } from '../../../domain/models/Order';
@@ -40,6 +41,9 @@ import { useSearch } from '../../../composables/useSearch';
 import { getErrorMessage } from '../../../utils/errors';
 
 definePageMeta({ layout: 'admin' });
+
+// New orders/slips while the page is open show up without a reload.
+onOrderActivity(() => void load());
 
 const orders = ref<Order[]>([]);
 const counts = ref<Partial<Record<OrderStatus, number>>>({});

@@ -1,7 +1,7 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
-import type { BillUpdateInput, CheckoutInput, Order, OrderStatus, PosOrderInput } from '../../domain/models/Order';
+import type { BillUpdateInput, CheckoutInput, Order, OrderActivity, OrderStatus, PosOrderInput } from '../../domain/models/Order';
 
 type OrderResponse = ApiResponse<{ order: Order }>;
 
@@ -43,6 +43,12 @@ export const orderRepository = {
   // ─── Back office ──────────────────────────────────────
   async getOrders(params: ListParams & { status?: OrderStatus; slipStatus?: string } = {}) {
     const res = await useApiClient()<ApiResponse<Paged<'orders', Order>>>(withQuery(API_ENDPOINTS.orders.list, params));
+    return res.data;
+  },
+
+  /** New online orders, slips and bills to pack since `since` (server time). */
+  async getActivity(since?: string) {
+    const res = await useApiClient()<ApiResponse<OrderActivity>>(withQuery(API_ENDPOINTS.orders.activity, { since }));
     return res.data;
   },
 

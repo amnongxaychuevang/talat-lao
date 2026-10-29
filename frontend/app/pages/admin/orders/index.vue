@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import { onOrderActivity } from '../../../composables/useOrderAlerts';
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { orderRepository } from '../../../infrastructure/api/OrderRepository';
@@ -70,6 +71,9 @@ import { useSearch } from '../../../composables/useSearch';
 import { getErrorMessage } from '../../../utils/errors';
 
 definePageMeta({ layout: 'admin' });
+
+// New orders/slips while the page is open show up without a reload.
+onOrderActivity(() => void load());
 
 const route = useRoute();
 const router = useRouter();

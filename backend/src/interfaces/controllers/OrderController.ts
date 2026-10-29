@@ -102,6 +102,37 @@ class OrderController {
     }
   }
 
+  // Back office alerts. The client sends back `now` as the next `since`, so the
+  // server clock decides what is new. The pack team hears only about bills to pack, without money.
+  async activity(req: any, res: any, next: any) {
+    try {
+      const now = new Date();
+      const asked = req.query.since ? new Date(String(req.query.since)) : now;
+      // Never look back more than a day, whatever the client sends.
+      const since = Number.isNaN(asked.getTime()) || asked > now ? now : new Date(Math.max(asked.getTime(), now.getTime() - 24 * 60 * 60 * 1000));
+      const isPack = req.user.role === ROLES.packTeam;
+      const result = await orderRepository.activitySince(since, { packOnly: isPack });
+      const view = (o: any, at: Date | null) => ({
+        orderId: o.orderId,
+        orderNo: o.orderNo,
+        recipientName: o.recipientName,
+        at,
+        ...(isPack ? {} : { totalAmount: Number(o.totalAmount) }),
+      });
+      res.json({
+        success: true,
+        data: {
+          now,
+          newOrders: result.newOrders.map((o) => view(o, o.createdAt)),
+          newSlips: result.newSlips.map((o) => view(o, o.slipUploadedAt)),
+          toPack: result.toPack.map((o) => view(o, o.confirmedAt)),
+        },
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async countByStatus(req: any, res: any, next: any) {
     try {
       const counts = await orderRepository.countByStatus();

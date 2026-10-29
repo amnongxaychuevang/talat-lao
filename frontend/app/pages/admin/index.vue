@@ -81,6 +81,7 @@
 </template>
 
 <script setup lang="ts">
+import { onOrderActivity } from '../../composables/useOrderAlerts';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
 import type { Dashboard } from '../../domain/models/Report';
@@ -89,6 +90,9 @@ import { useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
 
 definePageMeta({ layout: 'admin' });
+
+// New orders/slips while the page is open show up without a reload.
+onOrderActivity(() => void load());
 
 const f = useFormat();
 const dash = ref<Dashboard | null>(null);

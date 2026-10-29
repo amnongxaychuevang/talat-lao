@@ -21,7 +21,11 @@ import UpdateBillUseCase from '../src/application/use-cases/orders/UpdateBillUse
 
 const DEMO_PASSWORD = 'demo1234';
 const DAY = 24 * 60 * 60 * 1000;
-const daysAgo = (n: number, hour = 11) => new Date(Date.now() - n * DAY - (Date.now() % DAY) + (hour - 7) * 60 * 60 * 1000);
+// A shop-clock time n days back; "today" never lands in the future (it would look like new activity).
+const daysAgo = (n: number, hour = 11) => {
+  const at = new Date(Date.now() - n * DAY - (Date.now() % DAY) + (hour - 7) * 60 * 60 * 1000);
+  return at > new Date() ? new Date(Date.now() - (60 - hour) * 60 * 1000) : at;
+};
 
 const CATEGORIES = ['เสื้อยืด', 'กางเกง', 'หมวก', 'กระเป๋า'];
 

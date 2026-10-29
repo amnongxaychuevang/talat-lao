@@ -36,6 +36,7 @@ export const API_ENDPOINTS = {
     pos: '/orders/pos',
     list: '/orders',
     statusCounts: '/orders/status-counts',
+    activity: '/orders/activity',
     detail: '/orders/:id',
     status: '/orders/:id/status',
     slip: '/orders/:id/slip',
