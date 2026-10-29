@@ -1,7 +1,7 @@
 import * as XLSX from 'xlsx';
 import { shopDayKey } from '../../domain/shopTime';
 
-export type ExportLang = 'th' | 'lo' | 'en';
+export type ExportLang = 'lo' | 'en';
 export type Label = Record<ExportLang, string>;
 
 export interface ExportColumn<T> {
@@ -34,7 +34,7 @@ export function sendWorkbook(res: any, baseName: string, buffer: Buffer, { dated
   res.send(buffer);
 }
 
-/** Column headers follow ?lang= (the screen language); Thai by default. */
-export const exportLang = (req: any): ExportLang => (['th', 'lo', 'en'].includes(req.query.lang) ? req.query.lang : 'th');
+/** Column headers follow ?lang= (the screen language); Lao by default. */
+export const exportLang = (req: any): ExportLang => (['lo', 'en'].includes(req.query.lang) ? req.query.lang : 'lo');
 
-export const L = (th: string, lo: string, en: string): Label => ({ th, lo, en });
+export const L = (lo: string, en: string): Label => ({ lo, en });

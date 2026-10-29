@@ -1,5 +1,4 @@
 import { computed, reactive, ref, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { catalogRepository } from '../infrastructure/api/CatalogRepository';
 import type { District, Province, SubDistrict } from '../domain/models/Catalog';
 
@@ -18,13 +17,13 @@ let provinceCache: Promise<Province[]> | null = null;
  * The chosen names (Thai) and the zipcode are written into `value`.
  */
 export function useThaiAddress(value: ThaiAddressValue) {
-  const { locale } = useI18n();
   const provinces = ref<Province[]>([]);
   const districts = ref<District[]>([]);
   const subDistricts = ref<SubDistrict[]>([]);
   const selected = reactive({ provinceId: 0, districtId: 0, subDistrictId: 0 });
 
-  const label = (row: { nameTh: string; nameEn: string }) => (locale.value === 'th' ? row.nameTh : `${row.nameTh} (${row.nameEn})`);
+  // Thai name as it goes on the parcel, English alongside for readers who can't read Thai.
+  const label = (row: { nameTh: string; nameEn: string }) => `${row.nameTh} (${row.nameEn})`;
 
   const load = async () => {
     provinceCache ??= catalogRepository.getProvinces().catch((err) => {

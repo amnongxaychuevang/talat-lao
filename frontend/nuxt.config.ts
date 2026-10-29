@@ -28,13 +28,12 @@ export default defineNuxtConfig({
     },
   },
   i18n: {
-    // The shop is Thai; staff may also use Lao or English.
+    // Lao first (the default); English for everyone else.
     locales: [
-      { code: "th", name: "ไทย", file: "th.json" },
       { code: "lo", name: "ລາວ", file: "lo.json" },
       { code: "en", name: "English", file: "en.json" },
     ],
-    defaultLocale: "th",
+    defaultLocale: "lo",
     strategy: "no_prefix",
     compilation: { strictMessage: false },
   },

@@ -78,7 +78,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 
 export interface ColumnPoint {
   key: string;
-  /** X-axis label, e.g. "29 ต.ค." */
+  /** X-axis label, e.g. "29 Oct" */
   label: string;
   value: number;
   /** Extra rows for the tooltip, already formatted. */

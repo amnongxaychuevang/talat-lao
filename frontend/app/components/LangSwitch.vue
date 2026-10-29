@@ -25,7 +25,6 @@ const { locale, setLocale } = useI18n();
 
 // Language names are shown in their own language, as is standard for language pickers.
 const options = [
-  { code: "th", short: "TH", name: "ภาษาไทย" },
   { code: "lo", short: "LO", name: "ພາສາລາວ" },
   { code: "en", short: "EN", name: "English" },
 ] as const;

@@ -1,5 +1,5 @@
 export default defineI18nConfig(() => ({
   legacy: false,
-  locale: 'th',
+  locale: "lo",
   strictMessage: false,
-}))
+}));

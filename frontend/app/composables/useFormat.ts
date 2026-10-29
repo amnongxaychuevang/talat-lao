@@ -15,7 +15,7 @@ const toDate = (value: DateInput) => {
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-const DATE_LOCALES: Record<string, string> = { th: 'th-TH', lo: 'lo-LA', en: 'en-GB' };
+const DATE_LOCALES: Record<string, string> = { lo: 'lo-LA', en: 'en-GB' };
 
 /** Locale-aware dates, numbers and Thai baht ("฿1,250.00"). */
 export function useFormat() {
@@ -35,7 +35,7 @@ export function useFormat() {
 
   return {
     date: (value: DateInput) => fmt(value, { dateStyle: 'medium' }),
-    /** 29 ต.ค. — day and month only, for chart axes */
+    /** "29 Oct" — day and month only, for chart axes */
     shortDate: (value: DateInput) => fmt(value, { day: 'numeric', month: 'short' }),
     dateTime: (value: DateInput) => fmt(value, { dateStyle: 'medium', timeStyle: 'short' }),
     time: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
