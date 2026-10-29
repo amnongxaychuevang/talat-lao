@@ -11,7 +11,7 @@
         'px-2.5 rounded-sm text-xs font-bold transition-colors',
         locale === option.code ? 'bg-surface text-primary-ink shadow-float' : 'text-ink-subtle hover:text-ink',
       ]"
-      @click="setLocale(option.code)"
+      @click="choose(option.code)"
     >
       {{ option.short }}
     </button>
@@ -19,9 +19,9 @@
 </template>
 
 <script setup lang="ts">
-import { useI18n } from "vue-i18n";
+import { useLocaleChoice } from "../composables/useLocaleChoice";
 
-const { locale, setLocale } = useI18n();
+const { locale, choose } = useLocaleChoice();
 
 // Language names are shown in their own language, as is standard for language pickers.
 const options = [

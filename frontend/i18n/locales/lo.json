@@ -106,15 +106,25 @@
     "changed": "ປ່ຽນລະຫັດຜ່ານແລ້ວ"
   },
   "address": {
+    "country": "ປະເທດ",
+    "country_LA": "ລາວ",
+    "country_TH": "ໄທ",
     "detail": "ທີ່ຢູ່",
+    "detail_hint_la": "ເລກເຮືອນ, ໜ່ວຍ, ຖະໜົນ, ຈຸດສັງເກດ",
     "detail_hint": "ເລກທີເຮືອນ ຖະໜົນ ໝູ່ບ້ານ",
-    "province": "ແຂວງ (ຈັງຫວັດ)",
-    "district": "ເມືອງ (ອຳເພີ)",
-    "sub_district": "ຕາແສງ (ຕຳບົນ)",
+    "province_la": "ແຂວງ",
+    "district_la": "ເມືອງ",
+    "village": "ບ້ານ",
+    "village_hint": "ຊື່ບ້ານ",
+    "choose_province_la": "ເລືອກແຂວງ",
+    "choose_district_la": "ເລືອກເມືອງ",
+    "province": "ຈັງຫວັດ",
+    "district": "ອຳເພີ",
+    "sub_district": "ຕຳບົນ",
     "zipcode": "ລະຫັດໄປສະນີ",
-    "choose_province": "ເລືອກແຂວງ",
-    "choose_district": "ເລືອກເມືອງ",
-    "choose_sub_district": "ເລືອກຕາແສງ"
+    "choose_province": "ເລືອກຈັງຫວັດ",
+    "choose_district": "ເລືອກອຳເພີ",
+    "choose_sub_district": "ເລືອກຕຳບົນ"
   },
   "shop": {
     "back_home": "ກັບໜ້າຫຼັກ",
@@ -247,9 +257,9 @@
     "other": "ອື່ນໆ"
   },
   "courier": {
-    "jt": "J&T Express",
-    "flash": "Flash Express",
-    "kerry": "Kerry Express",
+    "anousith": "ອານຸສິດ ຂົນສົ່ງດ່ວນ",
+    "hal": "HAL ຂົນສົ່ງດ່ວນ",
+    "mixay": "ມີໄຊ ຂົນສົ່ງດ່ວນ",
     "pickup": "ຮັບທີ່ຮ້ານ"
   },
   "bill": {
@@ -535,16 +545,16 @@
     "account_no": "ເລກບັນຊີ",
     "account_name": "ຊື່ບັນຊີ",
     "promptpay": "PromptPay",
-    "promptpay_hint": "ເບີໂທ ຫຼື ເລກບັດປະຈຳຕົວ",
+    "promptpay_hint": "ສະເພາະຮັບເງິນບາດຈາກລູກຄ້າໄທ: ເບີໂທ ຫຼື ເລກບັດປະຈຳຕົວ",
     "instructions": "ຂໍ້ຄວາມເຖິງລູກຄ້າ",
     "instructions_hint": "ເຊັ່ນ ກະລຸນາແນບສະລິບພາຍໃນ 24 ຊົ່ວໂມງ",
     "qr": "QR Code",
     "qr_alt": "QR Code ສຳລັບຊຳລະເງິນ",
     "qr_upload": "ອັບໂຫຼດ QR",
     "qr_change": "ປ່ຽນ QR",
-    "qr_hint": "ຮູບ QR PromptPay ຫຼື ທະນາຄານ (jpg, png, webp ບໍ່ເກີນ 5 MB)",
+    "qr_hint": "ຮູບ QR ຂອງທະນາຄານ ເຊັ່ນ BCEL OnePay (jpg, png, webp ບໍ່ເກີນ 5 MB)",
     "preview": "ຕົວຢ່າງທີ່ລູກຄ້າເຫັນ",
-    "empty_warning": "ຍັງບໍ່ມີເລກບັນຊີ PromptPay ຫຼື QR ລູກຄ້າຈະບໍ່ຮູ້ວ່າຕ້ອງໂອນໄປໃສ",
+    "empty_warning": "ຍັງບໍ່ມີເລກບັນຊີ ຫຼື QR ລູກຄ້າຈະບໍ່ຮູ້ວ່າຕ້ອງໂອນໄປໃສ",
     "copy": "ສຳເນົາ",
     "copied": "ສຳເນົາແລ້ວ"
   },

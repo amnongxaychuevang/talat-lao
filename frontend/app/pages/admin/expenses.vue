@@ -41,7 +41,7 @@
                 <span v-if="e.note" class="block text-xs text-ink-subtle max-w-xs truncate">{{ e.note }}</span>
               </td>
               <td><span class="badge-neutral">{{ $t(`expenseCategory.${e.category}`) }}</span></td>
-              <td class="text-right tnum font-semibold">{{ f.baht(e.amount) }}</td>
+              <td class="text-right tnum font-semibold">{{ f.money(e.amount) }}</td>
               <td class="text-xs">{{ e.creator?.username }}<span v-if="e.approver" class="block text-ink-subtle">→ {{ e.approver.username }}</span></td>
               <td><StatusBadge :status="e.status" group="approval" /></td>
               <td class="text-right whitespace-nowrap">
@@ -162,7 +162,7 @@ const save = async () => {
 
 const decide = async (e: Expense, decision: 'approve' | 'reject') => {
   const ok = await dialog.confirm({
-    message: t(decision === 'approve' ? 'expense.approve_confirm' : 'expense.reject_confirm', { title: e.title, amount: f.baht(e.amount) }),
+    message: t(decision === 'approve' ? 'expense.approve_confirm' : 'expense.reject_confirm', { title: e.title, amount: f.money(e.amount) }),
     tone: decision === 'approve' ? 'primary' : 'danger',
     onConfirm: () => expenseRepository.decideExpense(e.expenseId, decision),
   });

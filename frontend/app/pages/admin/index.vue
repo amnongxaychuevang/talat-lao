@@ -10,13 +10,13 @@
       <!-- Admin: live money -->
       <template v-if="dash.today && dash.month">
         <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard :label="$t('dashboard.today_sales')" :value="f.baht(dash.today.netSales)" :hint="$t('dashboard.orders_count', { count: dash.today.orderCount })" icon="chart" />
-          <StatCard :label="$t('dashboard.today_profit')" :value="f.baht(dash.today.grossProfit)" :hint="f.percent(dash.today.grossMargin)" icon="wallet" tone="success" />
-          <StatCard :label="$t('dashboard.month_sales')" :value="f.baht(dash.month.netSales)" :hint="$t('dashboard.orders_count', { count: dash.month.orderCount })" icon="chart" />
-          <StatCard :label="$t('dashboard.month_profit')" :value="f.baht(dash.month.grossProfit)" :hint="`${$t('report.net_profit')} ${f.baht(dash.month.netProfit)}`" icon="wallet" tone="success" />
-          <StatCard :label="$t('report.stock_value')" :value="f.baht(dash.month.stockValue)" :hint="$t('report.pieces', { count: dash.month.stockPieces })" icon="box" />
-          <StatCard :label="$t('report.cash_balance')" :value="f.baht(dash.month.cashBalance)" icon="bank" :tone="dash.month.cashBalance < 0 ? 'danger' : 'primary'" />
-          <StatCard :label="$t('report.aov')" :value="f.baht(dash.month.averageOrderValue)" icon="receipt" />
+          <StatCard :label="$t('dashboard.today_sales')" :value="f.money(dash.today.netSales)" :hint="$t('dashboard.orders_count', { count: dash.today.orderCount })" icon="chart" />
+          <StatCard :label="$t('dashboard.today_profit')" :value="f.money(dash.today.grossProfit)" :hint="f.percent(dash.today.grossMargin)" icon="wallet" tone="success" />
+          <StatCard :label="$t('dashboard.month_sales')" :value="f.money(dash.month.netSales)" :hint="$t('dashboard.orders_count', { count: dash.month.orderCount })" icon="chart" />
+          <StatCard :label="$t('dashboard.month_profit')" :value="f.money(dash.month.grossProfit)" :hint="`${$t('report.net_profit')} ${f.money(dash.month.netProfit)}`" icon="wallet" tone="success" />
+          <StatCard :label="$t('report.stock_value')" :value="f.money(dash.month.stockValue)" :hint="$t('report.pieces', { count: dash.month.stockPieces })" icon="box" />
+          <StatCard :label="$t('report.cash_balance')" :value="f.money(dash.month.cashBalance)" icon="bank" :tone="dash.month.cashBalance < 0 ? 'danger' : 'primary'" />
+          <StatCard :label="$t('report.aov')" :value="f.money(dash.month.averageOrderValue)" icon="receipt" />
           <StatCard :label="$t('report.buyers')" :value="f.number(dash.month.buyingCustomers)" :hint="$t('report.new_customers', { count: dash.month.newCustomers })" icon="users" />
         </section>
       </template>
@@ -24,7 +24,7 @@
       <!-- Admin: sales over the last 14 days -->
       <section v-if="days.length" class="panel px-5 pt-4 pb-2">
         <h2 class="text-sm font-bold">{{ $t('chart.last_14_days') }}</h2>
-        <ColumnChart :points="dailyPoints" :title="$t('chart.last_14_days')" :format="f.baht" :height="180" />
+        <ColumnChart :points="dailyPoints" :title="$t('chart.last_14_days')" :format="f.money" :height="180" />
       </section>
 
       <div class="grid gap-6 lg:grid-cols-2">
@@ -77,7 +77,7 @@
                 <td class="tnum text-ink-subtle w-8">{{ p.rank }}</td>
                 <td>{{ p.name }}</td>
                 <td class="text-right tnum">{{ f.number(p.qty) }}</td>
-                <td class="text-right tnum font-semibold">{{ f.baht(p.sales) }}</td>
+                <td class="text-right tnum font-semibold">{{ f.money(p.sales) }}</td>
               </tr>
             </tbody>
           </table>
@@ -114,7 +114,7 @@ const dailyPoints = computed<ColumnPoint[]>(() => days.value.map((d) => ({
   label: f.shortDate(d.day),
   value: d.netSales,
   details: [
-    { label: t('report.gross_profit'), value: f.baht(d.grossProfit) },
+    { label: t('report.gross_profit'), value: f.money(d.grossProfit) },
     { label: t('report.orders'), value: f.number(d.orders) },
   ],
 })));

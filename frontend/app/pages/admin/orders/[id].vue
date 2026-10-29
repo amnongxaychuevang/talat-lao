@@ -53,7 +53,7 @@
                   </td>
                   <td class="text-right">
                     <input v-if="editable" v-model.number="line.unitPrice" type="number" min="0" step="0.01" class="input-field w-24 text-right tnum" :placeholder="$t('bill.auto_price')" >
-                    <span v-else class="tnum">{{ f.baht(line.unitPrice) }}</span>
+                    <span v-else class="tnum">{{ f.money(line.unitPrice) }}</span>
                   </td>
                   <td>
                     <select v-if="editable" v-model="line.status" class="input-field">
@@ -65,8 +65,8 @@
                     <input v-if="editable" v-model="line.note" class="input-field min-w-32" maxlength="255" >
                     <span v-else class="text-xs text-ink-muted">{{ line.note }}</span>
                   </td>
-                  <td class="text-right tnum font-semibold">{{ f.baht(previewLine(line)) }}</td>
-                  <td v-if="authStore.isAdmin" class="text-right tnum text-ink-muted">{{ line.costPrice !== undefined ? f.baht(line.costPrice * line.qty) : '—' }}</td>
+                  <td class="text-right tnum font-semibold">{{ f.money(previewLine(line)) }}</td>
+                  <td v-if="authStore.isAdmin" class="text-right tnum text-ink-muted">{{ line.costPrice !== undefined ? f.money(line.costPrice * line.qty) : '—' }}</td>
                   <td v-if="editable" class="whitespace-nowrap">
                     <button type="button" class="btn-ghost px-1.5" :title="$t('bill.add_freebie')" :aria-label="$t('bill.add_freebie')" @click="addFreebie(line)">
                       <AppIcon name="plus" class="h-4 w-4" />
@@ -94,7 +94,7 @@
               <p v-if="order.note" class="text-sm"><span class="text-ink-muted">{{ $t('bill.customer_note') }}:</span> {{ order.note }}</p>
             </div>
             <dl class="text-sm space-y-2 tnum">
-              <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.baht(previewSubtotal) }}</dd></div>
+              <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(previewSubtotal) }}</dd></div>
               <div class="flex justify-between items-center gap-2">
                 <dt class="text-ink-muted">{{ $t('order.discount') }}</dt>
                 <dd><input v-model.number="bill.discount" type="number" min="0" step="0.01" class="input-field w-28 text-right tnum" :disabled="!editable" ></dd>
@@ -105,12 +105,12 @@
               </div>
               <div class="flex justify-between text-base font-bold pt-2 border-t border-line">
                 <dt>{{ $t('checkout.total') }}</dt>
-                <dd class="text-primary-ink">{{ f.baht(Math.max(0, previewSubtotal - (bill.discount || 0)) + (bill.shippingCost || 0)) }}</dd>
+                <dd class="text-primary-ink">{{ f.money(Math.max(0, previewSubtotal - (bill.discount || 0)) + (bill.shippingCost || 0)) }}</dd>
               </div>
               <template v-if="authStore.isAdmin && order.totalCost !== undefined">
-                <div class="flex justify-between text-ink-muted"><dt>{{ $t('order.total_cost') }}</dt><dd>{{ f.baht(order.totalCost) }}</dd></div>
+                <div class="flex justify-between text-ink-muted"><dt>{{ $t('order.total_cost') }}</dt><dd>{{ f.money(order.totalCost) }}</dd></div>
                 <div class="flex justify-between font-semibold" :class="(order.profit ?? 0) < 0 ? 'text-danger' : 'text-success'">
-                  <dt>{{ $t('order.profit_no_shipping') }}</dt><dd>{{ f.baht(order.profit) }}</dd>
+                  <dt>{{ $t('order.profit_no_shipping') }}</dt><dd>{{ f.money(order.profit) }}</dd>
                 </div>
               </template>
             </dl>
@@ -182,7 +182,7 @@ import ProductPicker from '../../../components/admin/ProductPicker.vue';
 import SlipReview from '../../../components/admin/SlipReview.vue';
 import { orderRepository } from '../../../infrastructure/api/OrderRepository';
 import { EDITABLE_STATUSES, ITEM_STATUSES, type Order, type OrderItemStatus, type OrderStatus } from '../../../domain/models/Order';
-import type { Courier, Product } from '../../../domain/models/Catalog';
+import { COURIERS, type Courier, type Product } from '../../../domain/models/Catalog';
 import { useAuthStore } from '../../../application/stores/auth';
 import { useDialog } from '../../../composables/useDialog';
 import { useFormat } from '../../../composables/useFormat';
@@ -203,7 +203,6 @@ interface EditLine {
   costPrice?: number;
 }
 
-const COURIERS: Courier[] = ['jt', 'flash', 'kerry', 'pickup'];
 const UNCHARGED: OrderItemStatus[] = ['freebie', 'claim'];
 
 const route = useRoute();
@@ -216,7 +215,7 @@ const orderId = Number(route.params.id);
 
 const order = ref<Order | null>(null);
 const lines = ref<EditLine[]>([]);
-const bill = reactive({ discount: 0, shippingCost: 0, staffNote: '', recipientName: '', contactPhone: '', shippingAddress: '', courier: 'jt' as Courier });
+const bill = reactive({ discount: 0, shippingCost: 0, staffNote: '', recipientName: '', contactPhone: '', shippingAddress: '', courier: 'anousith' as Courier });
 const error = ref('');
 const saveError = ref('');
 const busy = ref(false);
@@ -238,7 +237,7 @@ const reset = () => {
   }));
   Object.assign(bill, {
     discount: o.discount ?? 0, shippingCost: o.shippingCost ?? 0, staffNote: o.staffNote ?? '',
-    recipientName: o.recipientName, contactPhone: o.contactPhone, shippingAddress: o.shippingAddress, courier: o.courier ?? 'jt',
+    recipientName: o.recipientName, contactPhone: o.contactPhone, shippingAddress: o.shippingAddress, courier: o.courier ?? 'anousith',
   });
   saveError.value = '';
 };

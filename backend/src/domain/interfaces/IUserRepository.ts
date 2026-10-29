@@ -1,10 +1,14 @@
+import type { AddressCountry } from '../address';
+
 /** Contact details a user keeps on their profile. */
 export interface ProfileInput {
   fullName?: string;
   phone?: string;
+  country?: AddressCountry;
   addressDetail?: string;
   province?: string;
   district?: string;
+  village?: string;
   subDistrict?: string;
   zipcode?: string;
 }

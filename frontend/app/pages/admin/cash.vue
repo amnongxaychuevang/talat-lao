@@ -10,10 +10,10 @@
     <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
     <template v-else-if="ledger">
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard :label="$t('cash.opening')" :value="f.baht(ledger.openingBalance)" icon="bank" />
-        <StatCard :label="$t('cash.money_in')" :value="f.baht(ledger.moneyIn)" icon="plus" tone="success" />
-        <StatCard :label="$t('cash.money_out')" :value="f.baht(ledger.moneyOut)" icon="minus" tone="danger" />
-        <StatCard :label="$t('cash.closing')" :value="f.baht(ledger.closingBalance)" icon="bank" :tone="ledger.closingBalance < 0 ? 'danger' : 'primary'" />
+        <StatCard :label="$t('cash.opening')" :value="f.money(ledger.openingBalance)" icon="bank" />
+        <StatCard :label="$t('cash.money_in')" :value="f.money(ledger.moneyIn)" icon="plus" tone="success" />
+        <StatCard :label="$t('cash.money_out')" :value="f.money(ledger.moneyOut)" icon="minus" tone="danger" />
+        <StatCard :label="$t('cash.closing')" :value="f.money(ledger.closingBalance)" icon="bank" :tone="ledger.closingBalance < 0 ? 'danger' : 'primary'" />
       </section>
 
       <div class="flex justify-end">
@@ -45,9 +45,9 @@
                   <span v-else-if="e.ref" class="font-mono">{{ e.ref }}</span>
                   <span v-if="e.label" class="block text-xs text-ink-subtle">{{ e.label }}</span>
                 </td>
-                <td class="text-right tnum text-success">{{ e.amount >= 0 ? f.baht(e.amount) : '' }}</td>
-                <td class="text-right tnum text-danger">{{ e.amount < 0 ? f.baht(-e.amount) : '' }}</td>
-                <td :class="['text-right tnum font-semibold', e.balance < 0 ? 'text-danger' : '']">{{ f.baht(e.balance) }}</td>
+                <td class="text-right tnum text-success">{{ e.amount >= 0 ? f.money(e.amount) : '' }}</td>
+                <td class="text-right tnum text-danger">{{ e.amount < 0 ? f.money(-e.amount) : '' }}</td>
+                <td :class="['text-right tnum font-semibold', e.balance < 0 ? 'text-danger' : '']">{{ f.money(e.balance) }}</td>
                 <td class="text-right">
                   <button v-if="ADJUSTMENTS.includes(e.type)" type="button" class="btn-ghost px-2 text-danger" :aria-label="$t('common.delete')" @click="removeAdjustment(e.refId)">
                     <AppIcon name="trash" class="h-4 w-4" />

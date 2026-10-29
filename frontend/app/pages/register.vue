@@ -45,7 +45,8 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import AddressFields, { type AddressModel } from '../components/shop/AddressFields.vue';
+import AddressFields from '../components/shop/AddressFields.vue';
+import { addressToProfile, emptyAddress } from '../domain/models/Address';
 import { useAuthStore } from '../application/stores/auth';
 
 const route = useRoute();
@@ -54,18 +55,14 @@ const authStore = useAuthStore();
 authStore.error = null;
 
 const form = reactive({ username: '', password: '', fullName: '', phone: '' });
-const address = reactive<AddressModel>({ detail: '', province: '', district: '', subDistrict: '', zipcode: '' });
+const address = reactive(emptyAddress());
 
 const submit = async () => {
   try {
     await authStore.register({
       ...form,
       fullName: form.fullName || undefined,
-      addressDetail: address.detail,
-      province: address.province,
-      district: address.district,
-      subDistrict: address.subDistrict || undefined,
-      zipcode: address.zipcode || undefined,
+      ...addressToProfile(address),
     });
     const redirect = route.query.redirect;
     await router.push(typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//') && !redirect.startsWith('/admin') ? redirect : '/');

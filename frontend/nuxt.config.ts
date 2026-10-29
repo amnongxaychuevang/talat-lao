@@ -34,6 +34,8 @@ export default defineNuxtConfig({
       { code: "en", name: "English", file: "en.json" },
     ],
     defaultLocale: "lo",
+    // The language is the visitor's choice, never the browser's (see plugins/locale.ts).
+    detectBrowserLanguage: false,
     strategy: "no_prefix",
     compilation: { strictMessage: false },
   },

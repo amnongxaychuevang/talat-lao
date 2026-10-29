@@ -9,7 +9,7 @@
       <button v-if="!slipUrl" type="button" class="btn-secondary" @click="showSlip"><AppIcon name="image" class="h-4 w-4" />{{ $t('slip.view') }}</button>
       <a v-else :href="slipUrl" target="_blank" rel="noopener"><img :src="slipUrl" :alt="$t('order.slip')" class="rounded border border-line max-h-96 mx-auto" ></a>
       <dl class="text-sm space-y-1">
-        <div v-if="order.slipAmount != null" class="flex justify-between"><dt class="text-ink-muted">{{ $t('slip.amount') }}</dt><dd class="tnum">{{ f.baht(order.slipAmount) }}</dd></div>
+        <div v-if="order.slipAmount != null" class="flex justify-between"><dt class="text-ink-muted">{{ $t('slip.amount') }}</dt><dd class="tnum">{{ f.money(order.slipAmount) }}</dd></div>
         <div v-if="order.paymentRef" class="flex justify-between gap-2"><dt class="text-ink-muted">{{ $t('slip.ref') }}</dt><dd class="font-mono text-xs truncate">{{ order.paymentRef }}</dd></div>
         <div v-if="order.slipMessage"><dd class="text-xs text-ink-muted">{{ order.slipMessage }}</dd></div>
       </dl>

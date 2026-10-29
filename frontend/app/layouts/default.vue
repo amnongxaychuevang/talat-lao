@@ -28,7 +28,7 @@
           <AppIcon name="cart" class="h-5 w-5" />
           <span class="text-left leading-tight">
             <span class="block text-[11px] text-ink-muted">{{ $t('shop.cart_pieces', { count: cart.totalQty }) }}</span>
-            <span class="block text-sm font-bold tnum">{{ f.baht(cart.subtotal) }}</span>
+            <span class="block text-sm font-bold tnum">{{ f.money(cart.subtotal) }}</span>
           </span>
         </NuxtLink>
 

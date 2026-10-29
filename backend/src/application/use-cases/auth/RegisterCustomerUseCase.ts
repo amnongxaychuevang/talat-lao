@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { fail } from '../../../domain/errors';
 import { ROLES } from '../../../domain/roles';
+import type { AddressCountry } from '../../../domain/address';
 import type { IRefreshTokenRepository, IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { signAccessToken, sessionUser } from './tokens';
 
@@ -9,9 +10,11 @@ export interface RegisterInput {
   password: string;
   fullName?: string;
   phone: string;
+  country: AddressCountry;
   addressDetail: string;
   province: string;
   district: string;
+  village?: string;
   subDistrict?: string;
   zipcode?: string;
 }

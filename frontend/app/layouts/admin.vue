@@ -65,7 +65,7 @@ const { t } = useI18n();
 const f = useFormat();
 const describe = (a: OrderAlert) => ({
   title: t(`alerts.${a.kind}`),
-  body: [a.orderNo, a.recipientName, a.totalAmount !== undefined ? f.baht(a.totalAmount) : null].filter(Boolean).join(" · "),
+  body: [a.orderNo, a.recipientName, a.totalAmount !== undefined ? f.money(a.totalAmount) : null].filter(Boolean).join(" · "),
 });
 const { alerts, soundOn, toggleSound, dismiss } = useOrderAlerts(() => void loadBadges(), describe);
 

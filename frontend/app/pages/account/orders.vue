@@ -24,7 +24,7 @@
           <span class="text-sm text-ink-subtle">{{ f.dateTime(o.createdAt) }}</span>
           <span class="text-sm">{{ $t('order.pieces', { count: o.totalQty }) }}</span>
           <span class="flex-1" />
-          <span class="font-bold tnum">{{ f.baht(o.totalAmount) }}</span>
+          <span class="font-bold tnum">{{ f.money(o.totalAmount) }}</span>
           <StatusBadge :status="o.status" />
         </button>
       </div>

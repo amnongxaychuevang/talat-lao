@@ -7,7 +7,7 @@ const STAFF_ROLE_LIST = [ROLES.admin, ROLES.employee, ROLES.packTeam];
 // Fields safe to send to the browser (never the password hash).
 const publicUser = {
   userId: true, username: true, role: true, isActive: true, fullName: true, phone: true,
-  addressDetail: true, province: true, district: true, subDistrict: true, zipcode: true,
+  country: true, addressDetail: true, province: true, district: true, village: true, subDistrict: true, zipcode: true,
   lastLogin: true, createdAt: true,
 } as const;
 

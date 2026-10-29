@@ -1,7 +1,7 @@
 import { fail, forbidden, notFound } from '../../../domain/errors';
 import { ROLES, isSalesDesk } from '../../../domain/roles';
 import { billTotals } from '../../../domain/orderRules';
-import { formatAddress, AddressParts } from '../../../domain/address';
+import { formatAddress, profileAddress as savedAddress, AddressParts } from '../../../domain/address';
 import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
 import type { IPricingRepository } from '../../../domain/interfaces/IPricingRepository';
 import type { IShippingRepository } from '../../../domain/interfaces/IShippingRepository';
@@ -43,10 +43,7 @@ class CreatePosOrderUseCase {
 
     const courier = input.courier || 'pickup';
     const typed = formatAddress(input.address) || (input.shippingAddress || '').trim();
-    const profileAddress = customer ? formatAddress({
-      detail: customer.addressDetail, subDistrict: customer.subDistrict,
-      district: customer.district, province: customer.province, zipcode: customer.zipcode,
-    }) : '';
+    const profileAddress = customer ? formatAddress(savedAddress(customer)) : '';
     const shippingAddress = typed || (courier === 'pickup' ? 'Pick up at shop' : profileAddress);
     if (!shippingAddress) throw fail('Shipping address is required');
 

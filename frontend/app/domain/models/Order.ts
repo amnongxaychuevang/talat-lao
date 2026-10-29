@@ -1,4 +1,5 @@
 import type { Courier } from './Catalog';
+import type { AddressModel } from './Address';
 
 export type OrderStatus = 'pending_payment' | 'paid' | 'confirmed' | 'packed' | 'shipped' | 'pack_failed' | 'cancelled';
 export type SlipStatus = 'none' | 'pending_review' | 'verified' | 'rejected';
@@ -83,20 +84,12 @@ export interface CartLine {
   qty: number;
 }
 
-export interface AddressInput {
-  detail: string;
-  subDistrict?: string;
-  district?: string;
-  province?: string;
-  zipcode?: string;
-}
-
 export interface CheckoutInput {
   items: CartLine[];
   courier: Exclude<Courier, 'pickup'>;
   recipientName: string;
   contactPhone: string;
-  address?: AddressInput;
+  address?: AddressModel;
   shippingAddress?: string;
   note?: string;
 }

@@ -13,7 +13,7 @@
 
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard :label="$t('customer.orders')" :value="f.number(customer.totalOrders)" icon="receipt" />
-        <StatCard :label="$t('customer.total_spent')" :value="f.baht(customer.totalSpent)" icon="wallet" tone="success" />
+        <StatCard :label="$t('customer.total_spent')" :value="f.money(customer.totalSpent)" icon="wallet" tone="success" />
         <StatCard :label="$t('customer.last_order')" :value="customer.lastOrderAt ? f.date(customer.lastOrderAt) : '—'" icon="chart" />
         <StatCard :label="$t('customer.joined')" :value="f.date(customer.createdAt)" icon="user" />
       </section>
@@ -44,10 +44,10 @@
                 <tr v-for="p in prices" :key="p.productId">
                   <td class="font-mono text-xs">{{ p.sku }}</td>
                   <td>{{ p.name }}<span v-if="!p.isActive" class="ml-1.5 badge-neutral">{{ $t('product.hidden') }}</span></td>
-                  <td class="text-right tnum text-ink-muted">{{ f.baht(p.standardPrice) }}</td>
+                  <td class="text-right tnum text-ink-muted">{{ f.money(p.standardPrice) }}</td>
                   <td class="text-sm">
                     <span v-if="!p.tiers.length" class="text-ink-subtle">{{ $t('price.shop_price') }}</span>
-                    <span v-for="tier in sorted(p.tiers)" v-else :key="tier.minQty" class="inline-block mr-2 badge-success tnum">≥{{ tier.minQty }}: {{ f.baht(tier.price) }}</span>
+                    <span v-for="tier in sorted(p.tiers)" v-else :key="tier.minQty" class="inline-block mr-2 badge-success tnum">≥{{ tier.minQty }}: {{ f.money(tier.price) }}</span>
                   </td>
                   <td class="text-right"><button type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="openTiers(p)"><AppIcon name="edit" class="h-4 w-4" /></button></td>
                 </tr>
@@ -69,7 +69,7 @@
       </div>
     </template>
 
-    <AppModal v-model:open="tiersOpen" :title="tierProduct?.name ?? ''" :subtitle="tierProduct ? `${tierProduct.sku} · ${$t('product.price')} ${f.baht(tierProduct.standardPrice)}` : ''">
+    <AppModal v-model:open="tiersOpen" :title="tierProduct?.name ?? ''" :subtitle="tierProduct ? `${tierProduct.sku} · ${$t('product.price')} ${f.money(tierProduct.standardPrice)}` : ''">
       <form id="tier-form" class="flex flex-col gap-3" @submit.prevent="saveTiers">
         <p class="text-sm text-ink-muted">{{ $t('price.editor_hint') }}</p>
         <div v-for="(tier, i) in tierRows" :key="i" class="flex items-center gap-2">
@@ -98,7 +98,8 @@
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import AddressFields, { type AddressModel } from '../../../components/shop/AddressFields.vue';
+import AddressFields from '../../../components/shop/AddressFields.vue';
+import { addressFromProfile, addressToProfile, emptyAddress } from '../../../domain/models/Address';
 import { customerRepository } from '../../../infrastructure/api/CustomerRepository';
 import type { Customer } from '../../../domain/models/User';
 import type { CustomerProductPrice, PriceTier } from '../../../domain/models/Catalog';
@@ -121,14 +122,14 @@ const customerId = Number(route.params.id);
 const customer = ref<Customer | null>(null);
 const error = ref('');
 const profile = reactive({ fullName: '', phone: '', password: '' });
-const address = reactive<AddressModel>({ detail: '', province: '', district: '', subDistrict: '', zipcode: '' });
+const address = reactive(emptyAddress());
 const savingProfile = ref(false);
 const profileError = ref('');
 
 const fill = (c: Customer) => {
   customer.value = c;
   Object.assign(profile, { fullName: c.fullName ?? '', phone: c.phone ?? '', password: '' });
-  Object.assign(address, { detail: c.addressDetail ?? '', province: c.province ?? '', district: c.district ?? '', subDistrict: c.subDistrict ?? '', zipcode: c.zipcode ?? '' });
+  Object.assign(address, addressFromProfile(c));
 };
 
 const saveProfile = async () => {
@@ -136,8 +137,7 @@ const saveProfile = async () => {
   profileError.value = '';
   try {
     fill(await customerRepository.updateCustomer(customerId, {
-      fullName: profile.fullName, phone: profile.phone || undefined, addressDetail: address.detail,
-      province: address.province, district: address.district, subDistrict: address.subDistrict, zipcode: address.zipcode,
+      fullName: profile.fullName, phone: profile.phone || undefined, ...addressToProfile(address),
       password: profile.password || undefined,
     }));
     void dialog.success(t('common.saved'));

@@ -26,7 +26,8 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AddressFields, { type AddressModel } from '../../components/shop/AddressFields.vue';
+import AddressFields from '../../components/shop/AddressFields.vue';
+import { addressFromProfile, addressToProfile, emptyAddress } from '../../domain/models/Address';
 import ChangePasswordForm from '../../components/ChangePasswordForm.vue';
 import { useAuthStore } from '../../application/stores/auth';
 import { authRepository } from '../../infrastructure/api/AuthRepository';
@@ -37,7 +38,7 @@ const { t } = useI18n();
 const dialog = useDialog();
 const authStore = useAuthStore();
 const form = reactive({ fullName: '', phone: '' });
-const address = reactive<AddressModel>({ detail: '', province: '', district: '', subDistrict: '', zipcode: '' });
+const address = reactive(emptyAddress());
 const ready = ref(false);
 const saving = ref(false);
 const error = ref('');
@@ -46,7 +47,7 @@ onMounted(async () => {
   try {
     const me = await authRepository.getMe();
     Object.assign(form, { fullName: me.fullName ?? '', phone: me.phone ?? '' });
-    Object.assign(address, { detail: me.addressDetail ?? '', province: me.province ?? '', district: me.district ?? '', subDistrict: me.subDistrict ?? '', zipcode: me.zipcode ?? '' });
+    Object.assign(address, addressFromProfile(me));
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {
@@ -61,8 +62,7 @@ const save = async () => {
     authStore.user = {
       ...authStore.user!,
       ...(await authRepository.updateMe({
-        fullName: form.fullName, phone: form.phone, addressDetail: address.detail,
-        province: address.province, district: address.district, subDistrict: address.subDistrict, zipcode: address.zipcode,
+        fullName: form.fullName, phone: form.phone, ...addressToProfile(address),
       })),
     };
     void dialog.success(t('common.saved'));

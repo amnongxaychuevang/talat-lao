@@ -21,7 +21,7 @@
               </div>
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold truncate">{{ item.name }}</p>
-                <p class="text-xs text-ink-subtle">{{ item.sku }} · {{ f.baht(unitPriceFor(item.standardPrice, item.tiers, item.qty)) }}</p>
+                <p class="text-xs text-ink-subtle">{{ item.sku }} · {{ f.money(unitPriceFor(item.standardPrice, item.tiers, item.qty)) }}</p>
                 <p v-if="soldOut.has(item.productId)" class="text-xs font-semibold text-danger">{{ $t('checkout.unavailable') }}</p>
               </div>
               <input
@@ -32,7 +32,7 @@
                 :aria-label="$t('shop.quantity')"
                 @change="cart.updateQty(item.productId, Number(($event.target as HTMLInputElement).value))"
               >
-              <p class="w-24 text-right font-semibold tnum">{{ f.baht(cart.lineTotal(item)) }}</p>
+              <p class="w-24 text-right font-semibold tnum">{{ f.money(cart.lineTotal(item)) }}</p>
               <button type="button" class="btn-ghost px-2 text-danger" :aria-label="$t('shop.remove')" @click="cart.remove(item.productId)">
                 <AppIcon name="trash" class="h-4 w-4" />
               </button>
@@ -87,15 +87,15 @@
               <input v-model="form.courier" type="radio" :value="rate.courier" required >
               <span class="text-sm font-semibold">{{ rate.label }}</span>
             </span>
-            <span class="text-sm tnum">{{ f.baht(shippingFee(rate, cart.totalQty)) }}</span>
+            <span class="text-sm tnum">{{ f.money(shippingFee(rate, cart.totalQty)) }}</span>
           </label>
           <p v-if="!couriers.length" class="text-sm text-danger">{{ $t('checkout.no_courier') }}</p>
         </fieldset>
 
         <dl class="text-sm space-y-1.5 tnum">
-          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.baht(cart.subtotal) }}</dd></div>
-          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.baht(shipping) }}</dd></div>
-          <div class="flex justify-between text-lg font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.baht(cart.subtotal + shipping) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(cart.subtotal) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(shipping) }}</dd></div>
+          <div class="flex justify-between text-lg font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(cart.subtotal + shipping) }}</dd></div>
         </dl>
         <p class="text-xs text-ink-subtle">{{ $t('checkout.price_note') }}</p>
 
@@ -114,7 +114,8 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import AddressFields, { type AddressModel } from '../components/shop/AddressFields.vue';
+import AddressFields from '../components/shop/AddressFields.vue';
+import { addressFromProfile, emptyAddress, formatAddress } from '../domain/models/Address';
 import { useCartStore } from '../application/stores/cart';
 import { useAuthStore } from '../application/stores/auth';
 import { catalogRepository } from '../infrastructure/api/CatalogRepository';
@@ -134,18 +135,15 @@ const media = useMediaUrl();
 const rates = ref<ShippingRate[]>([]);
 const couriers = computed(() => rates.value.filter((r) => r.courier !== 'pickup'));
 const form = reactive({ recipientName: '', contactPhone: '', courier: '' as CheckoutInput['courier'] | '', note: '' });
-const address = reactive<AddressModel>({ detail: '', province: '', district: '', subDistrict: '', zipcode: '' });
+const address = reactive(emptyAddress());
 const useSaved = ref(true);
 const soldOut = ref(new Set<number>());
 const submitting = ref(false);
 const error = ref('');
 
 const user = computed(() => authStore.user);
-const savedAddress = computed(() => {
-  const u = user.value;
-  if (!authStore.isCustomer || !u?.addressDetail || !u.province) return '';
-  return [u.addressDetail, u.subDistrict, u.district, u.province, u.zipcode].filter(Boolean).join(' ');
-});
+const saved = computed(() => (authStore.isCustomer && user.value?.addressDetail && user.value.province ? addressFromProfile(user.value) : null));
+const savedAddress = computed(() => (saved.value ? formatAddress(saved.value) : ''));
 
 const shipping = computed(() => {
   const rate = couriers.value.find((r) => r.courier === form.courier);
@@ -190,8 +188,8 @@ const placeOrder = async () => {
       contactPhone: form.contactPhone,
       note: form.note || undefined,
     };
-    if (savedAddress.value && useSaved.value) input.shippingAddress = savedAddress.value;
-    else input.address = { ...address };
+    // Sent as parts either way, so the server writes the parcel line.
+    input.address = saved.value && useSaved.value ? { ...saved.value } : { ...address };
 
     const order = await orderRepository.checkout(input);
     cart.clear();

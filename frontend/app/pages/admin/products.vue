@@ -46,11 +46,11 @@
                 <span v-if="p.color || p.size" class="block text-xs text-ink-subtle">{{ [p.color, p.size].filter(Boolean).join(' · ') }}</span>
               </td>
               <td class="text-sm text-ink-muted">{{ p.category ?? '—' }}</td>
-              <td class="text-right tnum">{{ f.baht(p.standardPrice) }}</td>
+              <td class="text-right tnum">{{ f.money(p.standardPrice) }}</td>
               <td :class="['text-right tnum font-semibold', (p.stockQty ?? 0) <= 0 ? 'text-danger' : (p.stockQty ?? 0) <= 5 ? 'text-warning' : '']">{{ f.number(p.stockQty) }}</td>
               <template v-if="authStore.isAdmin">
-                <td class="text-right tnum text-ink-muted">{{ f.baht(p.costPrice) }}</td>
-                <td class="text-right tnum">{{ f.baht(p.stockValue) }}</td>
+                <td class="text-right tnum text-ink-muted">{{ f.money(p.costPrice) }}</td>
+                <td class="text-right tnum">{{ f.money(p.stockValue) }}</td>
               </template>
               <td><span :class="p.isActive ? 'badge-success' : 'badge-neutral'">{{ p.isActive ? $t('product.on_sale') : $t('product.hidden') }}</span></td>
               <td class="text-right whitespace-nowrap">

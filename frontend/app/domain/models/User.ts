@@ -1,3 +1,5 @@
+import type { AddressCountry, ProfileAddress } from './Address';
+
 export type Role = 'admin' | 'employee' | 'pack_team' | 'customer';
 
 /** The signed-in account as the auth endpoints return it. */
@@ -8,15 +10,7 @@ export interface SessionUser {
   fullName: string | null;
 }
 
-export interface Address {
-  addressDetail: string | null;
-  province: string | null;
-  district: string | null;
-  subDistrict: string | null;
-  zipcode: string | null;
-}
-
-export interface Account extends Address {
+export interface Account extends ProfileAddress {
   userId: number;
   username: string;
   role: Role;
@@ -39,9 +33,11 @@ export interface RegisterInput {
   password: string;
   fullName?: string;
   phone: string;
+  country: AddressCountry;
   addressDetail: string;
   province: string;
   district: string;
+  village?: string;
   subDistrict?: string;
   zipcode?: string;
 }

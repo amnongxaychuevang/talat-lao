@@ -1,13 +1,7 @@
 import prisma, { Tx } from '../database/PrismaClient';
 import type { IShippingRepository } from '../../domain/interfaces/IShippingRepository';
-
-// Starting values only; admin changes them in the back office.
-const DEFAULT_RATES = [
-  { courier: 'jt', label: 'J&T Express', baseFee: 35, extraPerItem: 0, sortOrder: 1 },
-  { courier: 'flash', label: 'Flash Express', baseFee: 40, extraPerItem: 0, sortOrder: 2 },
-  { courier: 'kerry', label: 'Kerry Express', baseFee: 50, extraPerItem: 0, sortOrder: 3 },
-  { courier: 'pickup', label: 'Pick up at shop', baseFee: 0, extraPerItem: 0, sortOrder: 4 },
-] as const;
+import { DEFAULT_SHIPPING_RATES, isCourier } from '../../domain/shipping';
+import { notFound } from '../../domain/errors';
 
 const toView = (r: any) => ({
   courier: r.courier,
@@ -20,7 +14,7 @@ const toView = (r: any) => ({
 
 class ShippingRepository implements IShippingRepository {
   async ensureDefaults() {
-    for (const rate of DEFAULT_RATES) {
+    for (const rate of DEFAULT_SHIPPING_RATES) {
       await prisma.shippingRate.upsert({ where: { courier: rate.courier }, update: {}, create: rate as any });
     }
   }
@@ -33,12 +27,15 @@ class ShippingRepository implements IShippingRepository {
     return rates.map(toView);
   }
 
+  // An unknown code (e.g. an old J&T link) is simply not a courier we have.
   async find(courier: string, db: Tx = prisma) {
+    if (!isCourier(courier)) return null;
     const rate = await db.shippingRate.findUnique({ where: { courier: courier as any } });
     return rate ? toView(rate) : null;
   }
 
   async update(courier: string, data: Partial<{ label: string; baseFee: number; extraPerItem: number; isActive: boolean; sortOrder: number }>) {
+    if (!isCourier(courier)) throw notFound('Courier not found');
     return toView(await prisma.shippingRate.update({ where: { courier: courier as any }, data }));
   }
 }

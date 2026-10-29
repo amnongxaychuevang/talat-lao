@@ -47,8 +47,8 @@
                 <span class="block text-xs text-ink-subtle">{{ o.customer?.username ?? $t('order.guest') }} · {{ o.contactPhone }}</span>
               </td>
               <td class="text-right tnum">{{ o.totalQty }}</td>
-              <td class="text-right tnum font-semibold">{{ f.baht(o.totalAmount) }}</td>
-              <td v-if="authStore.isAdmin" :class="['text-right tnum', (o.profit ?? 0) < 0 ? 'text-danger' : 'text-success']">{{ f.baht(o.profit) }}</td>
+              <td class="text-right tnum font-semibold">{{ f.money(o.totalAmount) }}</td>
+              <td v-if="authStore.isAdmin" :class="['text-right tnum', (o.profit ?? 0) < 0 ? 'text-danger' : 'text-success']">{{ f.money(o.profit) }}</td>
               <td><StatusBadge v-if="o.slipStatus && o.slipStatus !== 'none'" :status="o.slipStatus" group="slipStatus" /></td>
               <td><StatusBadge :status="o.status" /></td>
             </tr>

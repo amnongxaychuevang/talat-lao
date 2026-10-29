@@ -39,7 +39,7 @@
               <td class="tnum text-sm">{{ c.phone }}</td>
               <td class="text-sm text-ink-muted">{{ c.province ?? '—' }}</td>
               <td class="text-right tnum">{{ f.number(c.totalOrders) }}</td>
-              <td class="text-right tnum font-semibold">{{ f.baht(c.totalSpent) }}</td>
+              <td class="text-right tnum font-semibold">{{ f.money(c.totalSpent) }}</td>
               <td class="text-xs text-ink-muted tnum">{{ c.lastOrderAt ? f.date(c.lastOrderAt) : '—' }}</td>
               <td><span :class="c.isActive ? 'badge-success' : 'badge-danger'">{{ c.isActive ? $t('account.active') : $t('account.banned') }}</span></td>
               <td class="text-right whitespace-nowrap">

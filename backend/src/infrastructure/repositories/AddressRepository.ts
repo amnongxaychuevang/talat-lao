@@ -1,7 +1,16 @@
 import prisma from '../database/PrismaClient';
 
-// Thai address lists for the province → district → sub-district pickers.
+// Address lists for the pickers. Laos: province → district (village typed in).
+// Thailand: province → district → sub-district, which carries the zipcode.
 class AddressRepository {
+  /** All of Laos in one go (18 provinces, 148 districts), districts nested. */
+  laoProvinces() {
+    return prisma.laoProvince.findMany({
+      orderBy: { provinceId: 'asc' },
+      include: { districts: { orderBy: { districtId: 'asc' } } },
+    });
+  }
+
   provinces() {
     return prisma.province.findMany({ orderBy: { nameTh: 'asc' } });
   }

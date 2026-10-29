@@ -22,7 +22,7 @@
           <span v-if="p.stockQty !== undefined" :class="['tnum text-xs', p.stockQty > 0 ? 'text-ink-muted' : 'text-danger font-semibold']">
             {{ $t('picker.in_stock', { count: p.stockQty }) }}
           </span>
-          <span class="tnum font-semibold">{{ f.baht(p.standardPrice) }}</span>
+          <span class="tnum font-semibold">{{ f.money(p.standardPrice) }}</span>
         </button>
       </li>
     </ul>

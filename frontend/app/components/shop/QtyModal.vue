@@ -36,7 +36,7 @@
         <ul class="space-y-0.5 tnum">
           <li v-for="tier in sortedTiers" :key="tier.minQty" class="flex justify-between gap-4">
             <span>{{ $t('shop.from_qty', { qty: tier.minQty }) }}</span>
-            <span class="font-semibold">{{ f.baht(tier.price) }}</span>
+            <span class="font-semibold">{{ f.money(tier.price) }}</span>
           </li>
         </ul>
       </div>
@@ -55,8 +55,8 @@
       </label>
 
       <div class="flex items-center justify-between text-sm">
-        <span class="text-ink-muted">{{ $t('shop.unit_price') }} {{ f.baht(unit) }}</span>
-        <span class="text-lg font-bold text-primary-ink tnum">{{ f.baht(unit * validQty) }}</span>
+        <span class="text-ink-muted">{{ $t('shop.unit_price') }} {{ f.money(unit) }}</span>
+        <span class="text-lg font-bold text-primary-ink tnum">{{ f.money(unit * validQty) }}</span>
       </div>
     </form>
 

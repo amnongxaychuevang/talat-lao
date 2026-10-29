@@ -33,8 +33,8 @@
                 <td>{{ line.product.name }}</td>
                 <td :class="['text-right tnum', (line.product.stockQty ?? 0) < line.qty ? 'text-danger font-semibold' : 'text-ink-muted']">{{ line.product.stockQty }}</td>
                 <td class="text-right"><input v-model.number="line.qty" type="number" min="1" class="input-field w-24 text-right tnum" ></td>
-                <td class="text-right tnum">{{ f.baht(unit(line)) }}</td>
-                <td class="text-right tnum font-semibold">{{ f.baht(unit(line) * (line.qty || 0)) }}</td>
+                <td class="text-right tnum">{{ f.money(unit(line)) }}</td>
+                <td class="text-right tnum font-semibold">{{ f.money(unit(line) * (line.qty || 0)) }}</td>
                 <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
               </tr>
             </tbody>
@@ -46,7 +46,7 @@
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('order.courier') }}</span>
           <select v-model="form.courier" class="input-field">
-            <option v-for="r in rates" :key="r.courier" :value="r.courier">{{ r.label }} · {{ f.baht(shippingFee(r, pieces)) }}</option>
+            <option v-for="r in rates" :key="r.courier" :value="r.courier">{{ r.label }} · {{ f.money(shippingFee(r, pieces)) }}</option>
           </select>
         </label>
         <template v-if="form.courier !== 'pickup'">
@@ -65,9 +65,9 @@
         </label>
 
         <dl class="text-sm space-y-1 tnum border-t border-line pt-3">
-          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.baht(subtotal) }}</dd></div>
-          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.baht(shipping) }}</dd></div>
-          <div class="flex justify-between text-lg font-bold"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.baht(Math.max(0, subtotal - (form.discount || 0)) + shipping) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(subtotal) }}</dd></div>
+          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(shipping) }}</dd></div>
+          <div class="flex justify-between text-lg font-bold"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(Math.max(0, subtotal - (form.discount || 0)) + shipping) }}</dd></div>
         </dl>
         <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
         <button type="submit" class="btn-primary min-h-11" :disabled="busy || !lines.length">{{ busy ? $t('common.saving') : $t('pos.create') }}</button>

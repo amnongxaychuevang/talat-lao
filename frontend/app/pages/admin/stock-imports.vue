@@ -36,7 +36,7 @@
                 <span v-if="row.note" class="block text-xs text-ink-subtle">{{ row.note }}</span>
               </td>
               <td class="text-right tnum">{{ f.number(row.totalQty) }}</td>
-              <td v-if="authStore.isAdmin" class="text-right tnum">{{ f.baht(row.totalCost) }}</td>
+              <td v-if="authStore.isAdmin" class="text-right tnum">{{ f.money(row.totalCost) }}</td>
               <td class="text-xs">
                 {{ row.createdBy }}
                 <span v-if="row.approvedBy" class="block text-ink-subtle">→ {{ row.approvedBy }}</span>
@@ -79,7 +79,7 @@
               <td>{{ line.name }}</td>
               <td class="text-right"><input v-model.number="line.qty" type="number" min="1" class="input-field w-24 text-right tnum" required ></td>
               <td v-if="authStore.isAdmin" class="text-right"><input v-model.number="line.costPerUnit" type="number" min="0" step="0.01" class="input-field w-28 text-right tnum" required ></td>
-              <td v-if="authStore.isAdmin" class="text-right tnum">{{ f.baht((line.costPerUnit || 0) * (line.qty || 0)) }}</td>
+              <td v-if="authStore.isAdmin" class="text-right tnum">{{ f.money((line.costPerUnit || 0) * (line.qty || 0)) }}</td>
               <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
             </tr>
           </tbody>

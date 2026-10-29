@@ -17,7 +17,7 @@ const toDate = (value: DateInput) => {
 
 const DATE_LOCALES: Record<string, string> = { lo: 'lo-LA', en: 'en-GB' };
 
-/** Locale-aware dates, numbers and Thai baht ("฿1,250.00"). */
+/** Locale-aware dates, numbers and money in Lao kip ("₭129,000"). */
 export function useFormat() {
   const { locale } = useI18n();
   const dateLocale = computed(() => DATE_LOCALES[locale.value] ?? 'en-GB');
@@ -40,11 +40,11 @@ export function useFormat() {
     dateTime: (value: DateInput) => fmt(value, { dateStyle: 'medium', timeStyle: 'short' }),
     time: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     number,
-    /** ฿1,250 / -฿1,446.70 (satang shown only when there are some) */
-    baht: (value: number | string | null | undefined) => {
+    /** Lao kip: ₭129,000 / -₭45,500 (decimals only when there are some) */
+    money: (value: number | string | null | undefined) => {
       if (number(value) === '—') return '—';
       const n = Number(value);
-      return `${n < 0 ? '-' : ''}฿${number(Math.abs(n), 2, Number.isInteger(n) ? 0 : 2)}`;
+      return `${n < 0 ? '-' : ''}₭${number(Math.abs(n), 2, Number.isInteger(n) ? 0 : 2)}`;
     },
     percent: (value: number | null | undefined, digits = 1) =>
       value === null || value === undefined ? '—' : `${number(value, digits)}%`,

@@ -106,8 +106,18 @@
     "changed": "Password changed"
   },
   "address": {
+    "country": "Country",
+    "country_LA": "Laos",
+    "country_TH": "Thailand",
     "detail": "Address",
-    "detail_hint": "House no., street, village",
+    "detail_hint_la": "House no., unit, street, landmark",
+    "detail_hint": "House no., street, moo",
+    "province_la": "Province",
+    "district_la": "District",
+    "village": "Village",
+    "village_hint": "Village name",
+    "choose_province_la": "Choose a province",
+    "choose_district_la": "Choose a district",
     "province": "Province",
     "district": "District",
     "sub_district": "Sub-district",
@@ -247,9 +257,9 @@
     "other": "Other"
   },
   "courier": {
-    "jt": "J&T Express",
-    "flash": "Flash Express",
-    "kerry": "Kerry Express",
+    "anousith": "Anousith Express",
+    "hal": "HAL Express",
+    "mixay": "Mixay Express",
     "pickup": "Pick up at shop"
   },
   "bill": {
@@ -535,16 +545,16 @@
     "account_no": "Account number",
     "account_name": "Account name",
     "promptpay": "PromptPay",
-    "promptpay_hint": "Phone or national ID number",
+    "promptpay_hint": "Only for baht from Thai customers: phone or national ID number",
     "instructions": "Note to customers",
     "instructions_hint": "e.g. Please upload the slip within 24 hours",
     "qr": "QR code",
     "qr_alt": "QR code for payment",
     "qr_upload": "Upload QR",
     "qr_change": "Change QR",
-    "qr_hint": "A PromptPay or bank QR picture (jpg, png, webp, up to 5 MB).",
+    "qr_hint": "A bank QR picture, e.g. BCEL OnePay (jpg, png, webp, up to 5 MB).",
     "preview": "What customers see",
-    "empty_warning": "No account, PromptPay or QR yet — customers cannot see where to pay.",
+    "empty_warning": "No account or QR yet — customers cannot see where to pay.",
     "copy": "Copy",
     "copied": "Copied"
   },

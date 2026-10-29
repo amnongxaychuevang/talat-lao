@@ -41,7 +41,7 @@
                 <span v-if="row.note" class="block text-xs text-ink-subtle">{{ row.note }}</span>
               </td>
               <td v-if="authStore.isAdmin" :class="['text-right tnum font-semibold', (row.status === 'approved' ? row.totalValue ?? 0 : preview(row)) < 0 ? 'text-danger' : 'text-success']">
-                {{ f.baht(row.status === 'approved' ? row.totalValue : preview(row)) }}
+                {{ f.money(row.status === 'approved' ? row.totalValue : preview(row)) }}
                 <span v-if="row.status === 'pending'" class="block text-[11px] font-normal text-ink-subtle">{{ $t('adjustment.estimate') }}</span>
               </td>
               <td class="text-xs">{{ row.createdBy }}<span v-if="row.approvedBy" class="block text-ink-subtle">→ {{ row.approvedBy }}</span></td>

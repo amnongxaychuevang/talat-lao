@@ -20,7 +20,7 @@
       <p v-if="optionsLabel" class="text-xs text-ink-subtle line-clamp-1">{{ optionsLabel }}</p>
       <div class="mt-auto flex items-end justify-between gap-2">
         <p class="text-base font-bold text-primary-ink tnum">
-          {{ group.minPrice === group.maxPrice ? f.baht(group.minPrice) : `${f.baht(group.minPrice)} – ${f.baht(group.maxPrice)}` }}
+          {{ group.minPrice === group.maxPrice ? f.money(group.minPrice) : `${f.money(group.minPrice)} – ${f.money(group.maxPrice)}` }}
         </p>
         <p v-if="group.hasStepPrice" class="text-[11px] text-success font-semibold">{{ $t('shop.has_step_price') }}</p>
       </div>

@@ -21,5 +21,5 @@ export function groupProducts<T extends GroupableProduct>(products: T[]): { key:
   return [...groups].map(([key, items]) => ({ key, items }));
 }
 
-/** Lowest and highest of the numbers, for a "฿199 – ฿219" label. */
+/** Lowest and highest of the numbers, for a "₭129,000 – ₭149,000" label. */
 export const priceRange = (prices: number[]) => ({ min: Math.min(...prices), max: Math.max(...prices) });

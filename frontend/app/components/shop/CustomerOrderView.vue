@@ -20,17 +20,17 @@
         <span class="flex-1 min-w-0">
           <span class="font-semibold">{{ item.name }}</span>
           <span v-if="item.status !== 'normal'" class="ml-2 badge-info">{{ $t(`itemStatus.${item.status}`) }}</span>
-          <span class="block text-xs text-ink-subtle">{{ item.sku }} · {{ item.qty }} × {{ f.baht(item.unitPrice) }}</span>
+          <span class="block text-xs text-ink-subtle">{{ item.sku }} · {{ item.qty }} × {{ f.money(item.unitPrice) }}</span>
         </span>
-        <span class="font-semibold tnum">{{ f.baht(item.lineTotal) }}</span>
+        <span class="font-semibold tnum">{{ f.money(item.lineTotal) }}</span>
       </li>
     </ul>
 
     <dl class="px-5 py-4 text-sm space-y-1 tnum">
-      <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.baht(order.subtotal) }}</dd></div>
-      <div v-if="order.discount" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}</dt><dd>−{{ f.baht(order.discount) }}</dd></div>
-      <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.baht(order.shippingCost) }}</dd></div>
-      <div class="flex justify-between text-base font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.baht(order.totalAmount) }}</dd></div>
+      <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(order.subtotal) }}</dd></div>
+      <div v-if="order.discount" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}</dt><dd>−{{ f.money(order.discount) }}</dd></div>
+      <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(order.shippingCost) }}</dd></div>
+      <div class="flex justify-between text-base font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(order.totalAmount) }}</dd></div>
     </dl>
 
     <div class="px-5 py-3 border-t border-line text-sm">
@@ -46,7 +46,7 @@
         <span v-if="order.slipStatus === 'rejected'" class="text-danger">{{ order.slipMessage || $t('slip.rejected_generic') }}</span>
       </div>
       <template v-if="order.slipStatus !== 'pending_review' && order.slipStatus !== 'verified'">
-        <p class="text-sm">{{ $t('order.pay_hint', { amount: f.baht(order.totalAmount) }) }}</p>
+        <p class="text-sm">{{ $t('order.pay_hint', { amount: f.money(order.totalAmount) }) }}</p>
         <PaymentInfo />
         <label class="btn-primary self-start cursor-pointer">
           <AppIcon name="upload" class="h-4 w-4" />

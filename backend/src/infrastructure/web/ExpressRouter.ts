@@ -69,7 +69,8 @@ router.get('/auth/me', verifyToken, authController.me);
 router.put('/auth/me', verifyToken, validate(profileUpdateSchema), authController.updateMe);
 router.post('/auth/change-password', verifyToken, validate(changePasswordSchema), authController.changePassword);
 
-// ─── 2. Thai address lists (public) ──────────────────────
+// ─── 2. Address lists (public): Laos, then Thailand ─────
+router.get('/lao-provinces', addressController.laoProvinces);
 router.get('/provinces', addressController.provinces);
 router.get('/provinces/:id/districts', addressController.districts);
 router.get('/districts/:id/sub-districts', addressController.subDistricts);

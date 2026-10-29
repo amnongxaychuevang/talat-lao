@@ -28,9 +28,12 @@ model User {
   fullName      String?   @map("full_name") @db.VarChar(150)
   phone         String?   @db.VarChar(30)
   // Default delivery address; every order still carries its own copy.
+  // Laos: province → district → village. Thailand: province → district → sub-district + zipcode.
+  country       AddressCountry @default(LA)
   addressDetail String?   @map("address_detail") @db.Text
   province      String?   @db.VarChar(100)
   district      String?   @db.VarChar(100)
+  village       String?   @db.VarChar(100)
   subDistrict   String?   @map("sub_district") @db.VarChar(100)
   zipcode       String?   @db.VarChar(10)
   lastLogin     DateTime? @map("last_login")
@@ -106,7 +109,35 @@ model AuditLog {
   @@map("audit_logs")
 }
 
-// ─── Thai address lists (province > district > sub-district) ───
+// ─── Address lists: Laos (province > district) and Thailand (province > district > sub-district) ───
+
+enum AddressCountry {
+  LA
+  TH
+}
+
+// Lao address lists for the province → district pickers (village is typed in).
+model LaoProvince {
+  provinceId Int    @id @map("province_id")
+  nameLo     String @map("name_lo") @db.VarChar(100)
+  nameEn     String @map("name_en") @db.VarChar(100)
+
+  districts LaoDistrict[]
+
+  @@map("lao_provinces")
+}
+
+model LaoDistrict {
+  districtId Int    @id @map("district_id")
+  provinceId Int    @map("province_id")
+  nameLo     String @map("name_lo") @db.VarChar(100)
+  nameEn     String @map("name_en") @db.VarChar(100)
+
+  province LaoProvince @relation(fields: [provinceId], references: [provinceId], onDelete: Cascade)
+
+  @@index([provinceId])
+  @@map("lao_districts")
+}
 
 model Province {
   provinceId Int    @id @map("province_id")
@@ -208,9 +239,9 @@ model CustomerPrice {
 // ─── Orders ─────────────────────────────────────────────
 
 enum Courier {
-  jt
-  flash
-  kerry
+  anousith
+  hal
+  mixay
   pickup
 }
 

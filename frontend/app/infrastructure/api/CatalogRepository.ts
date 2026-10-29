@@ -1,9 +1,9 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
-import type { Category, District, Product, ProductGroup, ProductInput, Province, ShippingRate, SubDistrict, Courier } from '../../domain/models/Catalog';
+import type { Category, District, LaoProvince, Product, ProductGroup, ProductInput, Province, ShippingRate, SubDistrict, Courier } from '../../domain/models/Catalog';
 
-// Shop front and product admin: categories, products, couriers and the Thai address lists.
+// Shop front and product admin: categories, products, couriers and the address lists.
 export const catalogRepository = {
   // Categories
   async getCategories(includeInactive = false) {
@@ -77,6 +77,12 @@ export const catalogRepository = {
   async updateShippingRate(courier: Courier, input: Partial<ShippingRate>) {
     const res = await useApiClient()<ApiResponse<{ rate: ShippingRate }>>(path(API_ENDPOINTS.shipping.detail, { courier }), { method: 'PUT', body: input });
     return res.data.rate;
+  },
+
+  // Lao addresses: every province with its districts
+  async getLaoProvinces() {
+    const res = await useApiClient()<ApiResponse<{ provinces: LaoProvince[] }>>(API_ENDPOINTS.laoProvinces);
+    return res.data.provinces;
   },
 
   // Thai addresses
