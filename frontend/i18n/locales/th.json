@@ -143,7 +143,11 @@
     "remove": "นำออก",
     "my_orders": "ออเดอร์ของฉัน",
     "my_profile": "ข้อมูลของฉัน",
-    "track_order": "ติดตามออเดอร์"
+    "track_order": "ติดตามออเดอร์",
+    "color": "สี",
+    "size": "ไซส์",
+    "colors_count": "{count} สี",
+    "option_sold_out": "ตัวเลือกนี้สินค้าหมด กรุณาเลือกแบบอื่น"
   },
   "checkout": {
     "title": "ชำระเงิน",

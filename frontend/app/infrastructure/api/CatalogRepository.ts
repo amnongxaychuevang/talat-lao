@@ -1,7 +1,7 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
-import type { Category, District, Product, ProductInput, Province, ShippingRate, SubDistrict, Courier } from '../../domain/models/Catalog';
+import type { Category, District, Product, ProductGroup, ProductInput, Province, ShippingRate, SubDistrict, Courier } from '../../domain/models/Catalog';
 
 // Shop front and product admin: categories, products, couriers and the Thai address lists.
 export const catalogRepository = {
@@ -28,6 +28,12 @@ export const catalogRepository = {
   // Products
   async getProducts(params: ListParams & { categoryId?: number; includeInactive?: boolean } = {}) {
     const res = await useApiClient()<ApiResponse<Paged<'products', Product>>>(withQuery(API_ENDPOINTS.products.list, params));
+    return res.data;
+  },
+
+  /** Shop front: one entry per product family, each with its variants. */
+  async getProductGroups(params: ListParams & { categoryId?: number } = {}) {
+    const res = await useApiClient()<ApiResponse<Paged<'groups', ProductGroup>>>(withQuery(API_ENDPOINTS.products.groups, params));
     return res.data;
   },
 

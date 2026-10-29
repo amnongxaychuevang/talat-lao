@@ -47,6 +47,39 @@ class ProductRepository {
     return { products, total, page, limit };
   }
 
+  /**
+   * Shop front: every product on sale whose family (same name and category)
+   * has at least one product matching the search, so a search for "XL"
+   * still brings the whole t-shirt with all its colours and sizes.
+   */
+  async listFamilies({ search = '', categoryId }: { search?: string; categoryId?: number } = {}) {
+    const base: any = { isActive: true, ...(categoryId ? { categoryId } : {}) };
+    let where = base;
+    if (search) {
+      const matched = await prisma.product.findMany({
+        where: {
+          ...base,
+          OR: [
+            { name: { contains: search } },
+            { sku: { contains: search } },
+            { color: { contains: search } },
+            { size: { contains: search } },
+            { category: { name: { contains: search } } },
+          ],
+        },
+        select: { name: true, categoryId: true },
+        distinct: ['name', 'categoryId'],
+      });
+      if (!matched.length) return [];
+      where = { ...base, OR: matched.map((m) => ({ name: m.name, categoryId: m.categoryId })) };
+    }
+    return prisma.product.findMany({
+      where,
+      orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }, { color: 'asc' }, { productId: 'asc' }],
+      include: withCategory,
+    });
+  }
+
   findById(productId: number) {
     return prisma.product.findUnique({ where: { productId }, include: withCategory });
   }

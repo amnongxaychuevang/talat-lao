@@ -4,6 +4,7 @@ import { saveProductImage, removePublicFile } from '../../infrastructure/storage
 import { presentProduct } from '../../application/presenters/ProductPresenter';
 import { ROLES, isAdmin, isSalesDesk } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
+import { groupProducts, priceRange } from '../../domain/productGroups';
 import { audit, idParam, pageParams } from './http';
 
 class ProductController {
@@ -37,6 +38,41 @@ class ProductController {
       if (!product || (!product.isActive && !isSalesDesk(role))) throw notFound('Product not found');
       const tiers = role === ROLES.customer ? (await pricingRepository.tierMap(req.user.userId, [product.productId])).get(product.productId) : [];
       res.json({ success: true, data: { product: presentProduct(product, role, tiers) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Shop front cards: one per product family, with its colours/sizes as variants.
+  async groups(req: any, res: any, next: any) {
+    try {
+      const role = req.user?.role;
+      const { search, page, limit } = pageParams(req.query, 40);
+      const products = await productRepository.listFamilies({
+        search,
+        categoryId: req.query.categoryId ? idParam(req.query.categoryId) : undefined,
+      });
+      const tiers = role === ROLES.customer
+        ? await pricingRepository.tierMap(req.user.userId, products.map((p) => p.productId))
+        : new Map();
+      const all = groupProducts(products);
+      const groups = all.slice((page - 1) * limit, page * limit).map(({ key, items }) => {
+        const variants = items.map((p) => presentProduct(p, role, tiers.get(p.productId)));
+        const price = priceRange(variants.map((v) => v.price));
+        return {
+          key,
+          name: variants[0].name,
+          categoryId: variants[0].categoryId,
+          category: variants[0].category,
+          imageUrl: variants.find((v) => v.imageUrl)?.imageUrl ?? null,
+          minPrice: price.min,
+          maxPrice: price.max,
+          inStock: variants.some((v) => v.inStock),
+          hasStepPrice: variants.some((v) => v.tiers.length > 1),
+          variants,
+        };
+      });
+      res.json({ success: true, data: { groups, total: all.length, page, limit } });
     } catch (error) {
       next(error);
     }

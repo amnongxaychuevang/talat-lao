@@ -23,21 +23,21 @@
       <p class="text-sm text-ink-subtle tnum">{{ $t('shop.product_count', { count: total }) }}</p>
     </div>
 
-    <LoadingSpinner v-if="loading && !products.length" />
+    <LoadingSpinner v-if="loading && !groups.length" />
     <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
-    <div v-else-if="!products.length" class="panel py-16 text-center">
+    <div v-else-if="!groups.length" class="panel py-16 text-center">
       <AppIcon name="search" class="h-10 w-10 mx-auto text-ink-subtle mb-3" />
       <p class="font-medium">{{ $t('shop.no_products') }}</p>
     </div>
     <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
-      <ProductCard v-for="p in products" :key="p.productId" :product="p" :in-cart="cart.qtyOf(p.productId)" @pick="picked = $event" />
+      <ProductCard v-for="g in groups" :key="g.key" :group="g" @pick="picked = $event" />
     </div>
 
-    <div v-if="products.length < total" class="flex justify-center">
+    <div v-if="groups.length < total" class="flex justify-center">
       <button type="button" class="btn-secondary" :disabled="loading" @click="loadMore">{{ $t('shop.load_more') }}</button>
     </div>
 
-    <QtyModal :product="picked" @close="picked = null" />
+    <QtyModal :group="picked" @close="picked = null" />
   </div>
 </template>
 
@@ -48,7 +48,7 @@ import ProductCard from '../components/shop/ProductCard.vue';
 import QtyModal from '../components/shop/QtyModal.vue';
 import { catalogRepository } from '../infrastructure/api/CatalogRepository';
 import { useCartStore } from '../application/stores/cart';
-import type { Category, Product } from '../domain/models/Catalog';
+import type { Category, ProductGroup } from '../domain/models/Catalog';
 import { getErrorMessage } from '../utils/errors';
 
 const PAGE_SIZE = 40;
@@ -58,12 +58,12 @@ const router = useRouter();
 const cart = useCartStore();
 
 const categories = ref<Category[]>([]);
-const products = ref<Product[]>([]);
+const groups = ref<ProductGroup[]>([]);
 const total = ref(0);
 const page = ref(1);
 const loading = ref(false);
 const error = ref('');
-const picked = ref<Product | null>(null);
+const picked = ref<ProductGroup | null>(null);
 
 const search = computed(() => String(route.query.search ?? '').trim());
 const categoryId = computed(() => (route.query.category ? Number(route.query.category) : undefined));
@@ -83,11 +83,11 @@ const load = async (reset = true) => {
   error.value = '';
   try {
     if (reset) page.value = 1;
-    const res = await catalogRepository.getProducts({ search: search.value, categoryId: categoryId.value, page: page.value, limit: PAGE_SIZE });
-    products.value = reset ? res.products : [...products.value, ...res.products];
+    const res = await catalogRepository.getProductGroups({ search: search.value, categoryId: categoryId.value, page: page.value, limit: PAGE_SIZE });
+    groups.value = reset ? res.groups : [...groups.value, ...res.groups];
     total.value = res.total;
     // Prices depend on who is signed in; keep the cart preview in line.
-    cart.refreshPrices(res.products);
+    cart.refreshPrices(res.groups.flatMap((g) => g.variants));
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {

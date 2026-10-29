@@ -35,6 +35,20 @@ export interface Product {
   stockValue?: number;
 }
 
+/** One shop card: products with the same name and category, e.g. a shirt in several colours and sizes. */
+export interface ProductGroup {
+  key: string;
+  name: string;
+  categoryId: number | null;
+  category: string | null;
+  imageUrl: string | null;
+  minPrice: number;
+  maxPrice: number;
+  inStock: boolean;
+  hasStepPrice: boolean;
+  variants: Product[];
+}
+
 export interface ProductInput {
   sku?: string;
   name?: string;

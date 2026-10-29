@@ -68,6 +68,7 @@ router.put('/categories/:id', verifyToken, SALES, validate(categoryUpdateSchema)
 router.delete('/categories/:id', verifyToken, ADMIN, categoryController.remove);
 
 router.get('/products', optionalToken, productController.list);
+router.get('/products/groups', optionalToken, productController.groups);
 router.get('/products/stock-summary', verifyToken, ADMIN, productController.stockSummary);
 router.get('/products/:id', optionalToken, productController.get);
 router.post('/products', verifyToken, SALES, validate(productCreateSchema), productController.create);

@@ -18,6 +18,7 @@ export const API_ENDPOINTS = {
   },
   products: {
     list: '/products',
+    groups: '/products/groups',
     detail: '/products/:id',
     image: '/products/:id/image',
     stockSummary: '/products/stock-summary',

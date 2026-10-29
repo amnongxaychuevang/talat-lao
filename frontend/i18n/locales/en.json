@@ -143,7 +143,11 @@
     "remove": "Remove",
     "my_orders": "My orders",
     "my_profile": "My profile",
-    "track_order": "Track an order"
+    "track_order": "Track an order",
+    "color": "Colour",
+    "size": "Size",
+    "colors_count": "{count} colours",
+    "option_sold_out": "This option is sold out — please choose another."
   },
   "checkout": {
     "title": "Checkout",

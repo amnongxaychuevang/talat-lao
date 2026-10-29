@@ -143,7 +143,11 @@
     "remove": "ເອົາອອກ",
     "my_orders": "ອໍເດີຂອງຂ້ອຍ",
     "my_profile": "ຂໍ້ມູນຂອງຂ້ອຍ",
-    "track_order": "ຕິດຕາມອໍເດີ"
+    "track_order": "ຕິດຕາມອໍເດີ",
+    "color": "ສີ",
+    "size": "ໄຊສ໌",
+    "colors_count": "{count} ສີ",
+    "option_sold_out": "ຕົວເລືອກນີ້ສິນຄ້າໝົດ ກະລຸນາເລືອກແບບອື່ນ"
   },
   "checkout": {
     "title": "ຊຳລະເງິນ",
