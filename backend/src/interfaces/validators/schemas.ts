@@ -185,6 +185,15 @@ export const stockImportUpdateSchema = z.object({
   note: text(1000).optional(),
 });
 
+export const stockAdjustmentCreateSchema = z.object({
+  reason: z.enum(["damaged", "lost", "count_correction", "sample", "other"]),
+  items: z.array(z.object({
+    productId: id,
+    qtyChange: z.coerce.number().int().min(-1_000_000).max(1_000_000).refine((n) => n !== 0, "Quantity change cannot be 0"),
+  })).min(1).max(300),
+  note: text(1000).optional(),
+});
+
 // ─── Money out ──────────────────────────────────────────
 export const expenseCreateSchema = z.object({
   title: text(200).min(1, "Title is required"),

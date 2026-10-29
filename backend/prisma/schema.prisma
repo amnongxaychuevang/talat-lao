@@ -37,17 +37,19 @@ model User {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime? @updatedAt @map("updated_at")
 
-  refreshTokens   RefreshToken[]   @relation("UserRefreshTokens")
-  auditLogs       AuditLog[]       @relation("AuditLogUser")
-  customerPrices  CustomerPrice[]  @relation("CustomerPrices")
-  orders          Order[]          @relation("OrderCustomer")
-  ordersCreated   Order[]          @relation("OrderCreator")
-  ordersConfirmed Order[]          @relation("OrderConfirmer")
-  importsCreated  StockImport[]    @relation("ImportCreator")
-  importsApproved StockImport[]    @relation("ImportApprover")
-  expensesCreated Expense[]        @relation("ExpenseCreator")
-  expensesDecided Expense[]        @relation("ExpenseApprover")
-  cashAdjustments CashAdjustment[] @relation("CashAdjustmentCreator")
+  refreshTokens       RefreshToken[]    @relation("UserRefreshTokens")
+  auditLogs           AuditLog[]        @relation("AuditLogUser")
+  customerPrices      CustomerPrice[]   @relation("CustomerPrices")
+  orders              Order[]           @relation("OrderCustomer")
+  ordersCreated       Order[]           @relation("OrderCreator")
+  ordersConfirmed     Order[]           @relation("OrderConfirmer")
+  importsCreated      StockImport[]     @relation("ImportCreator")
+  importsApproved     StockImport[]     @relation("ImportApprover")
+  adjustmentsCreated  StockAdjustment[] @relation("AdjustmentCreator")
+  adjustmentsApproved StockAdjustment[] @relation("AdjustmentApprover")
+  expensesCreated     Expense[]         @relation("ExpenseCreator")
+  expensesDecided     Expense[]         @relation("ExpenseApprover")
+  cashAdjustments     CashAdjustment[]  @relation("CashAdjustmentCreator")
 
   @@index([role])
   @@map("users")
@@ -174,10 +176,11 @@ model Product {
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime? @updatedAt @map("updated_at")
 
-  category       Category?         @relation(fields: [categoryId], references: [categoryId], onDelete: SetNull)
-  customerPrices CustomerPrice[]
-  orderItems     OrderItem[]
-  importItems    StockImportItem[]
+  category        Category?             @relation(fields: [categoryId], references: [categoryId], onDelete: SetNull)
+  customerPrices  CustomerPrice[]
+  orderItems      OrderItem[]
+  importItems     StockImportItem[]
+  adjustmentItems StockAdjustmentItem[]
 
   @@index([categoryId])
   @@map("products")
@@ -369,6 +372,55 @@ model StockImportItem {
 
   @@index([importId])
   @@map("stock_import_items")
+}
+
+// Stock out (damaged, lost, samples) or found in a count, without a sale.
+// Employees file it, admin approves; the cost at approval is the loss (or gain) in the P&L.
+enum AdjustmentReason {
+  damaged
+  lost
+  count_correction
+  sample
+  other
+}
+
+model StockAdjustment {
+  adjustmentId Int              @id @default(autoincrement()) @map("adjustment_id")
+  adjustmentNo String           @unique @map("adjustment_no") @db.VarChar(40)
+  reason       AdjustmentReason
+  status       ApprovalStatus   @default(pending)
+  // Sum of qtyChange × cost, filled on approval: negative = stock written off.
+  totalValue   Decimal          @default(0) @map("total_value") @db.Decimal(14, 2)
+  note         String?          @db.Text
+  createdBy    Int?             @map("created_by")
+  approvedBy   Int?             @map("approved_by")
+  approvedAt   DateTime?        @map("approved_at")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime?        @updatedAt @map("updated_at")
+
+  creator  User?                 @relation("AdjustmentCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
+  approver User?                 @relation("AdjustmentApprover", fields: [approvedBy], references: [userId], onDelete: SetNull)
+  items    StockAdjustmentItem[]
+
+  @@index([status])
+  @@index([approvedAt])
+  @@map("stock_adjustments")
+}
+
+model StockAdjustmentItem {
+  itemId       Int     @id @default(autoincrement()) @map("item_id")
+  adjustmentId Int     @map("adjustment_id")
+  productId    Int     @map("product_id")
+  // Minus takes pieces off the shelf, plus puts found pieces back.
+  qtyChange    Int     @map("qty_change")
+  // The product cost when approved.
+  costPerUnit  Decimal @default(0) @map("cost_per_unit") @db.Decimal(12, 2)
+
+  adjustment StockAdjustment @relation(fields: [adjustmentId], references: [adjustmentId], onDelete: Cascade)
+  product    Product         @relation(fields: [productId], references: [productId], onDelete: Restrict)
+
+  @@index([adjustmentId])
+  @@map("stock_adjustment_items")
 }
 
 // ─── Money out ──────────────────────────────────────────

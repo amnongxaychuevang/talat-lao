@@ -56,6 +56,15 @@ class ReportRepository {
     return round2(res._sum.amount);
   }
 
+  // Approved stock adjustments: what was written off (damaged, lost…) minus pieces found again, at cost.
+  private async stockWriteOff(range: DateRange) {
+    const res = await prisma.stockAdjustment.aggregate({
+      where: { status: 'approved', approvedAt: { gte: range.from, lt: range.to } },
+      _sum: { totalValue: true },
+    });
+    return round2(-Number(res._sum.totalValue ?? 0));
+  }
+
   async stockValue() {
     const [row] = await prisma.$queryRaw<any[]>`
       SELECT COALESCE(SUM(cost_price * stock_qty), 0) AS value, COALESCE(SUM(stock_qty), 0) AS pieces, COUNT(*) AS skus
@@ -64,9 +73,10 @@ class ReportRepository {
   }
 
   async summary(range: DateRange) {
-    const [sales, expenses, stock, cashBalance, totalCustomers, newCustomers] = await Promise.all([
+    const [sales, expenses, stockWriteOff, stock, cashBalance, totalCustomers, newCustomers] = await Promise.all([
       this.sales(range),
       this.approvedExpenses(range),
+      this.stockWriteOff(range),
       this.stockValue(),
       this.balanceBefore(FAR_FUTURE),
       prisma.user.count({ where: { role: 'customer' } }),
@@ -82,7 +92,8 @@ class ReportRepository {
       grossProfit,
       grossMargin: sales.netSales > 0 ? round2((grossProfit / sales.netSales) * 100) : 0,
       expenses,
-      netProfit: round2(grossProfit - expenses),
+      stockWriteOff,
+      netProfit: round2(grossProfit - expenses - stockWriteOff),
       orderCount: sales.orders,
       averageOrderValue: sales.orders > 0 ? round2(sales.netSales / sales.orders) : 0,
       buyingCustomers: sales.buyers,
@@ -249,12 +260,13 @@ class ReportRepository {
   }
 
   async pendingApprovals() {
-    const [stockImports, expenses, slips] = await Promise.all([
+    const [stockImports, stockAdjustments, expenses, slips] = await Promise.all([
       prisma.stockImport.count({ where: { status: 'pending' } }),
+      prisma.stockAdjustment.count({ where: { status: 'pending' } }),
       prisma.expense.count({ where: { status: 'pending' } }),
       prisma.order.count({ where: { status: 'pending_payment', slipStatus: 'pending_review' } }),
     ]);
-    return { stockImports, expenses, slipsToCheck: slips };
+    return { stockImports, stockAdjustments, expenses, slipsToCheck: slips };
   }
 }
 

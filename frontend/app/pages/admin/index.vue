@@ -41,6 +41,7 @@
           <ul class="flex flex-col gap-2 text-sm">
             <li><NuxtLink to="/admin/orders?slipStatus=pending_review" class="todo-row"><span>{{ $t('dashboard.slips_to_check') }}</span><span class="badge-warning tnum">{{ dash.pending.slipsToCheck }}</span></NuxtLink></li>
             <li><NuxtLink to="/admin/stock-imports?status=pending" class="todo-row"><span>{{ $t('dashboard.imports_to_approve') }}</span><span class="badge-warning tnum">{{ dash.pending.stockImports }}</span></NuxtLink></li>
+            <li><NuxtLink to="/admin/stock-adjustments?status=pending" class="todo-row"><span>{{ $t('dashboard.adjustments_to_approve') }}</span><span class="badge-warning tnum">{{ dash.pending.stockAdjustments }}</span></NuxtLink></li>
             <li><NuxtLink to="/admin/expenses?status=pending" class="todo-row"><span>{{ $t('dashboard.expenses_to_approve') }}</span><span class="badge-warning tnum">{{ dash.pending.expenses }}</span></NuxtLink></li>
           </ul>
         </section>

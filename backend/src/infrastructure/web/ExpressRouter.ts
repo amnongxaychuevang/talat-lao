@@ -14,6 +14,7 @@ import expenseController from '../../interfaces/controllers/ExpenseController';
 import customerController from '../../interfaces/controllers/CustomerController';
 import staffController from '../../interfaces/controllers/StaffController';
 import reportController from '../../interfaces/controllers/ReportController';
+import stockAdjustmentController from '../../interfaces/controllers/StockAdjustmentController';
 import exportController from '../../interfaces/controllers/ExportController';
 import paymentSettingController from '../../interfaces/controllers/PaymentSettingController';
 
@@ -29,7 +30,7 @@ import {
   customerUpdateSchema, customerPriceSchema,
   categoryCreateSchema, categoryUpdateSchema, productCreateSchema, productUpdateSchema, shippingRateUpdateSchema,
   orderCreateSchema, posOrderCreateSchema, billUpdateSchema, orderStatusSchema, trackQuerySchema, slipRejectSchema,
-  stockImportCreateSchema, stockImportUpdateSchema,
+  stockImportCreateSchema, stockImportUpdateSchema, stockAdjustmentCreateSchema,
   expenseCreateSchema, cashAdjustmentSchema, reportRangeQuerySchema, paymentSettingSchema,
 } from '../../interfaces/validators/schemas';
 
@@ -117,6 +118,11 @@ router.post('/stock-imports', verifyToken, SALES, validate(stockImportCreateSche
 router.put('/stock-imports/:id', verifyToken, SALES, validate(stockImportUpdateSchema), stockImportController.update);
 router.patch('/stock-imports/:id/approve', verifyToken, ADMIN, stockImportController.approve);
 router.patch('/stock-imports/:id/reject', verifyToken, ADMIN, stockImportController.reject);
+
+router.get('/stock-adjustments', verifyToken, SALES, stockAdjustmentController.list);
+router.post('/stock-adjustments', verifyToken, SALES, validate(stockAdjustmentCreateSchema), stockAdjustmentController.create);
+router.patch('/stock-adjustments/:id/approve', verifyToken, ADMIN, stockAdjustmentController.approve);
+router.patch('/stock-adjustments/:id/reject', verifyToken, ADMIN, stockAdjustmentController.reject);
 
 // ─── 7. Expenses ─────────────────────────────────────────
 router.get('/expenses', verifyToken, SALES, expenseController.list);

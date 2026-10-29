@@ -73,7 +73,8 @@
     "shipping": "Shipping rates",
     "auditLogs": "Activity log",
     "logout": "Sign out",
-    "payment": "Payment details"
+    "payment": "Payment details",
+    "stockAdjustments": "Stock adjustments"
   },
   "role": {
     "admin": "Admin",
@@ -415,7 +416,8 @@
     "expenses_to_approve": "Expenses to approve",
     "low_stock": "Running low (5 or fewer)",
     "no_low_stock": "All products have stock",
-    "top_products": "Best sellers this month"
+    "top_products": "Best sellers this month",
+    "adjustments_to_approve": "Stock adjustments to approve"
   },
   "report": {
     "range": "{from} – {to}",
@@ -442,7 +444,8 @@
     "stock_value": "Stock value (at cost)",
     "pieces": "{count} pcs",
     "sku_count": "{count} products",
-    "cash_balance": "Cash balance"
+    "cash_balance": "Cash balance",
+    "stock_write_off": "Stock written off"
   },
   "range": {
     "today": "Today",
@@ -557,5 +560,32 @@
     "preparing": "Preparing…",
     "excel_hint": "Download what is on screen as an Excel file",
     "pdf_hint": "Print, or choose \"Save as PDF\" in the print window"
+  },
+  "adjustmentReason": {
+    "damaged": "Damaged",
+    "lost": "Lost",
+    "count_correction": "Count correction",
+    "sample": "Sample / giveaway",
+    "other": "Other"
+  },
+  "adjustment": {
+    "subtitle_admin": "Stock that left without a sale, or was found in a count. Written-off value counts as a cost.",
+    "subtitle_employee": "Record damaged, lost or miscounted stock; an admin approves it",
+    "search_placeholder": "Adjustment no., product or note",
+    "all_reasons": "All reasons",
+    "add": "New adjustment",
+    "no": "Adjustment no.",
+    "reason": "Reason",
+    "value": "Value at cost",
+    "estimate": "at today's cost",
+    "change": "Change (− / +)",
+    "after": "After",
+    "change_hint": "Minus takes pieces off the shelf (damaged, lost); plus puts found pieces back.",
+    "note_hint": "e.g. torn while packing",
+    "admin_hint": "Your adjustment is applied at once.",
+    "employee_hint": "An admin checks and approves it before stock changes.",
+    "zero_error": "Every line needs a change other than 0.",
+    "approve_confirm": "Approve {no}? Stock changes now and the value goes into the profit & loss.",
+    "reject_confirm": "Reject {no}?"
   }
 }

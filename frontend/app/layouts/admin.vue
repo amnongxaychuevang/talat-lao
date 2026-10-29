@@ -51,6 +51,7 @@ const loadBadges = async () => {
     badges.value = {
       '/admin/orders': dash.pending.slipsToCheck,
       '/admin/stock-imports': authStore.isAdmin ? dash.pending.stockImports : 0,
+      '/admin/stock-adjustments': authStore.isAdmin ? dash.pending.stockAdjustments : 0,
       '/admin/expenses': authStore.isAdmin ? dash.pending.expenses : 0,
       '/admin/pack': dash.ordersByStatus.confirmed ?? 0,
     };

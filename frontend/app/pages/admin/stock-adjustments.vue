@@ -1,0 +1,215 @@
+<template>
+  <div class="flex flex-col gap-5 page-enter">
+    <PageHeader :title="$t('nav.stockAdjustments')" :subtitle="authStore.isAdmin ? $t('adjustment.subtitle_admin') : $t('adjustment.subtitle_employee')">
+      <SearchInput v-model="input" :placeholder="$t('adjustment.search_placeholder')" @input="onInput" @clear="clear" />
+      <select v-model="reason" class="input-field w-auto" :aria-label="$t('adjustment.reason')" @change="reload">
+        <option value="">{{ $t('adjustment.all_reasons') }}</option>
+        <option v-for="r in ADJUSTMENT_REASONS" :key="r" :value="r">{{ $t(`adjustmentReason.${r}`) }}</option>
+      </select>
+      <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
+        <option value="">{{ $t('common.all') }}</option>
+        <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
+      </select>
+      <button type="button" class="btn-primary" @click="openEditor"><AppIcon name="plus" class="h-4 w-4" />{{ $t('adjustment.add') }}</button>
+    </PageHeader>
+
+    <section class="panel overflow-hidden">
+      <LoadingSpinner v-if="loading && !rows.length" />
+      <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
+      <p v-else-if="!rows.length" class="py-16 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+      <div v-else class="overflow-x-auto">
+        <table class="data-table w-full min-w-max">
+          <thead>
+            <tr>
+              <th>{{ $t('adjustment.no') }}</th>
+              <th>{{ $t('order.date') }}</th>
+              <th>{{ $t('adjustment.reason') }}</th>
+              <th>{{ $t('stockImport.items') }}</th>
+              <th v-if="authStore.isAdmin" class="text-right">{{ $t('adjustment.value') }}</th>
+              <th>{{ $t('stockImport.by') }}</th>
+              <th>{{ $t('product.status') }}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in rows" :key="row.adjustmentId">
+              <td class="font-mono text-xs font-semibold">{{ row.adjustmentNo }}</td>
+              <td class="text-xs text-ink-muted tnum whitespace-nowrap">{{ f.dateTime(row.createdAt) }}</td>
+              <td><span :class="row.reason === 'count_correction' ? 'badge-info' : 'badge-warning'">{{ $t(`adjustmentReason.${row.reason}`) }}</span></td>
+              <td class="text-sm max-w-md">
+                <span v-for="(i, n) in row.items" :key="i.itemId">{{ n ? ', ' : '' }}{{ i.sku }} <strong :class="i.qtyChange < 0 ? 'text-danger' : 'text-success'">{{ signed(i.qtyChange) }}</strong></span>
+                <span v-if="row.note" class="block text-xs text-ink-subtle">{{ row.note }}</span>
+              </td>
+              <td v-if="authStore.isAdmin" :class="['text-right tnum font-semibold', (row.status === 'approved' ? row.totalValue ?? 0 : preview(row)) < 0 ? 'text-danger' : 'text-success']">
+                {{ f.baht(row.status === 'approved' ? row.totalValue : preview(row)) }}
+                <span v-if="row.status === 'pending'" class="block text-[11px] font-normal text-ink-subtle">{{ $t('adjustment.estimate') }}</span>
+              </td>
+              <td class="text-xs">{{ row.createdBy }}<span v-if="row.approvedBy" class="block text-ink-subtle">→ {{ row.approvedBy }}</span></td>
+              <td><StatusBadge :status="row.status" group="approval" /></td>
+              <td class="text-right whitespace-nowrap">
+                <template v-if="authStore.isAdmin && row.status === 'pending'">
+                  <button type="button" class="btn-primary px-3" @click="decide(row, 'approve')">{{ $t('approval.approve') }}</button>
+                  <button type="button" class="btn-ghost px-2 text-danger" @click="decide(row, 'reject')">{{ $t('approval.reject') }}</button>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" />
+    </section>
+
+    <AppModal v-model:open="editorOpen" :title="$t('adjustment.add')" size="lg">
+      <form id="adjustment-form" class="flex flex-col gap-4" @submit.prevent="save">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('adjustment.reason') }}</span>
+          <select v-model="form.reason" class="input-field" required>
+            <option v-for="r in ADJUSTMENT_REASONS" :key="r" :value="r">{{ $t(`adjustmentReason.${r}`) }}</option>
+          </select>
+        </label>
+        <ProductPicker @pick="addLine" />
+        <p v-if="!lines.length" class="py-4 text-center text-sm text-ink-subtle">{{ $t('stockImport.empty') }}</p>
+        <table v-else class="data-table w-full">
+          <thead>
+            <tr>
+              <th>{{ $t('product.sku') }}</th>
+              <th>{{ $t('product.name') }}</th>
+              <th class="text-right">{{ $t('product.stock') }}</th>
+              <th class="w-32 text-right">{{ $t('adjustment.change') }}</th>
+              <th class="text-right">{{ $t('adjustment.after') }}</th>
+              <th class="w-12" />
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(line, i) in lines" :key="line.productId">
+              <td class="font-mono text-xs">{{ line.sku }}</td>
+              <td>{{ line.name }}</td>
+              <td class="text-right tnum text-ink-muted">{{ line.stockQty }}</td>
+              <td class="text-right"><input v-model.number="line.qtyChange" type="number" step="1" class="input-field w-28 text-right tnum" required></td>
+              <td :class="['text-right tnum font-semibold', line.stockQty + (line.qtyChange || 0) < 0 ? 'text-danger' : '']">{{ line.stockQty + (line.qtyChange || 0) }}</td>
+              <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="text-xs text-ink-subtle">{{ $t('adjustment.change_hint') }}</p>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
+          <input v-model.trim="form.note" class="input-field" maxlength="1000" :placeholder="$t('adjustment.note_hint')">
+        </label>
+        <p class="text-xs text-ink-subtle">{{ authStore.isAdmin ? $t('adjustment.admin_hint') : $t('adjustment.employee_hint') }}</p>
+        <p v-if="formError" role="alert" class="text-sm text-danger">{{ formError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="adjustment-form" class="btn-primary" :disabled="saving || !lines.length">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+      </template>
+    </AppModal>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue';
+import { useRoute } from 'vue-router';
+import { useI18n } from 'vue-i18n';
+import ProductPicker from '../../components/admin/ProductPicker.vue';
+import { backOfficeRepository } from '../../infrastructure/api/BackOfficeRepository';
+import { ADJUSTMENT_REASONS, type AdjustmentReason, type StockAdjustment } from '../../domain/models/BackOffice';
+import type { Product } from '../../domain/models/Catalog';
+import { useAuthStore } from '../../application/stores/auth';
+import { useDialog } from '../../composables/useDialog';
+import { useFormat } from '../../composables/useFormat';
+import { useSearch } from '../../composables/useSearch';
+import { getErrorMessage } from '../../utils/errors';
+
+definePageMeta({ layout: 'admin' });
+
+const route = useRoute();
+const { t } = useI18n();
+const dialog = useDialog();
+const authStore = useAuthStore();
+const f = useFormat();
+
+const rows = ref<StockAdjustment[]>([]);
+const total = ref(0);
+const page = ref(1);
+const limit = 20;
+const status = ref(String(route.query.status ?? ''));
+const reason = ref('');
+const loading = ref(false);
+const error = ref('');
+
+const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+// Pending rows: value at today's cost, so the admin sees what approving would write off.
+const preview = (row: StockAdjustment) => row.items.reduce((sum, i) => sum + (i.costPerUnit ?? 0) * i.qtyChange, 0);
+
+const load = async () => {
+  loading.value = true;
+  error.value = '';
+  try {
+    const res = await backOfficeRepository.getStockAdjustments({ search: search.value, status: status.value || undefined, reason: reason.value || undefined, page: page.value, limit });
+    rows.value = res.adjustments;
+    total.value = res.total;
+  } catch (err) {
+    error.value = getErrorMessage(err);
+  } finally {
+    loading.value = false;
+  }
+};
+const reload = () => { page.value = 1; void load(); };
+const { input, search, onInput, clear } = useSearch(reload);
+const goTo = (p: number) => { page.value = p; void load(); };
+
+// ── New adjustment ──
+interface Line { productId: number; sku: string; name: string; stockQty: number; qtyChange: number }
+const editorOpen = ref(false);
+const lines = ref<Line[]>([]);
+const form = reactive({ reason: 'damaged' as AdjustmentReason, note: '' });
+const saving = ref(false);
+const formError = ref('');
+
+const openEditor = () => {
+  lines.value = [];
+  Object.assign(form, { reason: 'damaged', note: '' });
+  formError.value = '';
+  editorOpen.value = true;
+};
+
+// Damaged/lost take pieces off by default; a count correction starts at +1.
+const addLine = (p: Product) => {
+  if (lines.value.some((l) => l.productId === p.productId)) return;
+  lines.value.push({ productId: p.productId, sku: p.sku, name: p.name, stockQty: p.stockQty ?? 0, qtyChange: form.reason === 'count_correction' ? 1 : -1 });
+};
+
+const save = async () => {
+  if (lines.value.some((l) => !l.qtyChange)) {
+    formError.value = t('adjustment.zero_error');
+    return;
+  }
+  saving.value = true;
+  formError.value = '';
+  try {
+    await backOfficeRepository.createStockAdjustment({
+      reason: form.reason,
+      note: form.note || undefined,
+      items: lines.value.map((l) => ({ productId: l.productId, qtyChange: l.qtyChange })),
+    });
+    editorOpen.value = false;
+    reload();
+  } catch (err) {
+    formError.value = getErrorMessage(err);
+  } finally {
+    saving.value = false;
+  }
+};
+
+const decide = async (row: StockAdjustment, decision: 'approve' | 'reject') => {
+  const ok = await dialog.confirm({
+    message: t(decision === 'approve' ? 'adjustment.approve_confirm' : 'adjustment.reject_confirm', { no: row.adjustmentNo }),
+    tone: decision === 'approve' ? 'primary' : 'danger',
+    onConfirm: () => backOfficeRepository.decideStockAdjustment(row.adjustmentId, decision),
+  });
+  if (ok) void load();
+};
+
+onMounted(load);
+</script>

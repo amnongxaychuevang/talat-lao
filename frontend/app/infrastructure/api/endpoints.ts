@@ -48,6 +48,11 @@ export const API_ENDPOINTS = {
     approve: '/stock-imports/:id/approve',
     reject: '/stock-imports/:id/reject',
   },
+  stockAdjustments: {
+    list: '/stock-adjustments',
+    approve: '/stock-adjustments/:id/approve',
+    reject: '/stock-adjustments/:id/reject',
+  },
   expenses: {
     list: '/expenses',
     approve: '/expenses/:id/approve',

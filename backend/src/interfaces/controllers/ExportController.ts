@@ -165,6 +165,7 @@ class ExportController {
         [L('กำไรขั้นต้น', 'ກຳໄລຂັ້ນຕົ້ນ', 'Gross profit'), s.grossProfit],
         [L('อัตรากำไร (%)', 'ອັດຕາກຳໄລ (%)', 'Margin (%)'), s.grossMargin],
         [L('ค่าใช้จ่าย', 'ລາຍຈ່າຍ', 'Expenses'), s.expenses],
+        [L('สินค้าเสียหาย/สูญหาย', 'ສິນຄ້າເສຍຫາຍ/ເສຍ', 'Stock written off'), s.stockWriteOff],
         [L('กำไรสุทธิ', 'ກຳໄລສຸດທິ', 'Net profit'), s.netProfit],
         [L('ค่าส่งที่เก็บ', 'ຄ່າສົ່ງທີ່ເກັບ', 'Shipping charged'), s.shippingCollected],
         [L('เงินที่รับจากลูกค้า', 'ເງິນທີ່ຮັບຈາກລູກຄ້າ', 'Money received'), s.moneyReceived],

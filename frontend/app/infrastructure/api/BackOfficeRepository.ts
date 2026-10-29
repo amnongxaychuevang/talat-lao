@@ -3,7 +3,7 @@ import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
 import type { Account, Customer, ProfileInput, Role } from '../../domain/models/User';
 import type { CustomerProductPrice, PriceTier } from '../../domain/models/Catalog';
-import type { AuditLog, Expense, ExpenseInput, StockImport, StockImportInput } from '../../domain/models/BackOffice';
+import type { AuditLog, Expense, ExpenseInput, StockAdjustment, StockAdjustmentInput, StockImport, StockImportInput } from '../../domain/models/BackOffice';
 
 // Customers, step prices, stock-in, expenses, staff accounts and the audit log.
 export const backOfficeRepository = {
@@ -66,6 +66,24 @@ export const backOfficeRepository = {
     const endpoint = decision === 'approve' ? API_ENDPOINTS.stockImports.approve : API_ENDPOINTS.stockImports.reject;
     const res = await useApiClient()<ApiResponse<{ import: StockImport }>>(path(endpoint, { id: importId }), { method: 'PATCH' });
     return res.data.import;
+  },
+
+  // ─── Stock adjustments (damaged, lost, counted) ───────
+  async getStockAdjustments(params: ListParams & { status?: string; reason?: string } = {}) {
+    const res = await useApiClient()<ApiResponse<Paged<'adjustments', StockAdjustment>>>(withQuery(API_ENDPOINTS.stockAdjustments.list, params));
+    return res.data;
+  },
+
+  /** An admin's adjustment is applied at once; an employee's waits for approval. */
+  async createStockAdjustment(input: StockAdjustmentInput) {
+    const res = await useApiClient()<ApiResponse<{ adjustment: StockAdjustment }>>(API_ENDPOINTS.stockAdjustments.list, { method: 'POST', body: input });
+    return res.data.adjustment;
+  },
+
+  async decideStockAdjustment(adjustmentId: number, decision: 'approve' | 'reject') {
+    const endpoint = decision === 'approve' ? API_ENDPOINTS.stockAdjustments.approve : API_ENDPOINTS.stockAdjustments.reject;
+    const res = await useApiClient()<ApiResponse<{ adjustment: StockAdjustment }>>(path(endpoint, { id: adjustmentId }), { method: 'PATCH' });
+    return res.data.adjustment;
   },
 
   // ─── Expenses ─────────────────────────────────────────

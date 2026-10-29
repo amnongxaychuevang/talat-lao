@@ -11,6 +11,8 @@ export interface SalesSummary {
   /** Percent of net sales. */
   grossMargin: number;
   expenses: number;
+  /** Approved stock adjustments at cost: damaged/lost minus found. */
+  stockWriteOff: number;
   netProfit: number;
   orderCount: number;
   averageOrderValue: number;
@@ -38,7 +40,7 @@ export interface TopProduct {
 export interface Dashboard {
   ordersByStatus: Partial<Record<OrderStatus, number>>;
   lowStock: { productId: number; sku: string; name: string; stockQty: number }[];
-  pending: { stockImports: number; expenses: number; slipsToCheck: number };
+  pending: { stockImports: number; stockAdjustments: number; expenses: number; slipsToCheck: number };
   generatedAt: string;
   today?: SalesSummary;
   month?: SalesSummary;

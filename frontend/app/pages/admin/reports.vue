@@ -43,6 +43,7 @@
           <div class="flex justify-between text-ink-muted"><dt>− {{ $t('report.cogs') }}</dt><dd>{{ f.baht(summary.costOfGoods) }}</dd></div>
           <div class="flex justify-between font-semibold border-t border-line pt-2"><dt>{{ $t('report.gross_profit') }} ({{ f.percent(summary.grossMargin) }})</dt><dd>{{ f.baht(summary.grossProfit) }}</dd></div>
           <div class="flex justify-between text-ink-muted"><dt>− {{ $t('report.expenses') }}</dt><dd>{{ f.baht(summary.expenses) }}</dd></div>
+          <div v-if="summary.stockWriteOff" class="flex justify-between text-ink-muted"><dt>− {{ $t('report.stock_write_off') }}</dt><dd>{{ f.baht(summary.stockWriteOff) }}</dd></div>
           <div :class="['flex justify-between text-base font-bold border-t border-line pt-2', summary.netProfit < 0 ? 'text-danger' : 'text-success']"><dt>{{ $t('report.net_profit') }}</dt><dd>{{ f.baht(summary.netProfit) }}</dd></div>
           <div class="flex justify-between text-xs text-ink-subtle pt-2"><dt>{{ $t('report.shipping_collected') }}</dt><dd>{{ f.baht(summary.shippingCollected) }}</dd></div>
           <div class="flex justify-between text-xs text-ink-subtle"><dt>{{ $t('report.money_received') }}</dt><dd>{{ f.baht(summary.moneyReceived) }}</dd></div>
