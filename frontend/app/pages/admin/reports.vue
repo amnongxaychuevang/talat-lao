@@ -53,6 +53,10 @@
 
     <!-- Day by day -->
     <section v-else-if="active === 'daily'" class="panel overflow-hidden">
+      <div class="px-5 pt-4 pb-2 border-b border-line">
+        <h2 class="text-sm font-bold">{{ $t('chart.daily_sales') }}</h2>
+        <ColumnChart :points="dailyPoints" :title="$t('chart.daily_sales')" :format="f.baht" />
+      </div>
       <div class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead><tr><th>{{ $t('order.date') }}</th><th class="text-right">{{ $t('report.orders') }}</th><th class="text-right">{{ $t('report.net_sales') }}</th><th class="text-right">{{ $t('report.cogs') }}</th><th class="text-right">{{ $t('report.gross_profit') }}</th></tr></thead>
@@ -81,7 +85,11 @@
     <!-- Best sellers -->
     <section v-else-if="active === 'products'" class="panel overflow-hidden">
       <p v-if="!top.length" class="py-12 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
-      <div v-else class="overflow-x-auto">
+      <div v-else class="px-5 py-4 border-b border-line">
+        <h2 class="text-sm font-bold mb-3">{{ $t('chart.top_sales') }}</h2>
+        <BarList :rows="[...top].sort((x, y) => y.sales - x.sales).slice(0, 10).map((p) => ({ key: String(p.productId), label: `${p.sku} · ${p.name}`, value: p.sales }))" :title="$t('chart.top_sales')" :format="f.baht" />
+      </div>
+      <div v-if="top.length" class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead><tr><th class="w-12">#</th><th>{{ $t('product.sku') }}</th><th>{{ $t('product.name') }}</th><th class="text-right">{{ $t('order.qty') }}</th><th class="text-right">{{ $t('report.net_sales') }}</th><th class="text-right">{{ $t('report.cogs') }}</th><th class="text-right">{{ $t('report.gross_profit') }}</th></tr></thead>
           <tbody>
@@ -127,6 +135,10 @@
 
     <!-- Expenses by category -->
     <section v-else-if="active === 'expenses' && expenses" class="panel max-w-2xl overflow-hidden">
+      <div v-if="expenses.byCategory.length" class="px-5 py-4 border-b border-line">
+        <h2 class="text-sm font-bold mb-3">{{ $t('chart.expenses_by_category') }}</h2>
+        <BarList :rows="expenses.byCategory.map((e) => ({ key: e.category, label: $t(`expenseCategory.${e.category}`), value: e.total }))" :title="$t('chart.expenses_by_category')" :format="f.baht" />
+      </div>
       <table class="data-table w-full">
         <thead><tr><th>{{ $t('expense.category') }}</th><th class="text-right">{{ $t('expense.count') }}</th><th class="text-right">{{ $t('expense.amount') }}</th></tr></thead>
         <tbody>
@@ -146,6 +158,9 @@
 <script setup lang="ts">
 import ExportButtons from '../../components/admin/ExportButtons.vue';
 import { computed, onMounted, reactive, ref } from 'vue';
+import ColumnChart, { type ColumnPoint } from '../../components/charts/ColumnChart.vue';
+import BarList from '../../components/charts/BarList.vue';
+import { useI18n } from 'vue-i18n';
 import DateRangeBar from '../../components/admin/DateRangeBar.vue';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
 import type { DailyRow, ExpenseReport, SalesSummary, StockReport, TopProduct } from '../../domain/models/Report';
@@ -158,6 +173,7 @@ definePageMeta({ layout: 'admin' });
 type Tab = 'summary' | 'daily' | 'products' | 'stock' | 'expenses';
 const TABS: Tab[] = ['summary', 'daily', 'products', 'stock', 'expenses'];
 
+const { t } = useI18n();
 const f = useFormat();
 const today = shopToday();
 const range = reactive({ from: `${today.slice(0, 7)}-01`, to: today });
@@ -170,6 +186,17 @@ const days = ref<DailyRow[]>([]);
 const top = ref<TopProduct[]>([]);
 const stock = ref<StockReport | null>(null);
 const expenses = ref<ExpenseReport | null>(null);
+
+// One column per day; the tooltip adds profit and order count.
+const dailyPoints = computed<ColumnPoint[]>(() => days.value.map((d) => ({
+  key: d.day,
+  label: f.shortDate(d.day),
+  value: d.netSales,
+  details: [
+    { label: t('report.gross_profit'), value: f.baht(d.grossProfit) },
+    { label: t('report.orders'), value: f.number(d.orders) },
+  ],
+})));
 
 const sumOf = (rows: DailyRow[], key: keyof Omit<DailyRow, 'day'>) => rows.reduce((t, r) => t + r[key], 0);
 

@@ -587,5 +587,11 @@
     "zero_error": "Every line needs a change other than 0.",
     "approve_confirm": "Approve {no}? Stock changes now and the value goes into the profit & loss.",
     "reject_confirm": "Reject {no}?"
+  },
+  "chart": {
+    "daily_sales": "Net sales per day",
+    "top_sales": "Top 10 by sales",
+    "expenses_by_category": "Approved expenses by category",
+    "last_14_days": "Net sales, last 14 days"
   }
 }

@@ -35,6 +35,8 @@ export function useFormat() {
 
   return {
     date: (value: DateInput) => fmt(value, { dateStyle: 'medium' }),
+    /** 29 ต.ค. — day and month only, for chart axes */
+    shortDate: (value: DateInput) => fmt(value, { day: 'numeric', month: 'short' }),
     dateTime: (value: DateInput) => fmt(value, { dateStyle: 'medium', timeStyle: 'short' }),
     time: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     number,

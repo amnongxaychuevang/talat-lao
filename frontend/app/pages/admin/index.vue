@@ -21,6 +21,12 @@
         </section>
       </template>
 
+      <!-- Admin: sales over the last 14 days -->
+      <section v-if="days.length" class="panel px-5 pt-4 pb-2">
+        <h2 class="text-sm font-bold">{{ $t('chart.last_14_days') }}</h2>
+        <ColumnChart :points="dailyPoints" :title="$t('chart.last_14_days')" :format="f.baht" :height="180" />
+      </section>
+
       <div class="grid gap-6 lg:grid-cols-2">
         <!-- Orders by status -->
         <section class="panel p-5">
@@ -83,11 +89,13 @@
 
 <script setup lang="ts">
 import { onOrderActivity } from '../../composables/useOrderAlerts';
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import ColumnChart, { type ColumnPoint } from '../../components/charts/ColumnChart.vue';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
-import type { Dashboard } from '../../domain/models/Report';
+import type { DailyRow, Dashboard } from '../../domain/models/Report';
 import { ORDER_STATUSES } from '../../domain/models/Order';
-import { useFormat } from '../../composables/useFormat';
+import { shopToday, useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
 
 definePageMeta({ layout: 'admin' });
@@ -99,9 +107,28 @@ const f = useFormat();
 const dash = ref<Dashboard | null>(null);
 const error = ref('');
 
+const { t } = useI18n();
+const days = ref<DailyRow[]>([]);
+const dailyPoints = computed<ColumnPoint[]>(() => days.value.map((d) => ({
+  key: d.day,
+  label: f.shortDate(d.day),
+  value: d.netSales,
+  details: [
+    { label: t('report.gross_profit'), value: f.baht(d.grossProfit) },
+    { label: t('report.orders'), value: f.number(d.orders) },
+  ],
+})));
+
 const load = async () => {
   try {
     dash.value = await reportRepository.getDashboard();
+    // Money is admin only: the dashboard carries "today" only for admin.
+    if (dash.value.today) {
+      const today = shopToday();
+      const from = new Date(`${today}T12:00:00Z`);
+      from.setUTCDate(from.getUTCDate() - 13);
+      days.value = await reportRepository.getDaily({ from: from.toISOString().slice(0, 10), to: today });
+    }
     error.value = '';
   } catch (err) {
     error.value = getErrorMessage(err);
