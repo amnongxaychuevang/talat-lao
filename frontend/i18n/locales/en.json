@@ -237,7 +237,8 @@
     "ref": "Transfer ref.",
     "accept": "Slip OK — paid",
     "reject": "Reject slip",
-    "reject_reason": "Why is the slip rejected? (the customer sees this)"
+    "reject_reason": "Why is the slip rejected? (the customer sees this)",
+    "rejected_generic": "The slip could not be accepted. Please send a new one."
   },
   "itemStatus": {
     "normal": "Normal",
@@ -593,5 +594,11 @@
     "top_sales": "Top 10 by sales",
     "expenses_by_category": "Approved expenses by category",
     "last_14_days": "Net sales, last 14 days"
+  },
+  "slipReject": {
+    "amount": "Amount does not match",
+    "unreadable": "Slip is not clear",
+    "wrong_account": "Sent to the wrong account",
+    "duplicate": "Slip already used"
   }
 }

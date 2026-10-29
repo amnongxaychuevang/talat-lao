@@ -223,7 +223,8 @@ class OrderController {
       if (order.status !== 'pending_payment' || !order.slipUrl) throw fail('There is no slip waiting to be checked', 409);
       const updated = await orderRepository.update(order.orderId, {
         slipStatus: 'rejected',
-        slipMessage: String(req.body.reason || 'Slip rejected by staff').slice(0, 255),
+        // Only the staff member's own words are stored; without them the screens show a generic, translated line.
+        slipMessage: req.body.reason ? String(req.body.reason).slice(0, 255) : null,
       });
       audit(req, 'reject', 'order_slip', order.orderId, { reason: req.body.reason });
       res.json({ success: true, data: { order: presentOrder(updated, req.user.role) } });

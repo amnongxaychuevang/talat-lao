@@ -169,13 +169,32 @@
               </dl>
               <div v-if="order.status === 'pending_payment' && order.slipStatus === 'pending_review'" class="flex gap-2">
                 <button type="button" class="btn-primary flex-1" :disabled="busy" @click="moveTo('paid')"><AppIcon name="check" class="h-4 w-4" />{{ $t('slip.accept') }}</button>
-                <button type="button" class="btn-danger flex-1" :disabled="busy" @click="rejectSlip">{{ $t('slip.reject') }}</button>
+                <button type="button" class="btn-danger flex-1" :disabled="busy" @click="openReject">{{ $t('slip.reject') }}</button>
               </div>
             </template>
           </section>
         </div>
       </div>
     </template>
+
+    <!-- Reject a slip: the reason is shown to the customer, who can send another -->
+    <AppModal v-model:open="rejectOpen" :title="$t('slip.reject')" :subtitle="order?.orderNo" size="md">
+      <form id="reject-form" class="flex flex-col gap-3" @submit.prevent="rejectSlip">
+        <img v-if="slipUrl" :src="slipUrl" :alt="$t('order.slip')" class="rounded border border-line max-h-56 mx-auto">
+        <p class="text-sm text-ink-muted">{{ $t('slip.reject_reason') }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button v-for="r in REJECT_REASONS" :key="r" type="button" :class="['px-3 h-8 rounded-full border text-xs font-semibold', rejectReason === $t(`slipReject.${r}`) ? 'bg-primary text-white border-primary' : 'bg-surface border-line-strong text-ink hover:bg-surface-2']" @click="rejectReason = $t(`slipReject.${r}`)">
+            {{ $t(`slipReject.${r}`) }}
+          </button>
+        </div>
+        <textarea v-model.trim="rejectReason" rows="3" class="input-field" maxlength="255" :aria-label="$t('slip.reject_reason')" />
+        <p v-if="rejectError" role="alert" class="text-sm text-danger">{{ rejectError }}</p>
+      </form>
+      <template #footer>
+        <button type="button" class="btn-secondary" @click="rejectOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="submit" form="reject-form" class="btn-danger" :disabled="busy">{{ busy ? $t('common.saving') : $t('slip.reject') }}</button>
+      </template>
+    </AppModal>
 
     <!-- Tracking number when the parcel leaves -->
     <AppModal v-model:open="shipOpen" :title="$t('orderAction.shipped')" size="sm">
@@ -340,14 +359,27 @@ const ship = async () => {
   await changeStatus('shipped', trackingNo.value);
 };
 
+// Common reasons one tap away; the text stays editable.
+const REJECT_REASONS = ['amount', 'unreadable', 'wrong_account', 'duplicate'] as const;
+const rejectOpen = ref(false);
+const rejectReason = ref('');
+const rejectError = ref('');
+
+const openReject = async () => {
+  rejectReason.value = '';
+  rejectError.value = '';
+  rejectOpen.value = true;
+  if (!slipUrl.value) await showSlip();
+};
+
 const rejectSlip = async () => {
-  const reason = window.prompt(t('slip.reject_reason'));
-  if (reason === null) return;
   busy.value = true;
+  rejectError.value = '';
   try {
-    order.value = await orderRepository.rejectSlip(orderId, reason || undefined);
+    order.value = await orderRepository.rejectSlip(orderId, rejectReason.value || undefined);
+    rejectOpen.value = false;
   } catch (err) {
-    void dialog.error(getErrorMessage(err));
+    rejectError.value = getErrorMessage(err);
   } finally {
     busy.value = false;
   }

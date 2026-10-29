@@ -43,7 +43,7 @@
     <section v-if="order.status === 'pending_payment'" class="px-5 py-4 border-t border-line bg-surface-2/50 flex flex-col gap-3">
       <div v-if="order.slipStatus && order.slipStatus !== 'none'" class="flex items-center gap-2 text-sm">
         <StatusBadge :status="order.slipStatus" group="slipStatus" />
-        <span v-if="order.slipStatus === 'rejected'" class="text-danger">{{ order.slipMessage }}</span>
+        <span v-if="order.slipStatus === 'rejected'" class="text-danger">{{ order.slipMessage || $t('slip.rejected_generic') }}</span>
       </div>
       <template v-if="order.slipStatus !== 'pending_review' && order.slipStatus !== 'verified'">
         <p class="text-sm">{{ $t('order.pay_hint', { amount: f.baht(order.totalAmount) }) }}</p>

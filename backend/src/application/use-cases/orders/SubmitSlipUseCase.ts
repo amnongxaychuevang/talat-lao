@@ -34,7 +34,8 @@ class SubmitSlipUseCase {
     const data: any = { slipUrl, slipHash, slipAmount: null, paymentRef: null, slipUploadedAt: new Date() };
 
     if (!this.slipVerifier.enabled) {
-      Object.assign(data, { slipStatus: 'pending_review', slipMessage: 'Waiting for staff to check the slip' });
+      // No stored message: the screens say "waiting for check" in the reader's language.
+      Object.assign(data, { slipStatus: 'pending_review', slipMessage: null });
       return this.orderRepository.update(order.orderId, data);
     }
 
