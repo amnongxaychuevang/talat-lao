@@ -6,3 +6,4 @@ dist/
 backend/uploads/
 backend/backups/
 backend/storage
+backups/

@@ -116,7 +116,7 @@ export const useAuthStore = defineStore('auth', {
       const nuxtApp = tryUseNuxtApp();
       this.loading = true;
       try {
-        this.user = await authRepository.getMe();
+        this.user = await authRepository.getMe(this.token);
         return this.user;
       } catch (err) {
         console.error('Failed to fetch user:', getErrorMessage(err));

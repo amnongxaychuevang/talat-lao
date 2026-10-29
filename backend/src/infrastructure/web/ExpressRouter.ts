@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import prisma from '../database/PrismaClient';
 import rateLimit from 'express-rate-limit';
 const router = Router();
 
@@ -47,6 +48,16 @@ const loginLimiter = rateLimit({
 const guestOrderLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, limit: 60, standardHeaders: true, legacyHeaders: false,
   message: { success: false, message: 'Too many requests, please try again later' },
+});
+
+// For the container health check and uptime monitors: the API answers and the database too.
+router.get('/health', async (req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ success: true, data: { status: 'ok' } });
+  } catch {
+    res.status(503).json({ success: false, message: 'Database unavailable' });
+  }
 });
 
 // ─── 1. Auth ─────────────────────────────────────────────

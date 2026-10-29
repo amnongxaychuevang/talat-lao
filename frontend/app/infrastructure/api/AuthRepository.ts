@@ -36,8 +36,15 @@ export const authRepository = {
     return res.data;
   },
 
-  async getMe(): Promise<Account> {
-    const res = await useApiClient()<ApiResponse<{ user: Account }>>(API_ENDPOINTS.auth.me, { method: 'GET' });
+  /**
+   * `token` is passed right after sign-in: the new cookie is not always readable yet
+   * in the same tick, and a request without it would 401 and force a refresh.
+   */
+  async getMe(token?: string | null): Promise<Account> {
+    const res = await useApiClient()<ApiResponse<{ user: Account }>>(API_ENDPOINTS.auth.me, {
+      method: 'GET',
+      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    });
     return res.data.user;
   },
 

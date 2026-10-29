@@ -5,6 +5,12 @@
 import { API_ENDPOINTS } from './endpoints';
 import type { ApiResponse } from './types';
 
+/** The API address for this side: private on the server (SSR) when configured, public in the browser. */
+function apiBaseUrl() {
+  const config = useRuntimeConfig();
+  return (import.meta.server && (config.apiBaseUrlServer as string)) || config.public.apiBaseUrl;
+}
+
 // Access tokens are short-lived (15 min) by design — see backend LoginUseCase.
 // Deduped so concurrent 401s from several in-flight requests trigger only one
 // refresh call instead of a burst of them all racing to rotate the same token.
@@ -21,7 +27,7 @@ async function silentRefresh(): Promise<string | null> {
     refreshPromise = (async () => {
       try {
         const res = await $fetch<ApiResponse<{ token: string; refreshToken: string }>>(API_ENDPOINTS.auth.refresh, {
-          baseURL: useRuntimeConfig().public.apiBaseUrl,
+          baseURL: apiBaseUrl(),
           method: 'POST',
           body: { refreshToken: rawRefreshToken },
         });
@@ -63,7 +69,7 @@ const AUTH_ENDPOINTS = [API_ENDPOINTS.auth.login, API_ENDPOINTS.auth.refresh, AP
 
 export const useApiClient = () => {
   const base = $fetch.create({
-    baseURL: useRuntimeConfig().public.apiBaseUrl,
+    baseURL: apiBaseUrl(),
     onRequest({ options }) {
       const headers = options.headers instanceof Headers
         ? options.headers

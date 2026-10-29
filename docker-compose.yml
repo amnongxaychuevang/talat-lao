@@ -1,0 +1,65 @@
+# Production stack: MySQL + API + Nuxt. Ports listen on 127.0.0.1 only; the host's
+# nginx (deploy/nginx.conf) serves HTTPS and proxies to them.
+#   cp .env.example .env   # fill in every value
+#   docker compose up -d --build
+name: super-ecommerce
+
+services:
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: super_ecommerce
+      MYSQL_USER: shop
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
+      TZ: Asia/Bangkok
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: mysql://shop:${DB_PASSWORD}@db:3306/super_ecommerce
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      JWT_EXPIRES_IN: 15m
+      CORS_ORIGIN: ${PUBLIC_URL:?set PUBLIC_URL in .env}
+      # One proxy (nginx) in front: the real client IP reaches rate limits and the audit log.
+      TRUST_PROXY: "1"
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      SLIP_PROVIDER: ${SLIP_PROVIDER:-none}
+      SLIP_API_KEY: ${SLIP_API_KEY:-}
+      SLIP_RECEIVER_NAME: ${SLIP_RECEIVER_NAME:-}
+    volumes:
+      - storage:/app/storage
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-4000}:4000"
+
+  frontend:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      NUXT_PUBLIC_API_BASE_URL: ${PUBLIC_URL}/api
+      # Page rendering on the server talks to the API inside Docker, not over the internet.
+      NUXT_API_BASE_URL_SERVER: http://backend:4000/api
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+
+volumes:
+  db_data:
+  storage:
