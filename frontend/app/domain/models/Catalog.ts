@@ -99,11 +99,6 @@ export function shippingFee(rate: Pick<ShippingRate, 'baseFee' | 'extraPerItem'>
   return rate.baseFee + rate.extraPerItem * (pieces - 1);
 }
 
-// Laos: all provinces with their districts in one list.
-export interface LaoDistrict { districtId: number; provinceId: number; nameLo: string; nameEn: string }
-export interface LaoProvince { provinceId: number; nameLo: string; nameEn: string; districts: LaoDistrict[] }
-
-// Thailand: loaded one level at a time (77 provinces, ~7,400 sub-districts).
-export interface Province { provinceId: number; nameTh: string; nameEn: string }
-export interface District { districtId: number; provinceId: number; nameTh: string; nameEn: string }
-export interface SubDistrict { subDistrictId: number; districtId: number; nameTh: string; nameEn: string; zipcode: string | null }
+// Lao address lists: every province with its districts, in one list.
+export interface District { districtId: number; provinceId: number; nameLo: string; nameEn: string }
+export interface Province { provinceId: number; nameLo: string; nameEn: string; districts: District[] }

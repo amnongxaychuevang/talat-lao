@@ -1,6 +1,6 @@
 # Super E-commerce — Developer & Agent Guide
 
-Online shop and back office, selling in Lao kip to customers in Laos and Thailand. Built in the same format as
+Online shop and back office, selling in Lao kip to customers in Laos. Built in the same format as
 `../smart school`: Clean Architecture on both sides. Deploying: see [DEPLOY.md](DEPLOY.md) (Lao).
 
 ## 1. Stack
@@ -9,9 +9,9 @@ Online shop and back office, selling in Lao kip to customers in Laos and Thailan
 * **Frontend**: Nuxt 4 (`app/` srcDir), Vue 3, Pinia, Tailwind, @nuxtjs/i18n — **Lao (default) and English**.
   The browser's language is ignored (`detectBrowserLanguage: false`); a visitor's own choice is kept in the `lang` cookie.
 * **Money** is Lao kip (₭, `f.money`). Shop days follow UTC+7 (same clock in Vientiane and Bangkok); the DB stores UTC.
-* **Addresses** carry a `country`: Laos = province → district (lists) → village (typed), like security-guard;
-  Thailand = province → district → sub-district (lists) + zipcode. `domain/address.ts` writes the parcel line
-  (the frontend copy in `domain/models/Address.ts` must stay the same).
+* **Addresses** are Lao only, like security-guard: province → district from the lists (`provinces` /
+  `districts`, 18 / 148, seeded from `prisma/data/lao-addresses.json`), village typed in.
+  `domain/address.ts` writes the parcel line (the frontend copy in `domain/models/Address.ts` must stay the same).
 * **Couriers** (enum): Anousith, HAL, Mixay, pickup (pickup only from the back office POS).
 
 ## 2. Roles
@@ -92,7 +92,7 @@ frontend/app/
 npm run dev              # API on :4000 with reload
 npm test                 # Vitest (domain rules)
 npm run db:migrate:dev   # new migration from schema.prisma changes
-npm run db:seed          # admin, couriers, Lao + Thai address lists (safe to re-run)
+npm run db:seed          # admin, couriers, Lao address lists (safe to re-run)
 npm run db:seed:demo     # demo shop data (password demo1234)
 
 # frontend/

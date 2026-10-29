@@ -5,18 +5,14 @@ const money = z.coerce.number().min(0).max(99_999_999);
 const qty = z.coerce.number().int().min(1).max(1_000_000);
 const text = (max: number) => z.string().trim().max(max);
 const courier = z.enum(["anousith", "hal", "mixay", "pickup"]);
-const country = z.enum(["LA", "TH"]);
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Expected YYYY-MM-DD");
 const phone = z.string().trim().min(9, "Phone number is too short").max(20).regex(/^[0-9+\-\s]+$/, "Invalid phone number");
 
 const address = z.object({
-  country: country.default("LA"),
   detail: text(500).min(1, "Address is required"),
   village: text(100).optional(),
-  subDistrict: text(100).optional(),
   district: text(100).optional(),
   province: text(100).optional(),
-  zipcode: text(10).optional(),
 });
 
 // ─── Auth ───────────────────────────────────────────────
@@ -40,25 +36,19 @@ export const registerSchema = z.object({
   password,
   fullName: text(150).optional(),
   phone,
-  country: country.default("LA"),
   addressDetail: text(500).min(1, "Address is required"),
   province: text(100).min(1, "Province is required"),
   district: text(100).min(1, "District is required"),
   village: text(100).optional(),
-  subDistrict: text(100).optional(),
-  zipcode: text(10).optional(),
 });
 
 export const profileUpdateSchema = z.object({
   fullName: text(150).optional(),
   phone: phone.optional(),
-  country: country.optional(),
   addressDetail: text(500).optional(),
   province: text(100).optional(),
   district: text(100).optional(),
   village: text(100).optional(),
-  subDistrict: text(100).optional(),
-  zipcode: text(10).optional(),
 });
 
 export const changePasswordSchema = z.object({

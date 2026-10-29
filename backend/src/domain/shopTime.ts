@@ -1,6 +1,6 @@
 import { fail } from './errors';
 
-// Report days follow the shop's clock (Thailand, UTC+7), not the server's or the database's (UTC).
+// Report days follow the shop's clock (Laos, UTC+7), not the server's or the database's (UTC).
 export const SHOP_UTC_OFFSET_MINUTES = 7 * 60;
 export const SHOP_UTC_OFFSET_SQL = '+07:00';
 

@@ -48,12 +48,11 @@ const PRODUCTS: [string, string, string, string, string, number, number, number]
   ['BG-SLING-BLK', 'ກະເປົາສະພາຍຂ້າງ', 'ກະເປົາ', 'ດຳ', '', 259000, 117000, 0], // sold out: shows grey in the shop
 ];
 
-// Three customers in Laos and one in Thailand, so both address forms are shown.
 const CUSTOMERS = [
-  { username: 'souksavanh', fullName: 'ສຸກສະຫວັນ ພົມມະຈັນ', phone: '02055512345', country: 'LA' as const, addressDetail: 'ເຮືອນເລກ 12 ໜ່ວຍ 5', village: 'ໂພນສີນວນ', district: 'ສີສັດຕະນາກ', province: 'ນະຄອນຫຼວງວຽງຈັນ' },
-  { username: 'malee', fullName: 'ມາລີ ແກ້ວມະນີ', phone: '02099876543', country: 'LA' as const, addressDetail: 'ໃກ້ຕະຫຼາດເຊົ້າ', village: 'ວັດແສນ', district: 'ຫຼວງພະບາງ', province: 'ຫຼວງພະບາງ' },
-  { username: 'vilay_shop', fullName: 'ຮ້ານວິໄລການຄ້າ (ລູກຄ້າສົ່ງ)', phone: '02077771111', country: 'LA' as const, addressDetail: 'ຖະໜົນ 13 ໃຕ້', village: 'ໂພນສະອາດ', district: 'ໄກສອນ ພົມວິຫານ', province: 'ສະຫວັນນະເຂດ' },
-  { username: 'somchai', fullName: 'สมชาย ใจดี', phone: '0812345678', country: 'TH' as const, addressDetail: '99/1 ถ.สีลม', province: 'กรุงเทพมหานคร', district: 'บางรัก', subDistrict: 'สีลม', zipcode: '10500' },
+  { username: 'souksavanh', fullName: 'ສຸກສະຫວັນ ພົມມະຈັນ', phone: '02055512345', addressDetail: 'ເຮືອນເລກ 12 ໜ່ວຍ 5', village: 'ໂພນສີນວນ', district: 'ສີສັດຕະນາກ', province: 'ນະຄອນຫຼວງວຽງຈັນ' },
+  { username: 'malee', fullName: 'ມາລີ ແກ້ວມະນີ', phone: '02099876543', addressDetail: 'ໃກ້ຕະຫຼາດເຊົ້າ', village: 'ວັດແສນ', district: 'ຫຼວງພະບາງ', province: 'ຫຼວງພະບາງ' },
+  { username: 'vilay_shop', fullName: 'ຮ້ານວິໄລການຄ້າ (ລູກຄ້າສົ່ງ)', phone: '02077771111', addressDetail: 'ຖະໜົນ 13 ໃຕ້', village: 'ໂພນສະອາດ', district: 'ໄກສອນ ພົມວິຫານ', province: 'ສະຫວັນນະເຂດ' },
+  { username: 'somchai', fullName: 'ສົມໃຈ ສີສຸວັນ', phone: '02056667788', addressDetail: 'ຕິດຮ້ານກາເຟ', village: 'ນາຄວາຍ', district: 'ປາກເຊ', province: 'ຈຳປາສັກ' },
 ];
 
 async function main() {
@@ -129,7 +128,7 @@ async function main() {
   });
   const guest = {
     recipientName: 'ນາງ ພອນສະຫວັນ (ບໍ່ເປັນສະມາຊິກ)', contactPhone: '02055554444',
-    address: { country: 'LA' as const, detail: 'ຮ່ອມ 3', village: 'ດົງປ່າລານ', district: 'ສີສັດຕະນາກ', province: 'ນະຄອນຫຼວງວຽງຈັນ' },
+    address: { detail: 'ຮ່ອມ 3', village: 'ດົງປ່າລານ', district: 'ສີສັດຕະນາກ', province: 'ນະຄອນຫຼວງວຽງຈັນ' },
   };
 
   // Walks an order along the status flow; `stop` is where it ends.

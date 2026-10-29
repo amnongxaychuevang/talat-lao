@@ -106,25 +106,14 @@
     "changed": "Password changed"
   },
   "address": {
-    "country": "Country",
-    "country_LA": "Laos",
-    "country_TH": "Thailand",
     "detail": "Address",
-    "detail_hint_la": "House no., unit, street, landmark",
-    "detail_hint": "House no., street, moo",
-    "province_la": "Province",
-    "district_la": "District",
-    "village": "Village",
-    "village_hint": "Village name",
-    "choose_province_la": "Choose a province",
-    "choose_district_la": "Choose a district",
+    "detail_hint": "House no., unit, street, landmark",
     "province": "Province",
     "district": "District",
-    "sub_district": "Sub-district",
-    "zipcode": "Postcode",
+    "village": "Village",
+    "village_hint": "Village name",
     "choose_province": "Choose a province",
-    "choose_district": "Choose a district",
-    "choose_sub_district": "Choose a sub-district"
+    "choose_district": "Choose a district"
   },
   "shop": {
     "back_home": "Shop home",
@@ -545,7 +534,7 @@
     "account_no": "Account number",
     "account_name": "Account name",
     "promptpay": "PromptPay",
-    "promptpay_hint": "Only for baht from Thai customers: phone or national ID number",
+    "promptpay_hint": "Phone or national ID number (for baht payments)",
     "instructions": "Note to customers",
     "instructions_hint": "e.g. Please upload the slip within 24 hours",
     "qr": "QR code",

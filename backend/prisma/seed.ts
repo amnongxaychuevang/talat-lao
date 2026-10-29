@@ -1,8 +1,7 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
-import { importThaiAddresses } from './import-thai-addresses';
-import { importLaoAddresses } from './import-lao-addresses';
+import { importAddresses } from './import-addresses';
 import { DEFAULT_SHIPPING_RATES } from '../src/domain/shipping';
 
 const prisma = new PrismaClient();
@@ -21,11 +20,8 @@ async function main() {
     await prisma.shippingRate.upsert({ where: { courier: rate.courier }, update: {}, create: rate as any });
   }
 
-  if (!(await prisma.laoProvince.count())) {
-    console.log('Imported Lao addresses:', await importLaoAddresses(prisma));
-  }
   if (!(await prisma.province.count())) {
-    console.log('Imported Thai addresses:', await importThaiAddresses(prisma));
+    console.log('Imported Lao addresses:', await importAddresses(prisma));
   }
 }
 

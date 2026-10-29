@@ -1,7 +1,7 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
-import type { Category, District, LaoProvince, Product, ProductGroup, ProductInput, Province, ShippingRate, SubDistrict, Courier } from '../../domain/models/Catalog';
+import type { Category, Product, ProductGroup, ProductInput, Province, ShippingRate, Courier } from '../../domain/models/Catalog';
 
 // Shop front and product admin: categories, products, couriers and the address lists.
 export const catalogRepository = {
@@ -80,24 +80,8 @@ export const catalogRepository = {
   },
 
   // Lao addresses: every province with its districts
-  async getLaoProvinces() {
-    const res = await useApiClient()<ApiResponse<{ provinces: LaoProvince[] }>>(API_ENDPOINTS.laoProvinces);
-    return res.data.provinces;
-  },
-
-  // Thai addresses
   async getProvinces() {
     const res = await useApiClient()<ApiResponse<{ provinces: Province[] }>>(API_ENDPOINTS.provinces);
     return res.data.provinces;
-  },
-
-  async getDistricts(provinceId: number) {
-    const res = await useApiClient()<ApiResponse<{ districts: District[] }>>(path(API_ENDPOINTS.districts, { id: provinceId }));
-    return res.data.districts;
-  },
-
-  async getSubDistricts(districtId: number) {
-    const res = await useApiClient()<ApiResponse<{ subDistricts: SubDistrict[] }>>(path(API_ENDPOINTS.subDistricts, { id: districtId }));
-    return res.data.subDistricts;
   },
 };

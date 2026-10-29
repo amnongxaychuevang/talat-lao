@@ -9,10 +9,7 @@ export const API_ENDPOINTS = {
     refresh: '/auth/refresh',
     changePassword: '/auth/change-password',
   },
-  laoProvinces: '/lao-provinces',
   provinces: '/provinces',
-  districts: '/provinces/:id/districts',
-  subDistricts: '/districts/:id/sub-districts',
   categories: {
     list: '/categories',
     detail: '/categories/:id',

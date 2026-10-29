@@ -35,7 +35,6 @@ const CASH_TYPE: Record<string, Label> = {
   deposit: L('ເຈົ້າຂອງນຳເງິນເຂົ້າ', 'Owner deposit'), withdraw: L('ເຈົ້າຂອງຖອນເງິນ', 'Owner withdrawal'),
 };
 const COURIER: Record<string, string> = Object.fromEntries(DEFAULT_SHIPPING_RATES.map((r) => [r.courier, r.label]));
-const COUNTRY: Record<string, Label> = { LA: L('ລາວ', 'Laos'), TH: L('ໄທ', 'Thailand') };
 
 const label = (map: Record<string, Label>, key: string | null | undefined, lang: ExportLang) => (key ? map[key]?.[lang] ?? key : '');
 // Shop-clock date and time, "2026-10-29 14:05".
@@ -108,7 +107,6 @@ class ExportController {
           { header: L('ຊື່ຜູ້ໃຊ້', 'Username'), value: (c) => c.username, width: 16 },
           { header: L('ຊື່', 'Name'), value: (c) => c.fullName, width: 24 },
           { header: L('ເບີໂທ', 'Phone'), value: (c) => c.phone, width: 14 },
-          { header: L('ປະເທດ', 'Country'), value: (c) => (c.province ? label(COUNTRY, c.country, lang) : ''), width: 10 },
           { header: L('ທີ່ຢູ່', 'Address'), value: (c) => formatAddress(profileAddress(c)), width: 48 },
           { header: L('ອໍເດີ', 'Orders'), value: (c) => c.totalOrders, width: 9 },
           { header: L('ຍອດຊື້ລວມ', 'Total bought'), value: (c) => c.totalSpent, width: 13 },

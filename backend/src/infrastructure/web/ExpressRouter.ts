@@ -69,11 +69,8 @@ router.get('/auth/me', verifyToken, authController.me);
 router.put('/auth/me', verifyToken, validate(profileUpdateSchema), authController.updateMe);
 router.post('/auth/change-password', verifyToken, validate(changePasswordSchema), authController.changePassword);
 
-// ─── 2. Address lists (public): Laos, then Thailand ─────
-router.get('/lao-provinces', addressController.laoProvinces);
+// ─── 2. Lao address lists (public) ──────────────────────
 router.get('/provinces', addressController.provinces);
-router.get('/provinces/:id/districts', addressController.districts);
-router.get('/districts/:id/sub-districts', addressController.subDistricts);
 
 // ─── 3. Catalogue (shop is public) ───────────────────────
 router.get('/categories', optionalToken, categoryController.list);

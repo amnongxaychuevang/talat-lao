@@ -1,4 +1,4 @@
-import type { AddressCountry, ProfileAddress } from './Address';
+import type { ProfileAddress } from './Address';
 
 export type Role = 'admin' | 'employee' | 'pack_team' | 'customer';
 
@@ -33,13 +33,10 @@ export interface RegisterInput {
   password: string;
   fullName?: string;
   phone: string;
-  country: AddressCountry;
   addressDetail: string;
   province: string;
   district: string;
   village?: string;
-  subDistrict?: string;
-  zipcode?: string;
 }
 
 export type ProfileInput = Partial<Omit<RegisterInput, 'username' | 'password'>>;

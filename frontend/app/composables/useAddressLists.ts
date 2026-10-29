@@ -1,19 +1,19 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { catalogRepository } from '../infrastructure/api/CatalogRepository';
-import type { LaoProvince } from '../domain/models/Catalog';
+import type { Province } from '../domain/models/Catalog';
 import type { AddressModel } from '../domain/models/Address';
 
 // The whole Lao list is small (18 provinces, 148 districts): load it once per app.
-let provinceCache: Promise<LaoProvince[]> | null = null;
+let provinceCache: Promise<Province[]> | null = null;
 
 /**
- * Province → district dropdowns for an address in Laos; the village is typed in.
+ * Province → district dropdowns; the village is typed in.
  * The chosen names (Lao) are written into `value`, as on the parcel label.
  */
-export function useLaoAddress(value: AddressModel) {
+export function useAddressLists(value: AddressModel) {
   const { locale } = useI18n();
-  const provinces = ref<LaoProvince[]>([]);
+  const provinces = ref<Province[]>([]);
 
   const label = (row: { nameLo: string; nameEn: string }) => (locale.value === 'en' ? `${row.nameEn} (${row.nameLo})` : row.nameLo);
 
@@ -21,7 +21,7 @@ export function useLaoAddress(value: AddressModel) {
   const districts = computed(() => province.value?.districts ?? []);
 
   const load = async () => {
-    provinceCache ??= catalogRepository.getLaoProvinces().catch((err) => {
+    provinceCache ??= catalogRepository.getProvinces().catch((err) => {
       provinceCache = null;
       throw err;
     });
