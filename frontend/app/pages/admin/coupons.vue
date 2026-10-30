@@ -67,14 +67,16 @@
             <input v-model.number="form.value" type="number" min="0.01" :max="form.type === 'percent' ? 100 : undefined" step="0.01" class="input-field tnum" required >
           </label>
         </div>
-        <label v-if="form.type === 'percent'" class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('coupon.max_discount') }}</span>
-          <input v-model="form.maxDiscount" type="number" min="0" step="0.01" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('coupon.min_subtotal') }}</span>
-          <input v-model.number="form.minSubtotal" type="number" min="0" step="0.01" class="input-field tnum" >
-        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label v-if="form.type === 'percent'" class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('coupon.max_discount') }}</span>
+            <input v-model="form.maxDiscount" type="number" min="0" step="0.01" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('coupon.min_subtotal') }}</span>
+            <input v-model.number="form.minSubtotal" type="number" min="0" step="0.01" class="input-field tnum" >
+          </label>
+        </div>
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('product.promo_starts') }}</span>
