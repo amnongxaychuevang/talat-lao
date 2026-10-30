@@ -10,6 +10,7 @@ import categoryRepository from '../src/infrastructure/repositories/CategoryRepos
 import productRepository from '../src/infrastructure/repositories/ProductRepository';
 import pricingRepository from '../src/infrastructure/repositories/PricingRepository';
 import shippingRepository from '../src/infrastructure/repositories/ShippingRepository';
+import couponRepository from '../src/infrastructure/repositories/CouponRepository';
 import orderRepository from '../src/infrastructure/repositories/OrderRepository';
 import stockImportRepository from '../src/infrastructure/repositories/StockImportRepository';
 import expenseRepository from '../src/infrastructure/repositories/ExpenseRepository';
@@ -116,7 +117,7 @@ async function main() {
   await pricingRepository.replaceTiers(malee.userId, product.get('BG-TOTE-CRM')!, [{ minQty: 1, price: 105000 }]);
 
   // ── Orders ──
-  const createOrder = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository);
+  const createOrder = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository, couponRepository);
   const createPos = new CreatePosOrderUseCase(orderRepository, pricingRepository, shippingRepository, userRepository);
   const changeStatus = new ChangeOrderStatusUseCase(orderRepository);
   const updateBill = new UpdateBillUseCase(orderRepository, pricingRepository, shippingRepository);

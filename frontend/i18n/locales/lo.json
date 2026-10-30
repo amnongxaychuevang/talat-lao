@@ -59,6 +59,7 @@
     "system": "ຕັ້ງຄ່າ"
   },
   "nav": {
+    "coupons": "ຄູປອງ",
     "dashboard": "ແດຊບອດ",
     "orders": "ອໍເດີ",
     "pos": "ເປີດບິນ (POS)",
@@ -646,5 +647,50 @@
     "copied": "ກັອບປີ້ລິ້ງແລ້ວ",
     "details": "ລາຍລະອຽດສິນຄ້າ",
     "open": "ເບິ່ງລາຍລະອຽດ ແລະ ແຊຣ໌"
+  },
+  "reorder": {
+    "button": "ສັ່ງຊ້ຳ",
+    "added": "ໃສ່ກະຕ່າແລ້ວ {added} ລາຍການ ໃນລາຄາມື້ນີ້",
+    "added_some": "ໃສ່ກະຕ່າແລ້ວ {added} ລາຍການ ({skipped} ລາຍການບໍ່ມີຂາຍ ຫຼື ໝົດແລ້ວ)",
+    "none_available": "ສິນຄ້າໃນບິນນີ້ບໍ່ມີຂາຍ ຫຼື ໝົດແລ້ວ"
+  },
+  "coupon": {
+    "label": "ໂຄດສ່ວນຫຼຸດ",
+    "placeholder": "ເຊັ່ນ KHAIDEE10",
+    "apply": "ໃຊ້",
+    "discount": "ສ່ວນຫຼຸດ ({code})",
+    "refused_not_found": "ບໍ່ມີໂຄດນີ້",
+    "refused_inactive": "ໂຄດນີ້ປິດໃຊ້ງານແລ້ວ",
+    "refused_not_started": "ໂຄດນີ້ຍັງບໍ່ເຖິງເວລາໃຊ້",
+    "refused_expired": "ໂຄດນີ້ໝົດອາຍຸແລ້ວ",
+    "refused_used_up": "ໂຄດນີ້ຖືກໃຊ້ຄົບແລ້ວ",
+    "refused_below_minimum": "ຕ້ອງຊື້ຂັ້ນຕ່ຳ {min} ຈຶ່ງໃຊ້ໂຄດນີ້ໄດ້",
+    "search_placeholder": "ໂຄດ ຫຼື ໝາຍເຫດ",
+    "add": "ສ້າງຄູປອງ",
+    "none": "ຍັງບໍ່ມີຄູປອງ",
+    "code": "ໂຄດ",
+    "value": "ສ່ວນຫຼຸດ",
+    "min_subtotal": "ຍອດຊື້ຂັ້ນຕ່ຳ",
+    "period": "ຊ່ວງເວລາ",
+    "uses": "ໃຊ້ແລ້ວ",
+    "switch_off": "ປິດ",
+    "switch_on": "ເປີດ",
+    "type": "ປະເພດ",
+    "type_percent": "ເປີເຊັນ (%)",
+    "type_amount": "ຈຳນວນເງິນ (₭)",
+    "value_percent": "ຫຼຸດ (%)",
+    "value_amount": "ຫຼຸດ (₭)",
+    "max_discount": "ຫຼຸດສູງສຸດ (₭)",
+    "no_limit": "ບໍ່ຈຳກັດ",
+    "max_uses": "ໃຊ້ໄດ້ທັງໝົດ (ຄັ້ງ)",
+    "note_hint": "ເຊັ່ນ ແຄມເປນ Facebook ເດືອນ 11",
+    "state_active": "ໃຊ້ໄດ້",
+    "state_off": "ປິດ",
+    "state_scheduled": "ລໍຖ້າເລີ່ມ",
+    "state_expired": "ໝົດອາຍຸ",
+    "state_used_up": "ໃຊ້ຄົບແລ້ວ",
+    "up_to": "ສູງສຸດ {amount}",
+    "always": "ຕະຫຼອດ",
+    "hint": "ລູກຄ້າໃສ່ໂຄດໃນໜ້າສັ່ງຊື້. ຫຼຸດຈາກຄ່າສິນຄ້າທັງບິນ (ບໍ່ລວມຄ່າສົ່ງ), 1 ໂຄດຕໍ່ບິນ. ລະບົບກວດ ແລະ ນັບຈຳນວນຄັ້ງເອງ"
   }
 }

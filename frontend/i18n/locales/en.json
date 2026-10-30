@@ -59,6 +59,7 @@
     "system": "Settings"
   },
   "nav": {
+    "coupons": "Coupons",
     "dashboard": "Dashboard",
     "orders": "Orders",
     "pos": "New order (POS)",
@@ -646,5 +647,50 @@
     "copied": "Link copied",
     "details": "Product details",
     "open": "See details and share"
+  },
+  "reorder": {
+    "button": "Order again",
+    "added": "{added} item(s) added to the cart at today's prices",
+    "added_some": "{added} item(s) added ({skipped} no longer sold or sold out)",
+    "none_available": "Nothing on this bill is sold or in stock any more"
+  },
+  "coupon": {
+    "label": "Coupon code",
+    "placeholder": "e.g. KHAIDEE10",
+    "apply": "Apply",
+    "discount": "Discount ({code})",
+    "refused_not_found": "No such code",
+    "refused_inactive": "This code is switched off",
+    "refused_not_started": "This code cannot be used yet",
+    "refused_expired": "This code has expired",
+    "refused_used_up": "This code has been used up",
+    "refused_below_minimum": "Spend at least {min} to use this code",
+    "search_placeholder": "Code or note",
+    "add": "New coupon",
+    "none": "No coupons yet",
+    "code": "Code",
+    "value": "Discount",
+    "min_subtotal": "Minimum spend",
+    "period": "Period",
+    "uses": "Used",
+    "switch_off": "Switch off",
+    "switch_on": "Switch on",
+    "type": "Type",
+    "type_percent": "Percent (%)",
+    "type_amount": "Amount (₭)",
+    "value_percent": "Off (%)",
+    "value_amount": "Off (₭)",
+    "max_discount": "At most (₭)",
+    "no_limit": "No limit",
+    "max_uses": "Uses in total",
+    "note_hint": "e.g. Facebook campaign, November",
+    "state_active": "Usable",
+    "state_off": "Off",
+    "state_scheduled": "Not started",
+    "state_expired": "Expired",
+    "state_used_up": "Used up",
+    "up_to": "up to {amount}",
+    "always": "Always",
+    "hint": "Customers type the code at checkout. Off the goods of the whole bill (not shipping), one code per bill. Checked and counted by the system."
   }
 }

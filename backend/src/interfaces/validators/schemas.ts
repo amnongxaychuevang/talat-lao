@@ -130,6 +130,7 @@ export const orderCreateSchema = z.object({
   address: address.optional(),
   shippingAddress: text(1000).optional(),
   note: text(1000).optional(),
+  couponCode: text(40).optional(),
 }).refine((d) => !!d.address || !!d.shippingAddress, { message: "Shipping address is required", path: ["address"] });
 
 export const posOrderCreateSchema = z.object({
@@ -176,6 +177,26 @@ export const trackQuerySchema = z.object({
 
 export const slipRejectSchema = z.object({
   reason: text(255).optional(),
+});
+
+// ─── Coupons ─────────────────────────────────────────────
+const optionalDate = z.union([z.null(), z.coerce.date()]).optional();
+export const couponCreateSchema = z.object({
+  code: text(40).min(3, 'Code is required'),
+  type: z.enum(['percent', 'amount']),
+  value: z.coerce.number().positive().max(99_999_999),
+  maxDiscount: money.nullable().optional(),
+  minSubtotal: money.optional(),
+  startsAt: optionalDate,
+  endsAt: optionalDate,
+  maxUses: z.coerce.number().int().min(1).max(1_000_000).nullable().optional(),
+  isActive: z.boolean().optional(),
+  note: text(255).nullable().optional(),
+});
+export const couponUpdateSchema = couponCreateSchema.partial();
+export const couponCheckSchema = z.object({
+  code: text(40).min(1),
+  items: z.array(cartLine).min(1).max(200),
 });
 
 // ─── Stock in ───────────────────────────────────────────

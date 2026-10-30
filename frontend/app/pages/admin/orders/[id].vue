@@ -97,7 +97,7 @@
             <dl class="text-sm space-y-2 tnum">
               <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(previewSubtotal) }}</dd></div>
               <div class="flex justify-between items-center gap-2">
-                <dt class="text-ink-muted">{{ $t('order.discount') }}</dt>
+                <dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success">🎟️ {{ order.couponCode }}</span></dt>
                 <dd><input v-model.number="bill.discount" type="number" min="0" step="0.01" class="input-field w-28 text-right tnum" :disabled="!editable" ></dd>
               </div>
               <div class="flex justify-between items-center gap-2">

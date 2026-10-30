@@ -27,6 +27,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
   { key: 'sales', items: [
     { to: '/admin/orders', key: 'nav.orders', icon: 'receipt', roles: SALES },
     { to: '/admin/pos', key: 'nav.pos', icon: 'cart', roles: SALES },
+    { to: '/admin/coupons', key: 'nav.coupons', icon: 'tag', roles: ADMIN },
     { to: '/admin/pack', key: 'nav.pack', icon: 'box', roles: ['admin', 'pack_team'] },
   ] },
   { key: 'catalogue', items: [

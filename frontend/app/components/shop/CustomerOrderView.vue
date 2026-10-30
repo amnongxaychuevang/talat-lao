@@ -6,7 +6,13 @@
         <p class="text-lg font-bold font-mono">{{ order.orderNo }}</p>
         <p class="text-xs text-ink-subtle">{{ f.dateTime(order.createdAt) }}</p>
       </div>
-      <StatusBadge :status="order.status" />
+      <div class="flex items-center gap-2">
+        <StatusBadge :status="order.status" />
+        <!-- Same lines again, at today's prices -->
+        <button type="button" class="btn-secondary" :disabled="reorderBusy" @click="reorder(order)">
+          <AppIcon name="refresh" class="h-4 w-4" />{{ $t('reorder.button') }}
+        </button>
+      </div>
     </header>
 
     <!-- Shipping: courier and tracking number once the parcel has left -->
@@ -28,7 +34,7 @@
 
     <dl class="px-5 py-4 text-sm space-y-1 tnum">
       <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(order.subtotal) }}</dd></div>
-      <div v-if="order.discount" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}</dt><dd>−{{ f.money(order.discount) }}</dd></div>
+      <div v-if="order.discount" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success">🎟️ {{ order.couponCode }}</span></dt><dd>−{{ f.money(order.discount) }}</dd></div>
       <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(order.shippingCost) }}</dd></div>
       <div class="flex justify-between text-base font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(order.totalAmount) }}</dd></div>
     </dl>
@@ -65,10 +71,12 @@ import { ref } from 'vue';
 import PaymentInfo from './PaymentInfo.vue';
 import type { Order } from '../../domain/models/Order';
 import { useFormat } from '../../composables/useFormat';
+import { useReorder } from '../../composables/useReorder';
 import { getErrorMessage } from '../../utils/errors';
 
 const props = defineProps<{ order: Order; upload: (file: File) => Promise<Order> }>();
 const emit = defineEmits<{ (e: 'updated', order: Order): void }>();
+const { reorder, busy: reorderBusy } = useReorder();
 
 const f = useFormat();
 const uploading = ref(false);

@@ -63,6 +63,7 @@ export function presentOrder(order: any, role?: string | null) {
     trackingNo: order.trackingNo,
     subtotal: Number(order.subtotal),
     discount: Number(order.discount),
+    couponCode: order.couponCode ?? null,
     shippingCost: Number(order.shippingCost),
     totalAmount: Number(order.totalAmount),
     totalQty: totalQty(order),

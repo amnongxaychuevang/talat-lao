@@ -13,11 +13,11 @@ export interface CartLine {
 }
 
 /**
- * Takes the pieces out of stock and prices every line for this customer
- * (their step price for the quantity or the shop front price; a running promotion or
- * their regular-customer percent when cheaper), with today's cost.
+ * Prices every line for this customer (their step price for the quantity or the shop front price;
+ * a running promotion or their regular-customer percent when cheaper), with today's cost.
+ * Reads only: nothing leaves the shelf (used to check a coupon before ordering).
  */
-export async function takeAndPrice(
+export async function priceLines(
   lines: CartLine[],
   customerId: number | null,
   deps: { orderRepository: IOrderRepository; pricingRepository: IPricingRepository },
@@ -29,13 +29,12 @@ export async function takeAndPrice(
 
   const products: Map<number, any> = await deps.orderRepository.productsForSale(productIds, tx);
   for (const product of products.values()) {
-    if (!product.isActive) throw fail(`${product.name} is no longer sold`, 409);
+    if (!product.isActive) throw fail(product.name + ' is no longer sold', 409);
   }
-  await deps.orderRepository.moveStock(merged, tx);
   const tiers = await deps.pricingRepository.tierMap(customerId, productIds, tx);
   const discountPercent = await deps.pricingRepository.discountPercent(customerId, tx);
 
-  return productIds.map((productId) => {
+  const priced = productIds.map((productId) => {
     const product = products.get(productId);
     const qty = merged.get(productId)!;
     return {
@@ -46,6 +45,19 @@ export async function takeAndPrice(
       status: 'normal' as OrderItemStatus,
     };
   });
+  return { priced, merged };
+}
+
+/** Takes the pieces out of stock and prices every line (see priceLines). */
+export async function takeAndPrice(
+  lines: CartLine[],
+  customerId: number | null,
+  deps: { orderRepository: IOrderRepository; pricingRepository: IPricingRepository },
+  tx: Tx,
+) {
+  const { priced, merged } = await priceLines(lines, customerId, deps, tx);
+  await deps.orderRepository.moveStock(merged, tx);
+  return priced;
 }
 
 export async function quoteShipping(shippingRepository: IShippingRepository, courier: string, pieces: number, tx: Tx) {

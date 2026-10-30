@@ -18,6 +18,7 @@ import reportController from '../../interfaces/controllers/ReportController';
 import stockAdjustmentController from '../../interfaces/controllers/StockAdjustmentController';
 import exportController from '../../interfaces/controllers/ExportController';
 import paymentSettingController from '../../interfaces/controllers/PaymentSettingController';
+import couponController from '../../interfaces/controllers/CouponController';
 
 // Middlewares
 import AuthMiddleware from '../../interfaces/middlewares/AuthMiddleware';
@@ -33,6 +34,7 @@ import {
   orderCreateSchema, posOrderCreateSchema, billUpdateSchema, orderStatusSchema, trackQuerySchema, slipRejectSchema,
   stockImportCreateSchema, stockImportUpdateSchema, stockAdjustmentCreateSchema,
   expenseCreateSchema, cashAdjustmentSchema, reportRangeQuerySchema, paymentSettingSchema,
+  couponCreateSchema, couponUpdateSchema, couponCheckSchema,
 } from '../../interfaces/validators/schemas';
 
 const { verifyToken, optionalToken, requireRole } = AuthMiddleware;
@@ -123,6 +125,12 @@ router.delete('/orders/:id', verifyToken, ADMIN, orderController.remove);
 router.post('/orders/:id/slip', verifyToken, uploadImage('slip'), orderController.uploadSlip);
 router.get('/orders/:id/slip', verifyToken, orderController.slipImage);
 router.post('/orders/:id/slip/reject', verifyToken, SALES, validate(slipRejectSchema), orderController.rejectSlip);
+
+// ─── 5b. Coupons ─────────────────────────────────────────
+router.post('/coupons/check', guestOrderLimiter, optionalToken, validate(couponCheckSchema), couponController.check);
+router.get('/coupons', verifyToken, ADMIN, couponController.list);
+router.post('/coupons', verifyToken, ADMIN, validate(couponCreateSchema), couponController.create);
+router.put('/coupons/:id', verifyToken, ADMIN, validate(couponUpdateSchema), couponController.update);
 
 // ─── 6. Stock in ─────────────────────────────────────────
 router.get('/stock-imports', verifyToken, SALES, stockImportController.list);

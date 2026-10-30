@@ -25,6 +25,11 @@ export const API_ENDPOINTS = {
     imageDetail: '/products/:id/images/:imageId',
     stockSummary: '/products/stock-summary',
   },
+  coupons: {
+    list: '/coupons',
+    detail: '/coupons/:id',
+    check: '/coupons/check',
+  },
   shipping: {
     list: '/shipping-rates',
     quote: '/shipping-rates/quote',

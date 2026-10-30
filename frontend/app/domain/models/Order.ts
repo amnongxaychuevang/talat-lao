@@ -60,6 +60,8 @@ export interface Order {
   staffNote?: string | null;
   slipStatus?: SlipStatus;
   slipMessage?: string | null;
+  /** Shop coupon used at checkout; its discount is in `discount`. */
+  couponCode?: string | null;
   hasSlip?: boolean;
   createdAt?: string;
   paidAt?: string | null;
@@ -92,6 +94,8 @@ export interface CheckoutInput {
   address?: AddressModel;
   shippingAddress?: string;
   note?: string;
+  /** Checked and counted again by the server when the order is placed. */
+  couponCode?: string;
 }
 
 export interface PosOrderInput {

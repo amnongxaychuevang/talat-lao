@@ -194,6 +194,7 @@ import { useFormat } from '../../composables/useFormat';
 import { useMediaUrl } from '../../composables/useMediaUrl';
 import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
+import { fromLocalInput, toLocalInput } from '../../utils/datetimeLocal';
 
 definePageMeta({ layout: 'admin' });
 
@@ -258,13 +259,6 @@ const promoPercent = computed<number | ''>({
 const belowCost = computed(() => hasPromoPrice.value && form.costPrice > 0 && Number(form.promoPrice) < form.costPrice);
 const clearPromo = () => Object.assign(form, { promoPrice: '', promoStartsAt: '', promoEndsAt: '' });
 
-// <input type="datetime-local"> works in local time without a zone; the API takes ISO (UTC).
-const toLocalInput = (iso: string | null | undefined) => {
-  if (!iso) return '';
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null);
 
 // "Promo −20% until …" / "starts …" / "ended" next to the price in the list.
 const promoState = (p: Product) => {

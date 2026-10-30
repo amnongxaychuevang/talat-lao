@@ -2,6 +2,7 @@ import orderRepository from '../../infrastructure/repositories/OrderRepository';
 import pricingRepository from '../../infrastructure/repositories/PricingRepository';
 import shippingRepository from '../../infrastructure/repositories/ShippingRepository';
 import userRepository from '../../infrastructure/repositories/UserRepository';
+import couponRepository from '../../infrastructure/repositories/CouponRepository';
 import slipVerifier from '../../infrastructure/payments/SlipVerifier';
 import { saveSlip, removeSlip, sha256, slipPath } from '../../infrastructure/storage/FileStorage';
 import CreateOrderUseCase from '../../application/use-cases/orders/CreateOrderUseCase';
@@ -16,7 +17,7 @@ import { ROLES, isSalesDesk } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
 import { audit, idParam, pageParams, viewer } from './http';
 
-const createOrderUseCase = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository);
+const createOrderUseCase = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository, couponRepository);
 const createPosOrderUseCase = new CreatePosOrderUseCase(orderRepository, pricingRepository, shippingRepository, userRepository);
 const updateBillUseCase = new UpdateBillUseCase(orderRepository, pricingRepository, shippingRepository);
 const changeStatusUseCase = new ChangeOrderStatusUseCase(orderRepository);
