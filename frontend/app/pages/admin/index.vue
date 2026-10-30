@@ -185,9 +185,9 @@ const todo = computed(() => {
 
 // Share of all orders, for the bar beside each status.
 const statusShare = (s: string) => {
-  const counts = Object.values(dash.value?.ordersByStatus ?? {}) as number[];
-  const most = Math.max(0, ...counts);
-  return most > 0 ? ((dash.value?.ordersByStatus[s as keyof typeof dash.value.ordersByStatus] ?? 0) / most) * 100 : 0;
+  const byStatus: Record<string, number> = dash.value ? dash.value.ordersByStatus : {};
+  const most = Math.max(0, ...Object.values(byStatus));
+  return most > 0 ? ((byStatus[s] ?? 0) / most) * 100 : 0;
 };
 
 const loadDays = async () => {

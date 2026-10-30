@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-sm mx-auto py-6">
+  <div class="w-full max-w-sm mx-auto my-auto py-6">
     <form class="panel p-6 flex flex-col gap-4" @submit.prevent="submit">
       <div class="text-center">
         <span class="w-12 h-12 mx-auto rounded bg-primary text-white flex items-center justify-center mb-3">

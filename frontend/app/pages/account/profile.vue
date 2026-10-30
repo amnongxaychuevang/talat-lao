@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-2xl mx-auto flex flex-col gap-6">
+  <div class="w-full max-w-2xl mx-auto flex flex-col gap-6">
     <NuxtLink to="/" class="btn-ghost self-start px-2 -mb-3"><AppIcon name="back" class="h-4 w-4" />{{ $t('product_page.back') }}</NuxtLink>
     <PageHeader :title="$t('shop.my_profile')" :subtitle="authStore.user?.username" />
 

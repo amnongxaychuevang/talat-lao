@@ -1,7 +1,7 @@
 <template>
-  <div class="max-w-xl mx-auto py-6">
+  <div class="w-full max-w-xl mx-auto my-auto py-6">
     <form class="panel p-6 flex flex-col gap-4" @submit.prevent="submit">
-      <div>
+      <div class="text-center">
         <h1 class="text-xl font-bold">{{ $t('auth.register_title') }}</h1>
         <p class="text-sm text-ink-muted">{{ $t('auth.register_subtitle') }}</p>
       </div>

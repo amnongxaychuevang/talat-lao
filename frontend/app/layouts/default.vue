@@ -71,7 +71,7 @@
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6">
+    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 flex flex-col">
       <slot />
     </main>
 
