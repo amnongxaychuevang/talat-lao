@@ -12,7 +12,7 @@ export interface IUserRepository {
   findById(userId: number): Promise<any | null>;
   findByUsername(username: string): Promise<any | null>;
   create(data: { username: string; passwordHash: string; role: any } & ProfileInput): Promise<any>;
-  update(userId: number, data: Partial<{ username: string; passwordHash: string; role: any; isActive: boolean; lastLogin: Date }> & ProfileInput): Promise<any>;
+  update(userId: number, data: Partial<{ username: string; passwordHash: string; role: any; isActive: boolean; lastLogin: Date; discountPercent: number | null }> & ProfileInput): Promise<any>;
 }
 
 export interface IRefreshTokenRepository {

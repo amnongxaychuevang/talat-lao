@@ -77,6 +77,8 @@ export const accountStatusSchema = z.object({
 // ─── Customers (staff) ──────────────────────────────────
 export const customerUpdateSchema = profileUpdateSchema.extend({
   password: password.optional(),
+  // Regular customer: percent off everything (0 or null = none). Staff only, never the customer's own profile.
+  discountPercent: z.coerce.number().min(0).max(99).nullable().optional(),
 });
 
 export const customerPriceSchema = z.object({
@@ -101,6 +103,10 @@ export const productCreateSchema = z.object({
   costPrice: money.optional(), // admin only; ignored for employees
   stockQty: z.coerce.number().int().min(0).optional(), // admin only
   isActive: z.boolean().optional(),
+  // Promotion (admin only): null clears it. The rules (cheaper, ends after it starts) are in domain/pricing.
+  promoPrice: money.nullable().optional(),
+  promoStartsAt: z.union([z.null(), z.coerce.date()]).optional(),
+  promoEndsAt: z.union([z.null(), z.coerce.date()]).optional(),
 });
 export const productUpdateSchema = productCreateSchema.partial();
 

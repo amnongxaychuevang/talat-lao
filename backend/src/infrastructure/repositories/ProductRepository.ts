@@ -12,6 +12,9 @@ export interface ProductInput {
   costPrice?: number;
   stockQty?: number;
   isActive?: boolean;
+  promoPrice?: number | null;
+  promoStartsAt?: Date | null;
+  promoEndsAt?: Date | null;
 }
 
 const withCategory = { category: { select: { categoryId: true, name: true } } } as const;
@@ -78,6 +81,16 @@ class ProductRepository {
       orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }, { color: 'asc' }, { productId: 'asc' }],
       include: withCategory,
     });
+  }
+
+  /** Pieces sold per product on bills in the given statuses created since the date. */
+  async soldQtySince(since: Date, statuses: string[]) {
+    const rows = await prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: { order: { status: { in: statuses as any }, createdAt: { gte: since } } },
+      _sum: { qty: true },
+    });
+    return new Map(rows.map((r) => [r.productId, r._sum.qty ?? 0]));
   }
 
   findById(productId: number) {

@@ -1,5 +1,5 @@
 import { fail } from '../../../domain/errors';
-import { unitPriceFor } from '../../../domain/pricing';
+import { unitPriceFor, activePromoPrice } from '../../../domain/pricing';
 import { qtyByProduct, OrderItemStatus } from '../../../domain/orderRules';
 import { shippingFee } from '../../../domain/shipping';
 import type { Tx } from '../../../domain/interfaces/Transaction';
@@ -14,7 +14,8 @@ export interface CartLine {
 
 /**
  * Takes the pieces out of stock and prices every line for this customer
- * (their step price for the quantity, or the shop front price), with today's cost.
+ * (their step price for the quantity or the shop front price; a running promotion or
+ * their regular-customer percent when cheaper), with today's cost.
  */
 export async function takeAndPrice(
   lines: CartLine[],
@@ -32,6 +33,7 @@ export async function takeAndPrice(
   }
   await deps.orderRepository.moveStock(merged, tx);
   const tiers = await deps.pricingRepository.tierMap(customerId, productIds, tx);
+  const discountPercent = await deps.pricingRepository.discountPercent(customerId, tx);
 
   return productIds.map((productId) => {
     const product = products.get(productId);
@@ -39,7 +41,7 @@ export async function takeAndPrice(
     return {
       productId,
       qty,
-      unitPrice: unitPriceFor(Number(product.standardPrice), tiers.get(productId), qty),
+      unitPrice: unitPriceFor(Number(product.standardPrice), tiers.get(productId), qty, activePromoPrice(product), discountPercent),
       costPrice: Number(product.costPrice),
       status: 'normal' as OrderItemStatus,
     };

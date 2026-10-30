@@ -1,6 +1,6 @@
 import { fail, forbidden } from '../../../domain/errors';
 import { isSalesDesk } from '../../../domain/roles';
-import { unitPriceFor } from '../../../domain/pricing';
+import { unitPriceFor, activePromoPrice } from '../../../domain/pricing';
 import { EDITABLE_STATUSES, billTotals, stockDeltas } from '../../../domain/orderRules';
 import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
 import type { IPricingRepository } from '../../../domain/interfaces/IPricingRepository';
@@ -90,6 +90,7 @@ class UpdateBillUseCase {
     const productIds = [...new Set(input.map((l) => l.productId))];
     const products: Map<number, any> = await this.orderRepository.productsForSale(productIds, tx);
     const tiers = await this.pricingRepository.tierMap(order.customerId, productIds, tx);
+    const discountPercent = await this.pricingRepository.discountPercent(order.customerId, tx);
 
     return input.map((line) => {
       const old = line.itemId !== undefined ? existing.get(line.itemId) : undefined;
@@ -99,7 +100,7 @@ class UpdateBillUseCase {
         itemId: old?.itemId,
         productId: line.productId,
         qty: line.qty,
-        unitPrice: line.unitPrice ?? (sameProduct ? old.unitPrice : unitPriceFor(Number(product.standardPrice), tiers.get(line.productId), line.qty)),
+        unitPrice: line.unitPrice ?? (sameProduct ? old.unitPrice : unitPriceFor(Number(product.standardPrice), tiers.get(line.productId), line.qty, activePromoPrice(product), discountPercent)),
         costPrice: sameProduct ? old.costPrice : Number(product.costPrice),
         status: line.status ?? old?.status ?? 'normal',
         note: line.note !== undefined ? (line.note.trim() || null) : (old?.note ?? null),

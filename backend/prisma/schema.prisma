@@ -33,6 +33,9 @@ model User {
   province      String?   @db.VarChar(100)
   district      String?   @db.VarChar(100)
   village       String?   @db.VarChar(100)
+  // Regular customers: percent off the shop price on everything. Never stacks with a step price
+  // or a promotion: the cheapest of the three wins (domain/pricing.ts). Empty = none.
+  discountPercent Decimal? @map("discount_percent") @db.Decimal(5, 2)
   lastLogin     DateTime? @map("last_login")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime? @updatedAt @map("updated_at")
@@ -157,6 +160,11 @@ model Product {
   // Weighted-average cost per piece, admin only. Updated when a stock import is approved.
   costPrice     Decimal   @default(0) @map("cost_price") @db.Decimal(12, 2)
   stockQty      Int       @default(0) @map("stock_qty")
+  // Promotion: this price from promoStartsAt (empty = straight away) until promoEndsAt.
+  // A customer with their own step price pays whichever is cheaper (domain/pricing.ts).
+  promoPrice    Decimal?  @map("promo_price") @db.Decimal(12, 2)
+  promoStartsAt DateTime? @map("promo_starts_at")
+  promoEndsAt   DateTime? @map("promo_ends_at")
   // Hidden from the shop but kept for old bills.
   isActive      Boolean   @default(true) @map("is_active")
   createdAt     DateTime  @default(now()) @map("created_at")

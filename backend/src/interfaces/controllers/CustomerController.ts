@@ -35,6 +35,8 @@ class CustomerController {
       const userId = idParam(req.params.id);
       await requireCustomer(userId);
       const { password, ...profile } = req.body;
+      // 0 % is "no discount"; kept as empty so the customer list does not show "0 %".
+      if (profile.discountPercent === 0) profile.discountPercent = null;
       await userRepository.update(userId, { ...profile, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) });
       if (password) await refreshTokenRepository.revokeAllForUser(userId);
       audit(req, 'update', 'customer', userId, { ...profile, passwordReset: !!password });

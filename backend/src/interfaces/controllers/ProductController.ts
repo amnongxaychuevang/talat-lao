@@ -4,8 +4,64 @@ import { saveProductImage, removePublicFile } from '../../infrastructure/storage
 import { presentProduct } from '../../application/presenters/ProductPresenter';
 import { ROLES, isAdmin, isSalesDesk } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
-import { groupProducts, priceRange } from '../../domain/productGroups';
+import { assertValidPromotion, percentOff } from '../../domain/pricing';
+import { BEST_SELLER_DAYS, groupProducts, priceRange, rankBestSellers } from '../../domain/productGroups';
+import { PAID_STATUSES } from '../../domain/orderRules';
 import { audit, idParam, pageParams } from './http';
+
+const PROMO_FIELDS = ['promoPrice', 'promoStartsAt', 'promoEndsAt'] as const;
+
+// Clearing the promotion price clears its dates too. Otherwise the result must be a valid promotion
+// when the promotion itself changes, or the shop price changes under one that has not ended yet.
+function checkPromotion(data: any, result: any) {
+  if (data.promoPrice === null) {
+    Object.assign(data, { promoStartsAt: null, promoEndsAt: null });
+    return;
+  }
+  const promoChanged = PROMO_FIELDS.some((key) => data[key] !== undefined);
+  const stillRunning = result.promoEndsAt && new Date(result.promoEndsAt) > new Date();
+  if (promoChanged || (data.standardPrice !== undefined && stillRunning)) {
+    assertValidPromotion(Number(result.standardPrice), result);
+  }
+}
+
+interface ViewerPrices { tiers: Map<number, any>; discountPercent: number | null }
+
+// A signed-in customer's own prices (step prices for these products, percent off everything); none for anyone else.
+async function viewerPrices(req: any, productIds: number[]): Promise<ViewerPrices> {
+  if (req.user?.role !== ROLES.customer) return { tiers: new Map(), discountPercent: null };
+  const [tiers, discountPercent] = await Promise.all([
+    pricingRepository.tierMap(req.user.userId, productIds),
+    pricingRepository.discountPercent(req.user.userId),
+  ]);
+  return { tiers, discountPercent };
+}
+
+// One shop card: the family's variants as each viewer may see them.
+function presentGroup(key: string, items: any[], role: string | undefined, prices: ViewerPrices) {
+  const variants = items.map((p) => presentProduct(p, role, prices.tiers.get(p.productId), prices.discountPercent));
+  const price = priceRange(variants.map((v) => v.price));
+  // On the card: the best saving among the variants on promotion, the price before, and the first end.
+  const onPromo = variants.filter((v) => v.promoPrice != null && v.price < v.standardPrice);
+  const promo = onPromo.length ? {
+    percentOff: Math.max(...onPromo.map((v) => percentOff(v.standardPrice, v.price))),
+    regularMinPrice: Math.min(...variants.map((v) => v.standardPrice)),
+    endsAt: onPromo.map((v) => new Date(v.promoEndsAt)).sort((a, b) => a.getTime() - b.getTime())[0],
+  } : null;
+  return {
+    key,
+    name: variants[0].name,
+    categoryId: variants[0].categoryId,
+    category: variants[0].category,
+    imageUrl: variants.find((v) => v.imageUrl)?.imageUrl ?? null,
+    minPrice: price.min,
+    maxPrice: price.max,
+    inStock: variants.some((v) => v.inStock),
+    hasStepPrice: variants.some((v) => v.tiers.length > 1),
+    promo,
+    variants,
+  };
+}
 
 class ProductController {
   // Public shop list. Guests see the shop front price; a customer sees their own prices.
@@ -19,12 +75,10 @@ class ProductController {
         // Hidden products are for the back office only.
         includeInactive: isSalesDesk(role) && req.query.includeInactive === 'true',
       });
-      const tiers = role === ROLES.customer
-        ? await pricingRepository.tierMap(req.user.userId, result.products.map((p) => p.productId))
-        : new Map();
+      const prices = await viewerPrices(req, result.products.map((p) => p.productId));
       res.json({
         success: true,
-        data: { ...result, products: result.products.map((p) => presentProduct(p, role, tiers.get(p.productId))) },
+        data: { ...result, products: result.products.map((p) => presentProduct(p, role, prices.tiers.get(p.productId), prices.discountPercent)) },
       });
     } catch (error) {
       next(error);
@@ -36,8 +90,8 @@ class ProductController {
       const role = req.user?.role;
       const product = await productRepository.findById(idParam(req.params.id));
       if (!product || (!product.isActive && !isSalesDesk(role))) throw notFound('Product not found');
-      const tiers = role === ROLES.customer ? (await pricingRepository.tierMap(req.user.userId, [product.productId])).get(product.productId) : [];
-      res.json({ success: true, data: { product: presentProduct(product, role, tiers) } });
+      const prices = await viewerPrices(req, [product.productId]);
+      res.json({ success: true, data: { product: presentProduct(product, role, prices.tiers.get(product.productId), prices.discountPercent) } });
     } catch (error) {
       next(error);
     }
@@ -52,27 +106,30 @@ class ProductController {
         search,
         categoryId: req.query.categoryId ? idParam(req.query.categoryId) : undefined,
       });
-      const tiers = role === ROLES.customer
-        ? await pricingRepository.tierMap(req.user.userId, products.map((p) => p.productId))
-        : new Map();
+      const prices = await viewerPrices(req, products.map((p) => p.productId));
       const all = groupProducts(products);
-      const groups = all.slice((page - 1) * limit, page * limit).map(({ key, items }) => {
-        const variants = items.map((p) => presentProduct(p, role, tiers.get(p.productId)));
-        const price = priceRange(variants.map((v) => v.price));
-        return {
-          key,
-          name: variants[0].name,
-          categoryId: variants[0].categoryId,
-          category: variants[0].category,
-          imageUrl: variants.find((v) => v.imageUrl)?.imageUrl ?? null,
-          minPrice: price.min,
-          maxPrice: price.max,
-          inStock: variants.some((v) => v.inStock),
-          hasStepPrice: variants.some((v) => v.tiers.length > 1),
-          variants,
-        };
-      });
+      const groups = all.slice((page - 1) * limit, page * limit).map(({ key, items }) => presentGroup(key, items, role, prices));
       res.json({ success: true, data: { groups, total: all.length, page, limit } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // Shop front "ຂາຍດີ": the families that sold the most lately, still in stock. Ranks only, no sold counts.
+  async bestSellers(req: any, res: any, next: any) {
+    try {
+      const role = req.user?.role;
+      const limit = Math.min(Math.max(parseInt(String(req.query.limit), 10) || 10, 1), 20);
+      const since = new Date(Date.now() - BEST_SELLER_DAYS * 24 * 60 * 60 * 1000);
+      const [products, sold] = await Promise.all([
+        productRepository.listFamilies(),
+        productRepository.soldQtySince(since, PAID_STATUSES),
+      ]);
+      const inStock = groupProducts(products).filter((g) => g.items.some((p) => p.stockQty > 0));
+      const ranked = rankBestSellers(inStock, sold, limit);
+      const prices = await viewerPrices(req, ranked.flatMap((g) => g.items.map((p) => p.productId)));
+      const groups = ranked.map(({ key, items, rank }) => ({ ...presentGroup(key, items, role, prices), rank }));
+      res.json({ success: true, data: { groups } });
     } catch (error) {
       next(error);
     }
@@ -93,7 +150,9 @@ class ProductController {
       if (!isAdmin(req.user.role)) {
         delete data.costPrice;
         delete data.stockQty;
+        for (const key of PROMO_FIELDS) delete data[key];
       }
+      checkPromotion(data, data);
       const product = await productRepository.create(data);
       audit(req, 'create', 'product', product.productId, data);
       res.status(201).json({ success: true, data: { product: presentProduct(product, req.user.role) } });
@@ -112,11 +171,17 @@ class ProductController {
       const data = isAdmin(req.user.role) ? { ...req.body } : { name: req.body.name };
       if (data.name === undefined) delete data.name;
       if (!Object.keys(data).length) throw fail('Nothing to update');
+      // Checked against the product as it will be, e.g. a lower shop price under a running promotion.
+      checkPromotion(data, { ...before, ...data });
 
       const product = await productRepository.update(productId, data);
-      const priceChanged = data.standardPrice !== undefined && Number(before.standardPrice) !== Number(data.standardPrice);
+      const priceChanged = (data.standardPrice !== undefined && Number(before.standardPrice) !== Number(data.standardPrice))
+        || PROMO_FIELDS.some((key) => data[key] !== undefined);
       audit(req, priceChanged ? 'price_change' : 'update', 'product', productId, {
-        before: { name: before.name, standardPrice: Number(before.standardPrice), costPrice: Number(before.costPrice), stockQty: before.stockQty },
+        before: {
+          name: before.name, standardPrice: Number(before.standardPrice), costPrice: Number(before.costPrice), stockQty: before.stockQty,
+          promoPrice: before.promoPrice == null ? null : Number(before.promoPrice), promoStartsAt: before.promoStartsAt, promoEndsAt: before.promoEndsAt,
+        },
         changes: data,
       });
       res.json({ success: true, data: { product: presentProduct(product, req.user.role) } });

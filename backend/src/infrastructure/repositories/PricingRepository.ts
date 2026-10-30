@@ -21,6 +21,13 @@ class PricingRepository implements IPricingRepository {
     return map;
   }
 
+  async discountPercent(customerId: number | null | undefined, db: Tx = prisma): Promise<number | null> {
+    if (!customerId) return null;
+    const user = await db.user.findUnique({ where: { userId: customerId }, select: { discountPercent: true, role: true } });
+    const percent = user?.role === 'customer' && user.discountPercent != null ? Number(user.discountPercent) : null;
+    return percent || null;
+  }
+
   // Every product with this customer's steps (empty = pays the shop front price).
   async listForCustomer(customerId: number, { search = '', categoryId }: { search?: string; categoryId?: number } = {}) {
     const where: any = {};

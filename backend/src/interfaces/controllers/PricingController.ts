@@ -20,11 +20,14 @@ class PricingController {
     try {
       const customerId = idParam(req.params.customerId);
       await requireCustomer(customerId);
-      const products = await pricingRepository.listForCustomer(customerId, {
-        search: String(req.query.search || '').trim(),
-        categoryId: req.query.categoryId ? idParam(req.query.categoryId) : undefined,
-      });
-      res.json({ success: true, data: { products } });
+      const [products, discountPercent] = await Promise.all([
+        pricingRepository.listForCustomer(customerId, {
+          search: String(req.query.search || '').trim(),
+          categoryId: req.query.categoryId ? idParam(req.query.categoryId) : undefined,
+        }),
+        pricingRepository.discountPercent(customerId),
+      ]);
+      res.json({ success: true, data: { products, discountPercent } });
     } catch (error) {
       next(error);
     }

@@ -11,6 +11,10 @@ const publicUser = {
   lastLogin: true, createdAt: true,
 } as const;
 
+// Customers as staff see them: also their percent off (a number, not Prisma's Decimal).
+const customerUser = { ...publicUser, discountPercent: true } as const;
+const withPercent = <T extends { discountPercent: unknown }>(c: T) => ({ ...c, discountPercent: c.discountPercent == null ? null : Number(c.discountPercent) || null });
+
 import type { IUserRepository, ProfileInput } from '../../domain/interfaces/IUserRepository';
 
 export type { ProfileInput };
@@ -32,7 +36,7 @@ class UserRepository implements IUserRepository {
     return prisma.user.create({ data, select: publicUser });
   }
 
-  update(userId: number, data: Partial<{ username: string; passwordHash: string; role: any; isActive: boolean; lastLogin: Date }> & ProfileInput) {
+  update(userId: number, data: Partial<{ username: string; passwordHash: string; role: any; isActive: boolean; lastLogin: Date; discountPercent: number | null }> & ProfileInput) {
     return prisma.user.update({ where: { userId }, data, select: publicUser });
   }
 
@@ -78,12 +82,12 @@ class UserRepository implements IUserRepository {
     }
 
     const [customers, stats] = await Promise.all([
-      prisma.user.findMany({ where, select: publicUser }),
+      prisma.user.findMany({ where, select: customerUser }),
       this.purchaseStats(),
     ]);
     const empty = { totalOrders: 0, totalSpent: 0, lastOrderAt: null };
     const ranked = customers
-      .map((c) => ({ ...c, ...(stats.get(c.userId) || empty) }))
+      .map((c) => ({ ...withPercent(c), ...(stats.get(c.userId) || empty) }))
       .sort((a, b) => b.totalSpent - a.totalSpent || a.username.localeCompare(b.username));
 
     const total = ranked.length;
@@ -91,10 +95,10 @@ class UserRepository implements IUserRepository {
   }
 
   async getCustomer(userId: number) {
-    const customer = await prisma.user.findFirst({ where: { userId, role: ROLES.customer }, select: publicUser });
+    const customer = await prisma.user.findFirst({ where: { userId, role: ROLES.customer }, select: customerUser });
     if (!customer) return null;
     const stats = (await this.purchaseStats([userId])).get(userId);
-    return { ...customer, totalOrders: stats?.totalOrders ?? 0, totalSpent: stats?.totalSpent ?? 0, lastOrderAt: stats?.lastOrderAt ?? null };
+    return { ...withPercent(customer), totalOrders: stats?.totalOrders ?? 0, totalSpent: stats?.totalSpent ?? 0, lastOrderAt: stats?.lastOrderAt ?? null };
   }
 
   // Orders keep their own name/phone/address copy, so they survive (customer link becomes empty).
