@@ -287,13 +287,13 @@
     "save": "Save bill"
   },
   "pos": {
-    "subtitle": "Key in an order for a LINE or walk-in customer",
     "customer": "Customer",
     "customer_hint": "Pick the customer to use their own prices. Leave empty for a walk-in.",
     "empty": "Search for products to add",
     "address_default": "Empty = the customer's saved address",
     "paid_now": "Already paid (no slip needed)",
-    "create": "Create order"
+    "create": "Create order",
+    "products": "Products"
   },
   "pack": {
     "search_placeholder": "Order no. or tracking no.",

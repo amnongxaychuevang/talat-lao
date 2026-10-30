@@ -1,7 +1,5 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.pos')" :subtitle="$t('pos.subtitle')" />
-
     <form class="grid gap-5 xl:grid-cols-[1fr_24rem] items-start" @submit.prevent="submit">
       <section class="panel overflow-hidden">
         <div class="px-5 py-4 border-b border-line flex flex-col gap-3">
@@ -11,7 +9,11 @@
             <span class="text-xs text-ink-subtle">{{ $t('pos.customer_hint') }}</span>
             <span v-if="memberDiscount" class="badge-warning self-start">{{ $t('customer.discount_badge', { percent: memberDiscount }) }}</span>
           </label>
-          <ProductPicker :placeholder="$t('bill.add_product')" @pick="add" />
+          <!-- Not a filter: picking a product adds it to the bill -->
+          <div class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('pos.products') }}</span>
+            <ProductPicker :placeholder="$t('bill.add_product')" @pick="add" />
+          </div>
         </div>
 
         <EmptyState v-if="!lines.length" :message="$t('pos.empty')" icon="cart" />
@@ -47,7 +49,7 @@
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('order.courier') }}</span>
           <select v-model="form.courier" class="input-field">
-            <option v-for="r in rates" :key="r.courier" :value="r.courier">{{ r.label }} · {{ f.money(shippingFee(r, pieces)) }}</option>
+            <option v-for="r in rates" :key="r.courier" :value="r.courier">{{ $t(`courier.${r.courier}`) }} · {{ f.money(shippingFee(r, pieces)) }}</option>
           </select>
         </label>
         <template v-if="form.courier !== 'pickup'">
