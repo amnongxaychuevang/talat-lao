@@ -25,6 +25,7 @@
     --primary-hover: 30 64 175;   /* #1E40AF */
     --primary-soft: 239 244 255;  /* #EFF4FF */
     --primary-ink: 29 78 216;
+    --series-2: 235 104 52;       /* #EB6834 chart orange */
 
     --success: 6 95 70;           /* #065F46 */
     --success-soft: 236 253 245;
@@ -55,6 +56,7 @@
     --primary-hover: 29 78 216;   /* #1D4ED8 */
     --primary-soft: 23 37 84;     /* #172554 */
     --primary-ink: 147 197 253;   /* #93C5FD */
+    --series-2: 217 89 38;        /* #D95926 chart orange */
 
     --success: 110 231 183;
     --success-soft: 6 45 34;

@@ -21,21 +21,49 @@
         </section>
       </template>
 
-      <!-- Admin: sales over the last 14 days -->
-      <section v-if="days.length" class="panel px-5 pt-4 pb-2">
-        <h2 class="text-sm font-bold">{{ $t('chart.last_14_days') }}</h2>
-        <ColumnChart :points="dailyPoints" :title="$t('chart.last_14_days')" :format="f.money" :height="180" />
+      <!-- Admin: sales and profit over the chosen days -->
+      <section v-if="dash.today" class="panel px-5 pt-4 pb-3">
+        <header class="flex flex-wrap items-start justify-between gap-3 mb-1">
+          <div>
+            <h2 class="font-bold">{{ $t('chart.sales_trend') }}</h2>
+            <p class="text-xs text-ink-subtle tnum">
+              {{ $t('report.net_sales') }} {{ f.money(rangeTotal.sales) }} · {{ $t('report.gross_profit') }} {{ f.money(rangeTotal.profit) }} · {{ $t('dashboard.orders_count', { count: rangeTotal.orders }) }}
+            </p>
+          </div>
+          <div class="inline-flex rounded border border-line-strong p-0.5" role="group" :aria-label="$t('chart.sales_trend')">
+            <button
+              v-for="n in RANGES"
+              :key="n"
+              type="button"
+              :class="['px-3 h-7 rounded-sm text-xs font-semibold tnum', rangeDays === n ? 'bg-primary text-white' : 'text-ink-muted hover:bg-surface-2']"
+              :aria-pressed="rangeDays === n"
+              @click="rangeDays = n"
+            >{{ $t('chart.days', { count: n }) }}</button>
+          </div>
+        </header>
+        <TrendChart
+          v-if="days.length"
+          :points="trendPoints"
+          :series-labels="[$t('report.net_sales'), $t('report.gross_profit')]"
+          :title="$t('chart.sales_trend')"
+          :format="f.money"
+        />
+        <LoadingSpinner v-else />
       </section>
 
       <div class="grid gap-6 lg:grid-cols-2">
         <!-- Orders by status -->
         <section class="panel p-5">
           <h2 class="font-bold mb-3">{{ $t('dashboard.orders_by_status') }}</h2>
-          <ul class="grid grid-cols-2 gap-2">
+          <!-- One row per status: a bar for its share, the count at the end; each opens that list -->
+          <ul class="flex flex-col gap-1">
             <li v-for="s in ORDER_STATUSES" :key="s">
-              <NuxtLink :to="{ path: '/admin/orders', query: { status: s } }" class="flex items-center justify-between px-3 py-2 rounded border border-line hover:bg-surface-2">
-                <StatusBadge :status="s" />
-                <span class="font-bold tnum">{{ dash.ordersByStatus[s] ?? 0 }}</span>
+              <NuxtLink :to="{ path: '/admin/orders', query: { status: s } }" class="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-3 px-2 py-1.5 rounded hover:bg-surface-2">
+                <StatusBadge :status="s" class="justify-self-start" />
+                <span class="h-2 rounded-r bg-surface-2">
+                  <span class="block h-2 rounded-r bg-primary" :style="{ width: `${statusShare(s)}%` }" />
+                </span>
+                <span class="text-sm font-bold tnum text-right">{{ dash.ordersByStatus[s] ?? 0 }}</span>
               </NuxtLink>
             </li>
           </ul>
@@ -58,7 +86,7 @@
             <h2 class="font-bold">{{ $t('dashboard.low_stock', { count: dash.lowStockAt }) }} <span v-if="dash.lowStockCount" class="badge-danger tnum">{{ dash.lowStockCount }}</span></h2>
             <NuxtLink v-if="dash.lowStockCount" to="/admin/products?lowStock=1" class="text-sm font-semibold text-primary-ink hover:underline">{{ $t('dashboard.see_all') }}</NuxtLink>
           </header>
-          <p v-if="!dash.lowStock.length" class="px-5 py-6 text-sm text-ink-subtle">{{ $t('dashboard.no_low_stock') }}</p>
+          <EmptyState v-if="!dash.lowStock.length" compact icon="check" :message="$t('dashboard.no_low_stock')" />
           <table v-else class="data-table w-full">
             <tbody>
               <tr v-for="p in dash.lowStock" :key="p.productId">
@@ -74,16 +102,13 @@
         <section v-if="dash.topProducts" class="panel overflow-hidden">
           <h2 class="px-5 py-3 border-b border-line font-bold">{{ $t('dashboard.top_products') }}</h2>
           <EmptyState v-if="!dash.topProducts.length" compact />
-          <table v-else class="data-table w-full">
-            <tbody>
-              <tr v-for="p in dash.topProducts" :key="p.productId">
-                <td class="tnum text-ink-subtle w-8">{{ p.rank }}</td>
-                <td>{{ p.name }}</td>
-                <td class="text-right tnum">{{ f.number(p.qty) }}</td>
-                <td class="text-right tnum font-semibold">{{ f.money(p.sales) }}</td>
-              </tr>
-            </tbody>
-          </table>
+          <BarList
+            v-else
+            class="px-5 py-4"
+            :rows="dash.topProducts.map((p) => ({ key: String(p.productId), label: p.name, hint: `${p.sku} · ${$t('report.pieces', { count: f.number(p.qty) })}`, value: p.sales }))"
+            :title="$t('dashboard.top_products')"
+            :format="f.money"
+          />
         </section>
       </div>
     </template>
@@ -92,9 +117,10 @@
 
 <script setup lang="ts">
 import { onOrderActivity } from '../../composables/useOrderAlerts';
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import ColumnChart, { type ColumnPoint } from '../../components/charts/ColumnChart.vue';
+import TrendChart, { type TrendPoint } from '../../components/charts/TrendChart.vue';
+import BarList from '../../components/charts/BarList.vue';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
 import type { DailyRow, Dashboard } from '../../domain/models/Report';
 import { ORDER_STATUSES } from '../../domain/models/Order';
@@ -111,27 +137,40 @@ const dash = ref<Dashboard | null>(null);
 const error = ref('');
 
 const { t } = useI18n();
+const RANGES = [7, 14, 30] as const;
+const rangeDays = ref<(typeof RANGES)[number]>(14);
 const days = ref<DailyRow[]>([]);
-const dailyPoints = computed<ColumnPoint[]>(() => days.value.map((d) => ({
+const trendPoints = computed<TrendPoint[]>(() => days.value.map((d) => ({
   key: d.day,
   label: f.shortDate(d.day),
-  value: d.netSales,
-  details: [
-    { label: t('report.gross_profit'), value: f.money(d.grossProfit) },
-    { label: t('report.orders'), value: f.number(d.orders) },
-  ],
+  values: [d.netSales, d.grossProfit],
+  details: [{ label: t('report.orders'), value: f.number(d.orders) }],
 })));
+const rangeTotal = computed(() => days.value.reduce(
+  (sum, d) => ({ sales: sum.sales + d.netSales, profit: sum.profit + d.grossProfit, orders: sum.orders + d.orders }),
+  { sales: 0, profit: 0, orders: 0 },
+));
+
+// Share of all orders, for the bar beside each status.
+const statusShare = (s: string) => {
+  const counts = Object.values(dash.value?.ordersByStatus ?? {}) as number[];
+  const most = Math.max(0, ...counts);
+  return most > 0 ? ((dash.value?.ordersByStatus[s as keyof typeof dash.value.ordersByStatus] ?? 0) / most) * 100 : 0;
+};
+
+const loadDays = async () => {
+  const today = shopToday();
+  const from = new Date(`${today}T12:00:00Z`);
+  from.setUTCDate(from.getUTCDate() - (rangeDays.value - 1));
+  days.value = await reportRepository.getDaily({ from: from.toISOString().slice(0, 10), to: today });
+};
+watch(rangeDays, () => { days.value = []; void loadDays().catch((err) => { error.value = getErrorMessage(err); }); });
 
 const load = async () => {
   try {
     dash.value = await reportRepository.getDashboard();
     // Money is admin only: the dashboard carries "today" only for admin.
-    if (dash.value.today) {
-      const today = shopToday();
-      const from = new Date(`${today}T12:00:00Z`);
-      from.setUTCDate(from.getUTCDate() - 13);
-      days.value = await reportRepository.getDaily({ from: from.toISOString().slice(0, 10), to: today });
-    }
+    if (dash.value.today) await loadDays();
     error.value = '';
   } catch (err) {
     error.value = getErrorMessage(err);

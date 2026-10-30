@@ -36,6 +36,8 @@ export default <Partial<Config>>{
         success: { DEFAULT: token('success'), soft: token('success-soft'), line: token('success-line') },
         warning: { DEFAULT: token('warning'), soft: token('warning-soft'), line: token('warning-line') },
         danger: { DEFAULT: token('danger'), soft: token('danger-soft'), line: token('danger-line') },
+        // Second chart series (the first is primary); validated for colour-blind readers on both surfaces.
+        'series-2': token('series-2'),
       },
       fontFamily: {
         // Inter has no Thai or Lao glyphs, so those fall through to Noto Sans.

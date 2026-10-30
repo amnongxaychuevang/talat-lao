@@ -632,7 +632,8 @@
     "daily_sales": "Net sales per day",
     "top_sales": "Top 10 by sales",
     "expenses_by_category": "Approved expenses by category",
-    "last_14_days": "Net sales, last 14 days"
+    "sales_trend": "Sales and profit",
+    "days": "{count} days"
   },
   "slipReject": {
     "amount": "Amount does not match",
