@@ -3,7 +3,7 @@
     <NuxtLink to="/admin/customers" class="btn-ghost self-start px-2"><AppIcon name="back" class="h-4 w-4" />{{ $t('nav.customers') }}</NuxtLink>
 
     <LoadingSpinner v-if="!customer && !error" />
-    <p v-else-if="!customer" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="!customer" class="panel" :message="error" />
     <template v-else>
       <PageHeader :title="customer.fullName || customer.username" :subtitle="`${customer.username} · ${customer.phone ?? ''}`">
         <span v-if="customer.discountPercent" class="badge-warning">{{ $t('customer.discount_badge', { percent: customer.discountPercent }) }}</span>
@@ -76,7 +76,7 @@
           <input v-model.trim="profile.phone" class="input-field tnum" :placeholder="$t('checkout.phone')" :aria-label="$t('checkout.phone')" maxlength="20" >
           <AddressFields :model-value="address" :required="false" />
           <input v-model="profile.password" type="password" class="input-field" :placeholder="$t('customer.new_password')" :aria-label="$t('customer.new_password')" minlength="6" maxlength="100" autocomplete="new-password" >
-          <p v-if="profileError" role="alert" class="text-sm text-danger">{{ profileError }}</p>
+          <FormError :message="profileError" />
           <button type="submit" class="btn-primary self-start" :disabled="savingProfile">{{ savingProfile ? $t('common.saving') : $t('common.save') }}</button>
         </form>
         </div>
@@ -98,7 +98,7 @@
           <button type="button" class="btn-ghost px-2 text-danger" :aria-label="$t('shop.remove')" @click="tierRows.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button>
         </div>
         <button type="button" class="btn-secondary self-start" @click="addTier"><AppIcon name="plus" class="h-4 w-4" />{{ $t('price.add_step') }}</button>
-        <p v-if="tierError" role="alert" class="text-sm text-danger">{{ tierError }}</p>
+        <FormError :message="tierError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="tiersOpen = false">{{ $t('common.cancel') }}</button>

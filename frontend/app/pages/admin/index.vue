@@ -5,7 +5,7 @@
     </PageHeader>
 
     <LoadingSpinner v-if="!dash && !error" />
-    <p v-else-if="error && !dash" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="error && !dash" class="panel" :message="error" retry @retry="load" />
     <template v-else-if="dash">
       <!-- Admin: live money -->
       <template v-if="dash.today && dash.month">

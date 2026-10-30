@@ -113,7 +113,7 @@
         </dl>
         <p class="text-xs text-ink-subtle">{{ $t('checkout.price_note') }}</p>
 
-        <p v-if="error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ error }}</p>
+        <FormError :message="error" />
         <button type="submit" class="btn-primary w-full min-h-11" :disabled="submitting || !couriers.length || soldOut.size > 0">
           {{ submitting ? $t('common.saving') : $t('checkout.place_order') }}
         </button>

@@ -12,7 +12,7 @@
     </div>
 
     <LoadingSpinner v-if="loading && !ledger" />
-    <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="error" class="panel" :message="error" retry @retry="load" />
     <template v-else-if="ledger">
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard :label="$t('cash.opening')" :value="f.money(ledger.openingBalance)" icon="bank" />
@@ -85,7 +85,7 @@
           <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
           <input v-model.trim="adjust.note" class="input-field" maxlength="255" >
         </label>
-        <p v-if="adjustError" role="alert" class="text-sm text-danger">{{ adjustError }}</p>
+        <FormError :message="adjustError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="adjustOpen = false">{{ $t('common.cancel') }}</button>

@@ -42,7 +42,7 @@
     </div>
 
     <LoadingSpinner v-if="loading && !groups.length" />
-    <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="error" class="panel" :message="error" retry @retry="load" />
     <EmptyState v-else-if="!groups.length" class="panel" icon="search" :message="$t('shop.no_products')">
       <!-- Nothing matched: one click back to every product -->
       <button v-if="search || categoryId" type="button" class="btn-secondary" @click="router.push({ query: {} })">

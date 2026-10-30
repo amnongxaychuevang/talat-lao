@@ -12,7 +12,7 @@
     </div>
 
     <LoadingSpinner v-if="loading && !orders.length" />
-    <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="error" class="panel" :message="error" retry @retry="load" />
     <EmptyState v-else-if="!orders.length" class="panel" icon="receipt" :message="$t('order.none')">
       <NuxtLink to="/" class="btn-primary">{{ $t('shop.back_home') }}</NuxtLink>
     </EmptyState>

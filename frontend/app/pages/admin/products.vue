@@ -16,7 +16,7 @@
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !products.length" />
-      <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
+      <ErrorState v-else-if="error" :message="error" retry @retry="load" />
       <EmptyState v-else-if="!products.length" :message="$t('shop.no_products')" icon="box" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
@@ -172,7 +172,7 @@
         </template>
         <p v-else-if="!editing" class="sm:col-span-2 text-xs text-ink-subtle">{{ $t('product.employee_create_hint') }}</p>
         <label v-if="!lockOthers" class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="form.isActive" type="checkbox" >{{ $t('product.on_sale') }}</label>
-        <p v-if="formError" role="alert" class="sm:col-span-2 text-sm text-danger">{{ formError }}</p>
+        <FormError class="sm:col-span-2" :message="formError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="modalOpen = false">{{ $t('common.cancel') }}</button>

@@ -3,7 +3,7 @@
     <NuxtLink to="/admin/pack" class="btn-ghost self-start px-2"><AppIcon name="back" class="h-4 w-4" />{{ $t('nav.pack') }}</NuxtLink>
 
     <LoadingSpinner v-if="!order && !error" />
-    <p v-else-if="!order" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="!order" class="panel" :message="error" />
     <template v-else>
       <PageHeader :title="order.orderNo" :subtitle="order.confirmedAt ? $t('pack.confirmed_at', { time: f.dateTime(order.confirmedAt) }) : ''">
         <StatusBadge :status="order.status" />
@@ -71,7 +71,7 @@
             @click="move(s)"
           >{{ $t(`orderAction.${s}`) }}</button>
         </div>
-        <p v-if="actionError" role="alert" class="text-sm text-danger">{{ actionError }}</p>
+        <FormError :message="actionError" />
       </section>
     </template>
   </div>

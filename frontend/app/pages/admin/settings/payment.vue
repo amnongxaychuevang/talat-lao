@@ -37,7 +37,7 @@
             <span class="text-xs text-ink-subtle">{{ $t('payment.unpaid_cancel_hint') }}</span>
           </label>
         </div>
-        <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+        <FormError :message="error" />
         <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </form>
 

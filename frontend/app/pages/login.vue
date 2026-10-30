@@ -21,7 +21,7 @@
       <a v-if="forgotLink" :href="forgotLink" target="_blank" rel="noopener" class="-mt-2 self-end text-sm font-semibold text-primary-ink hover:underline">{{ $t('auth.forgot') }}</a>
       <p v-else class="-mt-2 self-end text-xs text-ink-subtle">{{ $t('auth.forgot_no_phone') }}</p>
 
-      <p v-if="authStore.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ authStore.error }}</p>
+      <FormError :message="authStore.error" />
 
       <button type="submit" class="btn-primary w-full min-h-11" :disabled="authStore.loading">
         {{ authStore.loading ? $t('common.loading') : $t('auth.login') }}

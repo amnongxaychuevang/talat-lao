@@ -30,7 +30,7 @@
           </button>
         </div>
         <textarea v-model.trim="rejectReason" rows="3" class="input-field" maxlength="255" :aria-label="$t('slip.reject_reason')" />
-        <p v-if="rejectError" role="alert" class="text-sm text-danger">{{ rejectError }}</p>
+        <FormError :message="rejectError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="rejectOpen = false">{{ $t('common.cancel') }}</button>

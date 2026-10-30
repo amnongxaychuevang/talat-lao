@@ -21,7 +21,7 @@
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !orders.length" />
-      <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
+      <ErrorState v-else-if="error" :message="error" retry @retry="load" />
       <EmptyState v-else-if="!orders.length" :message="$t('order.none')" icon="receipt" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">

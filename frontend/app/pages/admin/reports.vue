@@ -21,7 +21,7 @@
     </div>
 
     <LoadingSpinner v-if="loading" />
-    <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="error" class="panel" :message="error" retry @retry="load" />
 
     <!-- Profit & loss -->
     <template v-else-if="active === 'summary' && summary">

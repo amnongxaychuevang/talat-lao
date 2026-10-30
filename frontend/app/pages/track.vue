@@ -20,7 +20,7 @@
     </form>
 
     <LoadingSpinner v-if="loading" padding="py-8" />
-    <p v-else-if="error" role="alert" class="panel p-5 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="error" class="panel" :message="error" />
     <CustomerOrderView v-else-if="order" :order="order" :upload="upload" :cancel="cancel" @updated="order = $event" />
   </div>
 </template>

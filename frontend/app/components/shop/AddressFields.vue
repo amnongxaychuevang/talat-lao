@@ -26,7 +26,7 @@
       <input v-model.trim="model.village" class="input-field" maxlength="100" :placeholder="$t('address.village_hint')" :required="required" >
     </label>
 
-    <p v-if="loadError" class="sm:col-span-2 text-sm text-danger">{{ loadError }}</p>
+    <FormError class="sm:col-span-2" :message="loadError" />
   </div>
 </template>
 

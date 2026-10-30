@@ -70,7 +70,7 @@
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(shipping) }}</dd></div>
           <div class="flex justify-between text-lg font-bold"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(Math.max(0, subtotal - (form.discount || 0)) + shipping) }}</dd></div>
         </dl>
-        <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+        <FormError :message="error" />
         <button type="submit" class="btn-primary min-h-11" :disabled="busy || !lines.length">{{ busy ? $t('common.saving') : $t('pos.create') }}</button>
       </aside>
     </form>

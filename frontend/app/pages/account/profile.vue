@@ -16,7 +16,7 @@
         </label>
       </div>
       <AddressFields :model-value="address" />
-      <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+      <FormError :message="error" />
       <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
     </form>
 

@@ -65,7 +65,7 @@
         </label>
       </template>
       <p v-else-if="order.slipStatus === 'pending_review'" class="text-sm text-ink-muted">{{ $t('order.slip_waiting') }}</p>
-      <p v-if="uploadError" role="alert" class="text-sm text-danger">{{ uploadError }}</p>
+      <FormError :message="uploadError" />
       <button v-if="cancel && customerMayCancel(order)" type="button" class="btn-ghost self-start px-2 text-sm text-danger" :disabled="cancelling" @click="cancelOrder">
         {{ $t('order.cancel_mine') }}
       </button>

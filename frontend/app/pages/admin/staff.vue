@@ -14,7 +14,7 @@
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading" />
-      <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
+      <ErrorState v-else-if="error" :message="error" retry @retry="load" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>
@@ -78,7 +78,7 @@
           <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
           <input v-model.trim="form.phone" class="input-field tnum" maxlength="20" >
         </label>
-        <p v-if="formError" role="alert" class="text-sm text-danger">{{ formError }}</p>
+        <FormError :message="formError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>

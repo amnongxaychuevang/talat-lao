@@ -18,7 +18,7 @@
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !rows.length" />
-      <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
+      <ErrorState v-else-if="error" :message="error" retry @retry="load" />
       <EmptyState v-else-if="!rows.length" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
@@ -110,7 +110,7 @@
           <input v-model.trim="form.note" class="input-field" maxlength="1000" :placeholder="$t('adjustment.note_hint')">
         </label>
         <p class="text-xs text-ink-subtle">{{ authStore.isAdmin ? $t('adjustment.admin_hint') : $t('adjustment.employee_hint') }}</p>
-        <p v-if="formError" role="alert" class="text-sm text-danger">{{ formError }}</p>
+        <FormError :message="formError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>

@@ -14,7 +14,7 @@
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !imports.length" />
-      <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
+      <ErrorState v-else-if="error" :message="error" retry @retry="load" />
       <EmptyState v-else-if="!imports.length" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
@@ -96,7 +96,7 @@
         </label>
         <label v-if="authStore.isAdmin && !editing" class="flex items-center gap-2 text-sm"><input v-model="approveNow" type="checkbox" >{{ $t('stockImport.approve_now') }}</label>
         <p v-if="!authStore.isAdmin" class="text-xs text-ink-subtle">{{ $t('stockImport.employee_hint') }}</p>
-        <p v-if="formError" role="alert" class="text-sm text-danger">{{ formError }}</p>
+        <FormError :message="formError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>

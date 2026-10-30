@@ -29,7 +29,7 @@
 
       <AddressFields :model-value="address" />
 
-      <p v-if="authStore.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ authStore.error }}</p>
+      <FormError :message="authStore.error" />
 
       <button type="submit" class="btn-primary w-full min-h-11" :disabled="authStore.loading">
         {{ authStore.loading ? $t('common.saving') : $t('auth.register') }}

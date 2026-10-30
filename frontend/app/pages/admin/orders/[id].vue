@@ -3,7 +3,7 @@
     <NuxtLink to="/admin/orders" class="btn-ghost self-start px-2"><AppIcon name="back" class="h-4 w-4" />{{ $t('nav.orders') }}</NuxtLink>
 
     <LoadingSpinner v-if="!order && !error" />
-    <p v-else-if="!order" class="panel p-6 text-center text-danger">{{ error }}</p>
+    <ErrorState v-else-if="!order" class="panel" :message="error" retry @retry="load" />
     <template v-else>
       <PageHeader :title="order.orderNo" :subtitle="`${f.dateTime(order.createdAt)} · ${$t(order.channel === 'staff' ? 'order.channel_staff' : 'order.channel_online')}${order.createdBy ? ' · ' + order.createdBy : ''}`">
         <StatusBadge :status="order.status" />
@@ -118,7 +118,7 @@
           </div>
 
           <footer v-if="editable" class="px-5 py-3 border-t border-line bg-surface-2/50 flex items-center justify-end gap-2">
-            <p v-if="saveError" role="alert" class="mr-auto text-sm text-danger">{{ saveError }}</p>
+            <FormError class="mr-auto" :message="saveError" />
             <button type="button" class="btn-secondary" :disabled="busy" @click="reset">{{ $t('common.reset') }}</button>
             <button type="button" class="btn-primary" :disabled="busy" @click="saveBill">{{ busy ? $t('common.saving') : $t('bill.save') }}</button>
           </footer>

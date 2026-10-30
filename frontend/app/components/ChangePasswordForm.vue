@@ -13,7 +13,7 @@
       <span class="text-sm font-semibold">{{ $t('password.confirm') }}</span>
       <input v-model="again" type="password" class="input-field" required autocomplete="new-password" >
     </label>
-    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+    <FormError :message="error" />
     <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('password.change_title') }}</button>
   </form>
 </template>
