@@ -19,7 +19,7 @@ withDefaults(
   {
     color: 'teal',
     size: 'md',
-    padding: 'py-20',
+    padding: 'py-16',
   }
 );
 

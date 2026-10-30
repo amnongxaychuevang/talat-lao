@@ -14,7 +14,7 @@
           <ProductPicker :placeholder="$t('bill.add_product')" @pick="add" />
         </div>
 
-        <p v-if="!lines.length" class="py-14 text-center text-sm text-ink-subtle">{{ $t('pos.empty') }}</p>
+        <EmptyState v-if="!lines.length" :message="$t('pos.empty')" icon="cart" />
         <div v-else class="overflow-x-auto">
           <table class="data-table w-full min-w-max">
             <thead>

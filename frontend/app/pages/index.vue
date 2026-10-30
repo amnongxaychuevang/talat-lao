@@ -43,14 +43,12 @@
 
     <LoadingSpinner v-if="loading && !groups.length" />
     <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
-    <div v-else-if="!groups.length" class="panel py-16 text-center">
-      <AppIcon name="search" class="h-10 w-10 mx-auto text-ink-subtle mb-3" />
-      <p class="font-medium">{{ $t('shop.no_products') }}</p>
+    <EmptyState v-else-if="!groups.length" class="panel" icon="search" :message="$t('shop.no_products')">
       <!-- Nothing matched: one click back to every product -->
-      <button v-if="search || categoryId" type="button" class="btn-secondary mt-4" @click="router.push({ query: {} })">
+      <button v-if="search || categoryId" type="button" class="btn-secondary" @click="router.push({ query: {} })">
         {{ $t('shop.clear_search') }}
       </button>
-    </div>
+    </EmptyState>
     <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
       <ProductCard v-for="g in groups" :key="g.key" :group="g" @pick="picked = $event" />
     </div>

@@ -17,7 +17,7 @@
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !products.length" />
       <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
-      <p v-else-if="!products.length" class="py-16 text-center text-sm text-ink-subtle">{{ $t('shop.no_products') }}</p>
+      <EmptyState v-else-if="!products.length" :message="$t('shop.no_products')" icon="box" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>

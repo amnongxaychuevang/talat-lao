@@ -73,7 +73,7 @@
         <!-- Admin: best sellers this month -->
         <section v-if="dash.topProducts" class="panel overflow-hidden">
           <h2 class="px-5 py-3 border-b border-line font-bold">{{ $t('dashboard.top_products') }}</h2>
-          <p v-if="!dash.topProducts.length" class="px-5 py-6 text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+          <EmptyState v-if="!dash.topProducts.length" compact />
           <table v-else class="data-table w-full">
             <tbody>
               <tr v-for="p in dash.topProducts" :key="p.productId">

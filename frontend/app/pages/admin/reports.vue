@@ -86,7 +86,7 @@
 
     <!-- Best sellers -->
     <section v-else-if="active === 'products'" class="panel overflow-hidden">
-      <p v-if="!top.length" class="py-12 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+      <EmptyState v-if="!top.length" />
       <div v-else class="px-5 py-4 border-b border-line">
         <h2 class="text-sm font-bold mb-3">{{ $t('chart.top_sales') }}</h2>
         <BarList :rows="[...top].sort((x, y) => y.sales - x.sales).slice(0, 10).map((p) => ({ key: String(p.productId), label: `${p.sku} · ${p.name}`, value: p.sales }))" :title="$t('chart.top_sales')" :format="f.money" />
@@ -150,7 +150,7 @@
             <td class="text-right tnum">{{ row.count }}</td>
             <td class="text-right tnum font-semibold">{{ f.money(row.total) }}</td>
           </tr>
-          <tr v-if="!expenses.byCategory.length"><td colspan="3" class="py-8 text-center text-ink-subtle">{{ $t('common.no_data') }}</td></tr>
+          <tr v-if="!expenses.byCategory.length"><td colspan="3"><EmptyState compact /></td></tr>
         </tbody>
         <tfoot><tr class="border-t border-line font-bold"><td>{{ $t('checkout.total') }}</td><td /><td class="text-right tnum">{{ f.money(expenses.total) }}</td></tr></tfoot>
       </table>

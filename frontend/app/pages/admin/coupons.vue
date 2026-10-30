@@ -11,7 +11,7 @@
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading" />
       <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
-      <p v-else-if="!filtered.length" class="py-16 text-center text-sm text-ink-subtle">{{ $t('coupon.none') }}</p>
+      <EmptyState v-else-if="!filtered.length" :message="$t('coupon.none')" icon="tag" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>

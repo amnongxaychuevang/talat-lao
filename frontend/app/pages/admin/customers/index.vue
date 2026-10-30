@@ -14,7 +14,7 @@
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !customers.length" />
       <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
-      <p v-else-if="!customers.length" class="py-16 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+      <EmptyState v-else-if="!customers.length" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>

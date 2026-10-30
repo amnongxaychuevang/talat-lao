@@ -15,7 +15,7 @@
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !imports.length" />
       <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
-      <p v-else-if="!imports.length" class="py-16 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+      <EmptyState v-else-if="!imports.length" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>
@@ -67,7 +67,7 @@
     <AppModal v-model:open="editorOpen" :title="editing ? editing.importNo : $t('stockImport.add')" size="xl">
       <form id="import-form" class="flex flex-col gap-4" @submit.prevent="save">
         <ProductPicker @pick="addLine" />
-        <p v-if="!lines.length" class="py-6 text-center text-sm text-ink-subtle">{{ $t('stockImport.empty') }}</p>
+        <EmptyState v-if="!lines.length" :message="$t('stockImport.empty')" icon="list" compact />
         <table v-else class="data-table w-full">
           <thead>
             <tr>

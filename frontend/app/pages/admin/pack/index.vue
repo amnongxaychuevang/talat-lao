@@ -11,7 +11,7 @@
 
     <LoadingSpinner v-if="loading && !orders.length" />
     <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
-    <p v-else-if="!orders.length" class="panel py-16 text-center text-sm text-ink-subtle">{{ $t('pack.none') }}</p>
+    <EmptyState v-else-if="!orders.length" class="panel" :message="$t('pack.none')" icon="box" />
     <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       <NuxtLink v-for="o in orders" :key="o.orderId" :to="`/admin/pack/${o.orderId}`" class="panel p-4 flex flex-col gap-2 hover:border-primary">
         <div class="flex items-center justify-between gap-2">

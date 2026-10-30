@@ -23,7 +23,7 @@
 
       <!-- Like a bank statement, newest first -->
       <section class="panel overflow-hidden">
-        <p v-if="!filtered.length" class="py-12 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+        <EmptyState v-if="!filtered.length" />
         <div v-else class="overflow-x-auto">
           <table class="data-table w-full min-w-max">
             <thead>

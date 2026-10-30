@@ -19,7 +19,7 @@
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !rows.length" />
       <p v-else-if="error" class="py-12 text-center text-danger">{{ error }}</p>
-      <p v-else-if="!rows.length" class="py-16 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+      <EmptyState v-else-if="!rows.length" />
       <div v-else class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>
@@ -81,7 +81,7 @@
           </select>
         </label>
         <ProductPicker @pick="addLine" />
-        <p v-if="!lines.length" class="py-4 text-center text-sm text-ink-subtle">{{ $t('stockImport.empty') }}</p>
+        <EmptyState v-if="!lines.length" :message="$t('stockImport.empty')" icon="list" compact />
         <table v-else class="data-table w-full">
           <thead>
             <tr>

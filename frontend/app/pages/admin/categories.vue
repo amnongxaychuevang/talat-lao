@@ -14,7 +14,7 @@
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading" />
-      <p v-else-if="!filtered.length" class="py-12 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
+      <EmptyState v-else-if="!filtered.length" />
       <table v-else class="data-table w-full">
         <thead>
           <tr>

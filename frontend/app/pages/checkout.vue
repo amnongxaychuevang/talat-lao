@@ -3,11 +3,9 @@
     <NuxtLink to="/" class="btn-ghost self-start px-2 -mb-3"><AppIcon name="back" class="h-4 w-4" />{{ $t('shop.continue_shopping') }}</NuxtLink>
     <PageHeader :title="$t('checkout.title')" :subtitle="$t('checkout.subtitle')" />
 
-    <div v-if="!cart.items.length" class="panel py-16 text-center">
-      <AppIcon name="cart" class="h-10 w-10 mx-auto text-ink-subtle mb-3" />
-      <p class="font-medium mb-4">{{ $t('checkout.empty') }}</p>
+    <EmptyState v-if="!cart.items.length" class="panel" icon="cart" :message="$t('checkout.empty')">
       <NuxtLink to="/" class="btn-primary">{{ $t('shop.back_home') }}</NuxtLink>
-    </div>
+    </EmptyState>
 
     <form v-else class="grid gap-6 lg:grid-cols-[1fr_22rem] items-start" @submit.prevent="placeOrder">
       <div class="flex flex-col gap-6 min-w-0">

@@ -13,10 +13,9 @@
 
     <LoadingSpinner v-if="loading && !orders.length" />
     <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
-    <div v-else-if="!orders.length" class="panel py-16 text-center">
-      <p class="font-medium mb-4">{{ $t('order.none') }}</p>
+    <EmptyState v-else-if="!orders.length" class="panel" icon="receipt" :message="$t('order.none')">
       <NuxtLink to="/" class="btn-primary">{{ $t('shop.back_home') }}</NuxtLink>
-    </div>
+    </EmptyState>
     <div v-else class="flex flex-col gap-3">
       <div v-for="o in orders" :key="o.orderId" class="contents">
         <CustomerOrderView v-if="openId === o.orderId" :order="o" :upload="uploaderFor(o.orderId)" :cancel="cancelFor(o.orderId)" @updated="replace" />
