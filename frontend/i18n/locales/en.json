@@ -24,7 +24,8 @@
     "first_page": "First page",
     "prev": "Previous page",
     "next": "Next page",
-    "last_page": "Last page"
+    "last_page": "Last page",
+    "actions": "Actions"
   },
   "dialog": {
     "success": "Done",

@@ -22,7 +22,7 @@
             <th>{{ $t('category.name') }}</th>
             <th class="w-28 text-right">{{ $t('category.sort') }}</th>
             <th class="w-28">{{ $t('product.status') }}</th>
-            <th class="w-28" />
+            <th class="w-28 text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>

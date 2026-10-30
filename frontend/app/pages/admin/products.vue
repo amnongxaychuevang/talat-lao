@@ -37,7 +37,7 @@
                 <th class="text-right">{{ $t('report.stock_value') }}</th>
               </template>
               <th>{{ $t('product.status') }}</th>
-              <th class="w-24" />
+              <th class="w-24 text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>

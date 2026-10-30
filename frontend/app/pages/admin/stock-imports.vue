@@ -30,7 +30,7 @@
               <th>{{ $t('stockImport.created_by') }}</th>
               <th>{{ $t('stockImport.approved_by') }}</th>
               <th>{{ $t('product.status') }}</th>
-              <th />
+              <th class="text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>

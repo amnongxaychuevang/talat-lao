@@ -38,7 +38,7 @@
                   <th>{{ $t('product.name') }}</th>
                   <th class="text-right">{{ $t('product.price') }}</th>
                   <th>{{ $t('price.steps') }}</th>
-                  <th class="w-16" />
+                  <th class="w-16 text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
                 </tr>
               </thead>
               <tbody>

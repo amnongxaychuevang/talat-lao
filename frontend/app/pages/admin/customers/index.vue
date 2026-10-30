@@ -29,7 +29,7 @@
               <th>{{ $t('customer.last_order') }}</th>
               <th>{{ $t('customer.discount_col') }}</th>
               <th>{{ $t('product.status') }}</th>
-              <th />
+              <th class="text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>

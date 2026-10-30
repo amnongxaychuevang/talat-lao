@@ -36,7 +36,7 @@
                 <th class="text-right">{{ $t('cash.in') }}</th>
                 <th class="text-right">{{ $t('cash.out') }}</th>
                 <th class="text-right">{{ $t('cash.balance') }}</th>
-                <th class="w-12" />
+                <th class="w-12 text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody>

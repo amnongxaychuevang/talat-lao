@@ -12,7 +12,7 @@
             <th class="text-right">{{ $t('shipping.extra') }}</th>
             <th class="text-right">{{ $t('shipping.example') }}</th>
             <th>{{ $t('product.status') }}</th>
-            <th class="w-24" />
+            <th class="w-24 text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
           </tr>
         </thead>
         <tbody>

@@ -24,7 +24,7 @@
               <th class="text-right">{{ $t('coupon.uses') }}</th>
               <th>{{ $t('common.note') }}</th>
               <th>{{ $t('product.status') }}</th>
-              <th />
+              <th class="text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody>
