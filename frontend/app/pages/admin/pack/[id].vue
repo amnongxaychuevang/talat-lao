@@ -49,8 +49,8 @@
           </tbody>
           <tfoot>
             <tr class="border-t border-line">
-              <td colspan="3" class="px-4 py-2 text-right font-semibold">{{ $t('pack.total_pieces') }}</td>
-              <td class="px-4 py-2 text-right text-lg font-bold tnum">{{ order.totalQty }}</td>
+              <td colspan="3" class="text-right font-semibold">{{ $t('pack.total_pieces') }}</td>
+              <td class="text-right text-lg font-bold tnum">{{ order.totalQty }}</td>
             </tr>
           </tfoot>
         </table>

@@ -44,7 +44,7 @@
             <tr v-for="(p, i) in products" :key="p.productId">
               <td class="tnum text-ink-subtle">{{ (page - 1) * limit + i + 1 }}</td>
               <td>
-                <div class="w-10 h-10 rounded bg-surface-2 overflow-hidden flex items-center justify-center">
+                <div class="w-8 h-8 -my-1 rounded bg-surface-2 overflow-hidden flex items-center justify-center">
                   <img v-if="media(p.imageUrl)" :src="media(p.imageUrl)!" :alt="p.name" class="w-full h-full object-cover" >
                   <AppIcon v-else name="image" class="h-4 w-4 text-ink-subtle" />
                 </div>

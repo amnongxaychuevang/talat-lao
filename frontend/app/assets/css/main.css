@@ -101,8 +101,16 @@
     color: rgb(var(--ink-muted));
   }
   /* Lao script runs tall: a fixed 20px line keeps rows compact. */
-  tbody td {
+  tbody td,
+  tfoot td {
     @apply px-3 py-1.5 text-[13px] leading-5;
+  }
+  /* Row buttons sit inside the 20px line, so a row with actions is as tall as one without. */
+  tbody td :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-accent) {
+    @apply min-h-7 py-0 -my-1;
+  }
+  tbody td .input-field {
+    @apply min-h-7 py-0.5 -my-1;
   }
   tbody tr {
     border-bottom: 1px solid rgb(var(--line));

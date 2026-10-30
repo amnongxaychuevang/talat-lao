@@ -73,11 +73,11 @@
           </tbody>
           <tfoot>
             <tr class="border-t border-line font-bold">
-              <td class="px-4 py-2">{{ $t('checkout.total') }}</td>
-              <td class="px-4 py-2 text-right tnum">{{ sumOf(days, 'orders') }}</td>
-              <td class="px-4 py-2 text-right tnum">{{ f.money(sumOf(days, 'netSales')) }}</td>
-              <td class="px-4 py-2 text-right tnum">{{ f.money(sumOf(days, 'costOfGoods')) }}</td>
-              <td class="px-4 py-2 text-right tnum">{{ f.money(sumOf(days, 'grossProfit')) }}</td>
+              <td>{{ $t('checkout.total') }}</td>
+              <td class="text-right tnum">{{ sumOf(days, 'orders') }}</td>
+              <td class="text-right tnum">{{ f.money(sumOf(days, 'netSales')) }}</td>
+              <td class="text-right tnum">{{ f.money(sumOf(days, 'costOfGoods')) }}</td>
+              <td class="text-right tnum">{{ f.money(sumOf(days, 'grossProfit')) }}</td>
             </tr>
           </tfoot>
         </table>
@@ -152,7 +152,7 @@
           </tr>
           <tr v-if="!expenses.byCategory.length"><td colspan="3" class="py-8 text-center text-ink-subtle">{{ $t('common.no_data') }}</td></tr>
         </tbody>
-        <tfoot><tr class="border-t border-line font-bold"><td class="px-4 py-2">{{ $t('checkout.total') }}</td><td /><td class="px-4 py-2 text-right tnum">{{ f.money(expenses.total) }}</td></tr></tfoot>
+        <tfoot><tr class="border-t border-line font-bold"><td>{{ $t('checkout.total') }}</td><td /><td class="text-right tnum">{{ f.money(expenses.total) }}</td></tr></tfoot>
       </table>
     </section>
   </div>
