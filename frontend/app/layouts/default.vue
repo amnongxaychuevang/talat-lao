@@ -2,17 +2,10 @@
   <div class="min-h-screen bg-canvas text-ink flex flex-col">
     <header class="sticky top-0 z-40 bg-surface border-b border-line">
       <div class="max-w-6xl mx-auto h-16 px-4 flex items-center gap-3">
-        <!-- Top left: always a way back to the shop front -->
-        <NuxtLink to="/" class="btn-ghost px-2 shrink-0" :aria-label="$t('shop.back_home')">
-          <AppIcon :name="route.path === '/' ? 'home' : 'back'" class="h-5 w-5" />
-          <span class="hidden sm:inline">{{ $t('shop.back_home') }}</span>
-        </NuxtLink>
-
-        <NuxtLink to="/" class="hidden md:flex items-center gap-2 shrink-0">
-          <span class="w-8 h-8 rounded bg-primary text-white flex items-center justify-center">
-            <AppIcon name="cart" class="h-4 w-4" />
-          </span>
-          <span class="font-bold text-primary-ink">{{ $t('layout.brand') }}</span>
+        <!-- The logo is the way back to the shop front (icon only on phones) -->
+        <NuxtLink to="/" class="shrink-0" :aria-label="$t('shop.back_home')">
+          <BrandLogo class="md:hidden" mark-only />
+          <BrandLogo class="hidden md:inline-flex" />
         </NuxtLink>
 
         <!-- Search the shop from any page -->
@@ -23,19 +16,32 @@
           </div>
         </form>
 
-        <!-- Top right: cart summary -->
-        <NuxtLink to="/checkout" class="btn-secondary shrink-0 px-3" :aria-label="$t('shop.cart')">
-          <AppIcon name="cart" class="h-5 w-5" />
-          <span class="text-left leading-tight">
-            <span class="block text-[11px] text-ink-muted">{{ $t('shop.cart_pieces', { count: cart.totalQty }) }}</span>
-            <span class="block text-sm font-bold tnum">{{ f.money(cart.subtotal) }}</span>
-          </span>
+        <!-- Staff get a visible way back to their own screens -->
+        <NuxtLink v-if="authStore.isStaff" :to="homeFor(authStore.role)" class="btn-ghost px-2 shrink-0" :aria-label="$t('layout.back_office')">
+          <AppIcon name="dashboard" class="h-4 w-4" />
+          <span class="hidden lg:inline">{{ $t('layout.back_office') }}</span>
         </NuxtLink>
 
-        <div class="hidden sm:flex items-center gap-2 shrink-0">
+        <div class="hidden sm:flex items-center gap-1 shrink-0">
           <LangSwitch />
           <ThemeSwitch />
         </div>
+
+        <!-- Cart: count on a badge, total on one line (icon only while empty) -->
+        <NuxtLink
+          to="/checkout"
+          class="btn-secondary shrink-0 px-3"
+          :aria-label="`${$t('shop.cart')} · ${$t('shop.cart_pieces', { count: cart.totalQty })} · ${f.money(cart.subtotal)}`"
+        >
+          <span class="relative">
+            <AppIcon name="cart" class="h-5 w-5" />
+            <span
+              v-if="cart.totalQty"
+              class="absolute -top-2 -right-2.5 min-w-[18px] h-[18px] px-1 rounded-full bg-danger text-white text-[10px] font-bold leading-[18px] text-center tnum"
+            >{{ cart.totalQty > 99 ? '99+' : cart.totalQty }}</span>
+          </span>
+          <span v-if="cart.totalQty" class="hidden sm:inline text-sm font-bold tnum">{{ f.money(cart.subtotal) }}</span>
+        </NuxtLink>
 
         <div ref="accountEl" class="relative shrink-0">
           <NuxtLink v-if="!authStore.isAuthenticated" to="/login" class="btn-primary px-3">

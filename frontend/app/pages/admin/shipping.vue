@@ -1,12 +1,11 @@
 <template>
   <div class="max-w-4xl flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.shipping')" :subtitle="$t('shipping.subtitle')" />
-
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading" />
       <table v-else class="data-table w-full">
         <thead>
           <tr>
+            <th class="w-12">#</th>
             <th>{{ $t('order.courier') }}</th>
             <th>{{ $t('shipping.label') }}</th>
             <th class="text-right">{{ $t('shipping.base_fee') }}</th>
@@ -17,7 +16,8 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="r in rates" :key="r.courier">
+          <tr v-for="(r, i) in rates" :key="r.courier">
+            <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
             <td class="font-semibold">{{ $t(`courier.${r.courier}`) }}</td>
             <td><input v-model.trim="r.label" class="input-field" maxlength="60" ></td>
             <td class="text-right"><input v-model.number="r.baseFee" type="number" min="0" step="0.01" class="input-field w-24 text-right tnum" ></td>

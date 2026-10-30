@@ -40,6 +40,8 @@ export default <Partial<Config>>{
       fontFamily: {
         // Inter has no Thai or Lao glyphs, so those fall through to Noto Sans.
         sans: ['Inter', 'Noto Sans Thai', 'Noto Sans Lao', ...defaultTheme.fontFamily.sans],
+        // Monospace has no Lao either: without this, Lao in a mono field (e.g. a placeholder) picks a random system font.
+        mono: [...defaultTheme.fontFamily.mono.slice(0, -1), 'Noto Sans Lao', 'Noto Sans Thai', 'monospace'],
       },
       // Taller line heights so Thai/Lao tone marks and lower vowels are not clipped.
       fontSize: {

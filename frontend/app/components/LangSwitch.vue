@@ -1,5 +1,5 @@
 <template>
-  <div class="inline-flex h-9 p-0.5 rounded border border-line bg-surface-2" role="group" :aria-label="$t('layout.language')">
+  <div class="inline-flex h-9 p-0.5 rounded bg-surface-2" role="group" :aria-label="$t('layout.language')">
     <button
       v-for="option in options"
       :key="option.code"

@@ -28,7 +28,7 @@
           <StatusBadge :status="o.status" />
         </button>
       </div>
-      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" @update:page="goTo" />
+      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" @update:page="goTo" @update:page-size="setLimit" />
     </div>
   </div>
 </template>
@@ -46,7 +46,7 @@ const f = useFormat();
 const orders = ref<Order[]>([]);
 const total = ref(0);
 const page = ref(1);
-const limit = 15;
+const limit = ref(20);
 const status = ref<OrderStatus | ''>('');
 const openId = ref<number | null>(null);
 const loading = ref(false);
@@ -62,7 +62,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await orderRepository.getMyOrders({ search: search.value, status: status.value || undefined, page: page.value, limit });
+    const res = await orderRepository.getMyOrders({ search: search.value, status: status.value || undefined, page: page.value, limit: limit.value });
     orders.value = res.orders;
     total.value = res.total;
     // Open the first unpaid order so the slip upload is right there.
@@ -77,6 +77,7 @@ const load = async () => {
 const { input, search, onInput, clear } = useSearch(() => { page.value = 1; void load(); });
 const setStatus = (s: OrderStatus | '') => { status.value = s; page.value = 1; void load(); };
 const goTo = (p: number) => { page.value = p; void load(); };
+const setLimit = (n: number) => { limit.value = n; };
 const uploaderFor = (orderId: number) => (file: File) => orderRepository.uploadSlip(orderId, file);
 const replace = (order: Order) => {
   orders.value = orders.value.map((o) => (o.orderId === order.orderId ? order : o));

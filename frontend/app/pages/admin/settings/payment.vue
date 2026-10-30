@@ -1,7 +1,5 @@
 <template>
   <div class="max-w-4xl flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.payment')" :subtitle="$t('payment.subtitle')" />
-
     <LoadingSpinner v-if="loading" />
     <div v-else class="grid gap-5 lg:grid-cols-[1fr_18rem] items-start">
       <form class="panel p-5 flex flex-col gap-3" @submit.prevent="save">

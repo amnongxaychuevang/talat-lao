@@ -97,11 +97,12 @@
     background-color: rgb(var(--surface-2));
   }
   thead th {
-    @apply px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide;
+    @apply px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide;
     color: rgb(var(--ink-muted));
   }
+  /* Lao script runs tall: a fixed 20px line keeps rows compact. */
   tbody td {
-    @apply px-4 py-1.5 text-sm;
+    @apply px-3 py-1.5 text-[13px] leading-5;
   }
   tbody tr {
     border-bottom: 1px solid rgb(var(--line));
@@ -297,10 +298,10 @@
   /* :where() keeps these at element specificity, so per-column utilities
      (text-right, text-center, w-12, ...) on a th/td still win. */
   :where(.data-table) thead th {
-    @apply px-4 py-2.5 text-left text-[11px] font-bold uppercase tracking-wide;
+    @apply px-3 py-2 text-left text-[11px] font-bold uppercase tracking-wide;
   }
   :where(.data-table) tbody td {
-    @apply px-4 py-1.5;
+    @apply px-3 py-1.5;
   }
 
   /* ── Avatar ──────────────────────────────────────────── */

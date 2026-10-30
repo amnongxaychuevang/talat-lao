@@ -1,5 +1,6 @@
 {
   "common": {
+    "network_error": "Cannot reach the server. Please try again.",
     "add": "Add",
     "all": "All",
     "cancel": "Cancel",
@@ -38,7 +39,7 @@
     "switch_to_light": "Switch to light mode"
   },
   "layout": {
-    "brand": "Super Shop",
+    "brand": "KhaiDee",
     "portal_admin": "Back office",
     "language": "Language",
     "account": "Account",
@@ -116,6 +117,16 @@
     "choose_district": "Choose a district"
   },
   "shop": {
+    "member_discount": "You are a regular customer: {percent}% off everything (already in the price)",
+    "promo_badge": "−{percent}%",
+    "promo_until": "Until {date}",
+    "best_sellers": "Best sellers",
+    "best_rank": "No. {rank}",
+    "trust_delivery": "Delivery across Laos",
+    "trust_payment": "Pay by bank transfer",
+    "trust_payment_hint": "Attach the slip on your order page",
+    "trust_track": "Track your order any time",
+    "trust_track_hint": "With your order number and phone",
     "back_home": "Shop home",
     "search_placeholder": "Search products",
     "cart": "Cart",
@@ -191,6 +202,7 @@
     "pieces": "{count} pcs",
     "none": "No orders yet",
     "search_placeholder": "Order no., name, phone",
+    "channel": "Channel",
     "channel_online": "Online",
     "channel_staff": "By staff",
     "pay_hint": "Transfer {amount} to the shop, then upload the slip.",
@@ -199,9 +211,6 @@
     "total_cost": "Cost of goods",
     "profit_no_shipping": "Profit (without shipping)",
     "delete_confirm": "Delete order {orderNo}? Stock comes back unless it was already shipped. This cannot be undone."
-  },
-  "orders": {
-    "subtitle": "Every order from the shop and the counter"
   },
   "orderStatus": {
     "pending_payment": "Waiting for payment",
@@ -277,7 +286,6 @@
     "create": "Create order"
   },
   "pack": {
-    "subtitle": "Orders the admin has sent for packing",
     "search_placeholder": "Order no. or tracking no.",
     "none": "Nothing to pack",
     "confirmed_at": "Sent to packing {time}",
@@ -292,8 +300,20 @@
     "in_stock": "{count} in stock"
   },
   "product": {
-    "subtitle_admin": "Prices, cost and stock",
-    "subtitle_employee": "You can rename products and add new ones",
+    "promo_percent": "Percent off",
+    "promo_below_cost": "Below cost ({cost})",
+    "promo_below_cost_confirm": "Promotion price {price} is below cost {cost}: every piece will sell at a loss",
+    "promo_title": "Promotion",
+    "promo_price": "Promotion price",
+    "promo_none": "No promotion",
+    "promo_starts": "Starts",
+    "promo_starts_hint": "Empty = straight away",
+    "promo_ends": "Ends",
+    "promo_hint": "Ends by itself. A customer with their own step price pays whichever is cheaper (no stacking).",
+    "promo_clear": "Remove promotion",
+    "promo_running": "−{percent}% until {date}",
+    "promo_scheduled": "Starts {date}",
+    "promo_ended": "Ended",
     "search_placeholder": "SKU or product name",
     "show_hidden": "Show hidden",
     "add": "Add product",
@@ -316,7 +336,6 @@
     "delete_confirm": "Delete {name}? Products already on an order cannot be deleted — hide them instead."
   },
   "category": {
-    "subtitle": "Groups shown on the shop front",
     "search_placeholder": "Search categories",
     "new": "New category",
     "name": "Name",
@@ -324,14 +343,14 @@
     "delete_confirm": "Delete category {name}? Its products stay, without a category."
   },
   "stockImport": {
-    "subtitle_admin": "Goods coming in; approving adds stock and updates cost",
-    "subtitle_employee": "Record goods coming in; an admin checks and approves",
     "search_placeholder": "Import no. or product",
     "add": "Record stock in",
     "no": "Import no.",
     "items": "Items",
     "total_cost": "Total cost",
     "by": "By",
+    "created_by": "Recorded by",
+    "approved_by": "Approved by",
     "cost_per_unit": "Cost / piece",
     "empty": "Search for products to add",
     "approve_now": "Approve now (add to stock straight away)",
@@ -347,7 +366,11 @@
     "reject": "Reject"
   },
   "customer": {
-    "subtitle": "Ranked by how much they have bought",
+    "discount_title": "Regular customer discount",
+    "discount_hint": "Percent off the shop price on everything. Never stacks with step prices or promotions: the customer pays the lowest. Empty = none",
+    "discount_none": "None",
+    "discount_badge": "Regular −{percent}%",
+    "discount_col": "Discount",
     "search_placeholder": "Name, username or phone",
     "name": "Customer",
     "orders": "Orders",
@@ -377,8 +400,6 @@
     "add_step": "Add step"
   },
   "expense": {
-    "subtitle_admin": "Money out of the shop",
-    "subtitle_employee": "Record money spent; an admin approves it",
     "search_placeholder": "Expense no. or title",
     "all_categories": "All categories",
     "add": "Add expense",
@@ -480,14 +501,12 @@
     "withdraw": "Owner withdrawal"
   },
   "staff": {
-    "subtitle": "Back office accounts",
     "search_placeholder": "Username, name or phone",
     "add": "Add staff",
     "role": "Role",
     "last_login": "Last sign-in"
   },
   "shipping": {
-    "subtitle": "Shipping is worked out from these rates at checkout",
     "label": "Name shown",
     "base_fee": "First piece",
     "extra": "Each extra piece",
@@ -497,7 +516,6 @@
     "rule": "Shipping = first-piece fee + extra fee × (pieces − 1). Staff can still change shipping on a bill."
   },
   "audit": {
-    "subtitle": "Who did what, and when",
     "search_placeholder": "Username, record or IP",
     "user": "User",
     "action": "Action",
@@ -528,7 +546,6 @@
     "go_home": "Go to home"
   },
   "payment": {
-    "subtitle": "Where customers transfer money. Shown on every unpaid order.",
     "bank": "Bank",
     "bank_hint": "e.g. Kasikornbank",
     "account_no": "Account number",
@@ -569,8 +586,6 @@
     "other": "Other"
   },
   "adjustment": {
-    "subtitle_admin": "Stock that left without a sale, or was found in a count. Written-off value counts as a cost.",
-    "subtitle_employee": "Record damaged, lost or miscounted stock; an admin approves it",
     "search_placeholder": "Adjustment no., product or note",
     "all_reasons": "All reasons",
     "add": "New adjustment",

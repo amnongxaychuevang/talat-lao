@@ -1,10 +1,15 @@
 <template>
   <div class="flex flex-col gap-5 page-enter print-document">
-    <PageHeader :title="$t('nav.cash')" :subtitle="$t('cash.subtitle')">
-      <DateRangeBar :from="range.from" :to="range.to" @change="setRange" />
-      <ExportButtons path="/reports/cash/export" :filters="{ from: range.from, to: range.to }" :file-name="`cash-ledger-${range.from}-${range.to}`" printable />
-      <button type="button" class="btn-primary print:hidden" @click="openAdjust"><AppIcon name="plus" class="h-4 w-4" />{{ $t('cash.add') }}</button>
-    </PageHeader>
+    <!-- Title only on paper; on screen search, dates and Excel sit on the left, add on the right -->
+    <PageHeader class="hidden print:flex" :title="$t('nav.cash')" :subtitle="$t('cash.subtitle')" />
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:hidden">
+      <div class="flex flex-wrap items-center gap-2">
+        <SearchInput v-model="search" :placeholder="$t('cash.search_placeholder')" @clear="search = ''" />
+        <DateRangeBar :from="range.from" :to="range.to" @change="setRange" />
+        <ExportButtons path="/reports/cash/export" :filters="{ from: range.from, to: range.to }" :file-name="`cash-ledger-${range.from}-${range.to}`" printable />
+      </div>
+      <button type="button" class="btn-primary self-start sm:self-auto shrink-0 whitespace-nowrap" @click="openAdjust"><AppIcon name="plus" class="h-4 w-4" />{{ $t('cash.add') }}</button>
+    </div>
 
     <LoadingSpinner v-if="loading && !ledger" />
     <p v-else-if="error" class="panel p-6 text-center text-danger">{{ error }}</p>
@@ -16,10 +21,6 @@
         <StatCard :label="$t('cash.closing')" :value="f.money(ledger.closingBalance)" icon="bank" :tone="ledger.closingBalance < 0 ? 'danger' : 'primary'" />
       </section>
 
-      <div class="flex justify-end">
-        <SearchInput v-model="search" :placeholder="$t('cash.search_placeholder')" @clear="search = ''" />
-      </div>
-
       <!-- Like a bank statement, newest first -->
       <section class="panel overflow-hidden">
         <p v-if="!filtered.length" class="py-12 text-center text-sm text-ink-subtle">{{ $t('common.no_data') }}</p>
@@ -27,9 +28,11 @@
           <table class="data-table w-full min-w-max">
             <thead>
               <tr>
+                <th class="w-12">#</th>
                 <th>{{ $t('order.date') }}</th>
                 <th>{{ $t('cash.type') }}</th>
                 <th>{{ $t('cash.ref') }}</th>
+                <th>{{ $t('common.note') }}</th>
                 <th class="text-right">{{ $t('cash.in') }}</th>
                 <th class="text-right">{{ $t('cash.out') }}</th>
                 <th class="text-right">{{ $t('cash.balance') }}</th>
@@ -37,14 +40,16 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="e in filtered" :key="`${e.type}-${e.refId}`">
+              <tr v-for="(e, i) in filtered" :key="`${e.type}-${e.refId}`">
+                <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
                 <td class="text-xs text-ink-muted tnum whitespace-nowrap">{{ f.dateTime(e.date) }}</td>
                 <td><span :class="e.amount >= 0 ? 'badge-success' : 'badge-danger'">{{ $t(`cashType.${e.type}`) }}</span></td>
-                <td class="text-sm">
+                <td>
                   <NuxtLink v-if="e.type === 'order'" :to="`/admin/orders/${e.refId}`" class="font-mono text-primary-ink">{{ e.ref }}</NuxtLink>
                   <span v-else-if="e.ref" class="font-mono">{{ e.ref }}</span>
-                  <span v-if="e.label" class="block text-xs text-ink-subtle">{{ e.label }}</span>
+                  <span v-else class="text-ink-subtle">—</span>
                 </td>
+                <td class="max-w-[240px] truncate" :class="e.label ? '' : 'text-ink-subtle'" :title="e.label || undefined">{{ e.label || '—' }}</td>
                 <td class="text-right tnum text-success">{{ e.amount >= 0 ? f.money(e.amount) : '' }}</td>
                 <td class="text-right tnum text-danger">{{ e.amount < 0 ? f.money(-e.amount) : '' }}</td>
                 <td :class="['text-right tnum font-semibold', e.balance < 0 ? 'text-danger' : '']">{{ f.money(e.balance) }}</td>

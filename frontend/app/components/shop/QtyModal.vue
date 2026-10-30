@@ -31,6 +31,21 @@
       </fieldset>
       <p v-if="!product.inStock" class="text-sm font-semibold text-danger">{{ $t('shop.option_sold_out') }}</p>
 
+      <!-- Running promotion for this colour/size: price before, price now, until when -->
+      <div v-if="product.promoPrice != null && product.promoEndsAt" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm flex flex-wrap items-center justify-between gap-2">
+        <span class="font-semibold text-danger">
+          🏷️ {{ $t('shop.promo_badge', { percent: percentOff(product.standardPrice, product.promoPrice) }) }}
+          <span class="ml-1 line-through font-normal text-ink-subtle tnum">{{ f.money(product.standardPrice) }}</span>
+          <span class="ml-1 tnum">{{ f.money(product.promoPrice) }}</span>
+        </span>
+        <span class="text-xs text-ink-muted">{{ $t('shop.promo_until', { date: f.dateTime(product.promoEndsAt) }) }}</span>
+      </div>
+
+      <!-- Regular customer: their percent is already in the price shown -->
+      <p v-if="product.memberDiscount" class="rounded border border-warning-line bg-warning-soft px-3 py-2 text-sm font-semibold text-warning">
+        🎖️ {{ $t('shop.member_discount', { percent: product.memberDiscount }) }}
+      </p>
+
       <div v-if="product.tiers.length" class="rounded border border-success-line bg-success-soft px-3 py-2 text-sm">
         <p class="font-semibold text-success mb-1">{{ $t('shop.your_prices') }}</p>
         <ul class="space-y-0.5 tnum">
@@ -73,7 +88,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import type { Product, ProductGroup } from '../../domain/models/Catalog';
-import { unitPriceFor } from '../../domain/models/Catalog';
+import { percentOff, unitPriceFor } from '../../domain/models/Catalog';
 import { useCartStore } from '../../application/stores/cart';
 import { useFormat } from '../../composables/useFormat';
 
@@ -109,7 +124,7 @@ const pickColor = (c: string) => {
 
 const current = computed(() => (product.value ? cart.qtyOf(product.value.productId) : 0));
 const validQty = computed(() => (Number.isFinite(qty.value) ? Math.max(0, Math.floor(qty.value)) : 0));
-const unit = computed(() => (product.value ? unitPriceFor(product.value.standardPrice, product.value.tiers, Math.max(1, validQty.value)) : 0));
+const unit = computed(() => (product.value ? unitPriceFor(product.value.standardPrice, product.value.tiers, Math.max(1, validQty.value), product.value.promoPrice, product.value.memberDiscount) : 0));
 const sortedTiers = computed(() => [...(product.value?.tiers ?? [])].sort((a, b) => a.minQty - b.minQty));
 
 // Opening: start on a variant already in the cart, else the first one in stock.

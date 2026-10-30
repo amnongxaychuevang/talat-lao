@@ -16,7 +16,7 @@ export const customerRepository = {
     return res.data.customer;
   },
 
-  async updateCustomer(customerId: number, input: ProfileInput & { password?: string }) {
+  async updateCustomer(customerId: number, input: ProfileInput & { password?: string; discountPercent?: number | null }) {
     const res = await useApiClient()<ApiResponse<{ customer: Customer }>>(path(API_ENDPOINTS.customers.detail, { id: customerId }), { method: 'PUT', body: input });
     return res.data.customer;
   },
@@ -31,8 +31,14 @@ export const customerRepository = {
   },
 
   async getCustomerPrices(customerId: number, params: { search?: string; categoryId?: number } = {}) {
-    const res = await useApiClient()<ApiResponse<{ products: CustomerProductPrice[] }>>(withQuery(path(API_ENDPOINTS.customers.prices, { id: customerId }), params));
+    const res = await useApiClient()<ApiResponse<{ products: CustomerProductPrice[]; discountPercent: number | null }>>(withQuery(path(API_ENDPOINTS.customers.prices, { id: customerId }), params));
     return res.data.products;
+  },
+
+  /** The customer's step prices for every product and their percent off everything (for the POS). */
+  async getCustomerPricing(customerId: number) {
+    const res = await useApiClient()<ApiResponse<{ products: CustomerProductPrice[]; discountPercent: number | null }>>(path(API_ENDPOINTS.customers.prices, { id: customerId }));
+    return res.data;
   },
 
   /** Replaces one product's steps for this customer; an empty list goes back to the shop price. */

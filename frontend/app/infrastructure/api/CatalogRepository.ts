@@ -1,7 +1,7 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
-import type { Category, Product, ProductGroup, ProductInput, Province, ShippingRate, Courier } from '../../domain/models/Catalog';
+import type { Category, Product, ProductGroup, ProductInput, Province, RankedProductGroup, ShippingRate, Courier } from '../../domain/models/Catalog';
 
 // Shop front and product admin: categories, products, couriers and the address lists.
 export const catalogRepository = {
@@ -35,6 +35,12 @@ export const catalogRepository = {
   async getProductGroups(params: ListParams & { categoryId?: number } = {}) {
     const res = await useApiClient()<ApiResponse<Paged<'groups', ProductGroup>>>(withQuery(API_ENDPOINTS.products.groups, params));
     return res.data;
+  },
+
+  /** Shop front "ຂາຍດີ": the families that sold the most lately, best first. */
+  async getBestSellers(limit = 10) {
+    const res = await useApiClient()<ApiResponse<{ groups: RankedProductGroup[] }>>(withQuery(API_ENDPOINTS.products.bestSellers, { limit }));
+    return res.data.groups;
   },
 
   async getProduct(productId: number) {

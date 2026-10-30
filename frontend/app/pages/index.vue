@@ -1,6 +1,24 @@
 <template>
   <div class="flex flex-col gap-6">
-    <!-- Categories first, as the shop front -->
+    <TrustBar />
+
+    <!-- "ຂາຍດີ": what sold most lately, only on the plain shop front (not while searching or in a category) -->
+    <section v-if="!search && !categoryId && bestSellers.length" :aria-label="$t('shop.best_sellers')">
+      <h2 class="text-xl font-bold mb-3">🔥 {{ $t('shop.best_sellers') }}</h2>
+      <!-- Phones and tablets: one row that scrolls sideways; wide screens: five columns -->
+      <div class="flex gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-thin pb-2 -mx-4 px-4 lg:mx-0 lg:px-0 lg:pb-0 lg:grid lg:grid-cols-5 lg:overflow-visible">
+        <ProductCard
+          v-for="g in bestSellers"
+          :key="g.key"
+          :group="g"
+          :rank="g.rank"
+          class="w-40 sm:w-48 shrink-0 snap-start lg:w-auto"
+          @pick="picked = $event"
+        />
+      </div>
+    </section>
+
+    <!-- Categories, as the shop front -->
     <section :aria-label="$t('shop.categories')">
       <h2 class="text-sm font-bold text-ink-muted mb-3">{{ $t('shop.categories') }}</h2>
       <div class="flex gap-2 overflow-x-auto scrollbar-thin pb-1">
@@ -29,7 +47,7 @@
       <AppIcon name="search" class="h-10 w-10 mx-auto text-ink-subtle mb-3" />
       <p class="font-medium">{{ $t('shop.no_products') }}</p>
     </div>
-    <div v-else class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+    <div v-else class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
       <ProductCard v-for="g in groups" :key="g.key" :group="g" @pick="picked = $event" />
     </div>
 
@@ -46,12 +64,15 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ProductCard from '../components/shop/ProductCard.vue';
 import QtyModal from '../components/shop/QtyModal.vue';
+import TrustBar from '../components/shop/TrustBar.vue';
 import { catalogRepository } from '../infrastructure/api/CatalogRepository';
 import { useCartStore } from '../application/stores/cart';
-import type { Category, ProductGroup } from '../domain/models/Catalog';
+import type { Category, ProductGroup, RankedProductGroup } from '../domain/models/Catalog';
 import { getErrorMessage } from '../utils/errors';
 
 const PAGE_SIZE = 40;
+// One row of five on a wide screen.
+const BEST_SELLER_COUNT = 5;
 
 const route = useRoute();
 const router = useRouter();
@@ -59,6 +80,7 @@ const cart = useCartStore();
 
 const categories = ref<Category[]>([]);
 const groups = ref<ProductGroup[]>([]);
+const bestSellers = ref<RankedProductGroup[]>([]);
 const total = ref(0);
 const page = ref(1);
 const loading = ref(false);
@@ -104,10 +126,15 @@ watch(() => [search.value, categoryId.value], () => load());
 
 onMounted(async () => {
   cart.load();
-  try {
-    categories.value = await catalogRepository.getCategories();
-  } catch {
-    // The products still show without the category bar.
+  // Neither the category bar nor the best sellers row is needed for the product list to show.
+  const [loadedCategories, loadedBest] = await Promise.allSettled([
+    catalogRepository.getCategories(),
+    catalogRepository.getBestSellers(BEST_SELLER_COUNT),
+  ]);
+  if (loadedCategories.status === 'fulfilled') categories.value = loadedCategories.value;
+  if (loadedBest.status === 'fulfilled') {
+    bestSellers.value = loadedBest.value;
+    cart.refreshPrices(loadedBest.value.flatMap((g) => g.variants));
   }
   await load();
 });

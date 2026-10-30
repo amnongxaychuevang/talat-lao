@@ -13,13 +13,7 @@
     >
       <!-- Brand -->
       <div class="h-16 flex items-center gap-3 px-4 border-b border-line shrink-0">
-        <div class="w-9 h-9 rounded bg-primary text-white flex items-center justify-center shrink-0">
-          <AppIcon name="cart" class="h-5 w-5" />
-        </div>
-        <div v-show="!railCollapsed" class="min-w-0">
-          <p class="text-base font-bold leading-tight text-primary-ink">{{ $t('layout.brand') }}</p>
-          <p class="text-[11px] font-semibold text-ink-muted truncate">{{ $t(portalKey) }}</p>
-        </div>
+        <BrandLogo size="md" :mark-only="railCollapsed" :tagline="$t(portalKey)" />
       </div>
 
       <!-- Navigation -->

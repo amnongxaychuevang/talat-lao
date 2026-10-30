@@ -1,14 +1,12 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.pack')" :subtitle="$t('pack.subtitle')">
+    <!-- Search and status filter (with live counts) side by side, same as the orders page -->
+    <div class="flex flex-wrap items-center gap-2">
       <SearchInput v-model="input" :placeholder="$t('pack.search_placeholder')" @input="onInput" @clear="clear" />
+      <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
+        <option v-for="s in PACK_STATUSES" :key="s" :value="s">{{ $t(`orderStatus.${s}`) }} ({{ counts[s] ?? 0 }})</option>
+      </select>
       <button type="button" class="btn-secondary" :disabled="loading" :aria-label="$t('common.refresh')" @click="load"><AppIcon name="refresh" class="h-4 w-4" /></button>
-    </PageHeader>
-
-    <div class="flex gap-2 overflow-x-auto scrollbar-thin pb-1">
-      <button v-for="s in PACK_STATUSES" :key="s" type="button" :class="chip(status === s)" @click="setStatus(s)">
-        {{ $t(`orderStatus.${s}`) }} <span class="tnum opacity-75">{{ counts[s] ?? 0 }}</span>
-      </button>
     </div>
 
     <LoadingSpinner v-if="loading && !orders.length" />
@@ -28,7 +26,7 @@
         </div>
       </NuxtLink>
     </div>
-    <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" />
+    <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :page-size-options="[12, 24, 48, 96]" :loading="loading" @update:page="goTo" @update:page-size="setLimit" />
   </div>
 </template>
 
@@ -49,22 +47,17 @@ const orders = ref<Order[]>([]);
 const counts = ref<Partial<Record<OrderStatus, number>>>({});
 const total = ref(0);
 const page = ref(1);
-const limit = 24;
+const limit = ref(24);
 const status = ref<OrderStatus>('confirmed');
 const loading = ref(false);
 const error = ref('');
-
-const chip = (active: boolean) => [
-  'shrink-0 px-3 h-8 rounded-full border text-xs font-semibold whitespace-nowrap',
-  active ? 'bg-primary text-white border-primary' : 'bg-surface border-line-strong text-ink hover:bg-surface-2',
-];
 
 const load = async () => {
   loading.value = true;
   error.value = '';
   try {
     const [res, c] = await Promise.all([
-      orderRepository.getOrders({ search: search.value, status: status.value, page: page.value, limit }),
+      orderRepository.getOrders({ search: search.value, status: status.value, page: page.value, limit: limit.value }),
       orderRepository.getStatusCounts(),
     ]);
     orders.value = res.orders;
@@ -78,8 +71,9 @@ const load = async () => {
 };
 
 const { input, search, onInput, clear } = useSearch(() => { page.value = 1; void load(); });
-const setStatus = (s: OrderStatus) => { status.value = s; page.value = 1; void load(); };
+const reload = () => { page.value = 1; void load(); };
 const goTo = (p: number) => { page.value = p; void load(); };
+const setLimit = (n: number) => { limit.value = n; };
 
 // New bills from the admin show up without reloading the page.
 let timer: ReturnType<typeof setInterval> | null = null;

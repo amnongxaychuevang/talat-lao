@@ -21,7 +21,7 @@
               </div>
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold truncate">{{ item.name }}</p>
-                <p class="text-xs text-ink-subtle">{{ item.sku }} · {{ f.money(unitPriceFor(item.standardPrice, item.tiers, item.qty)) }}</p>
+                <p class="text-xs text-ink-subtle">{{ item.sku }} · {{ f.money(unitPriceFor(item.standardPrice, item.tiers, item.qty, item.promoPrice, item.memberDiscount)) }}</p>
                 <p v-if="soldOut.has(item.productId)" class="text-xs font-semibold text-danger">{{ $t('checkout.unavailable') }}</p>
               </div>
               <input
@@ -124,7 +124,7 @@ import { shippingFee, unitPriceFor, type ShippingRate } from '../domain/models/C
 import type { CheckoutInput } from '../domain/models/Order';
 import { useFormat } from '../composables/useFormat';
 import { useMediaUrl } from '../composables/useMediaUrl';
-import { getErrorMessage } from '../utils/errors';
+import { getErrorMessage, httpStatus } from '../utils/errors';
 
 const router = useRouter();
 const cart = useCartStore();
@@ -172,8 +172,11 @@ async function refreshCart() {
   const results = await Promise.allSettled(cart.items.map((i) => catalogRepository.getProduct(i.productId)));
   const fresh = results.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []));
   cart.refreshPrices(fresh);
-  const available = new Set(fresh.filter((p) => p.inStock && p.isActive).map((p) => p.productId));
-  soldOut.value = new Set(cart.items.filter((i) => !available.has(i.productId)).map((i) => i.productId));
+  // Only what the server said is gone: a failed request (server down, no network) proves nothing.
+  soldOut.value = new Set(cart.items.filter((item, n) => {
+    const r = results[n]!;
+    return r.status === 'fulfilled' ? !(r.value.inStock && r.value.isActive) : httpStatus(r.reason) === 404;
+  }).map((i) => i.productId));
 }
 
 const placeOrder = async () => {

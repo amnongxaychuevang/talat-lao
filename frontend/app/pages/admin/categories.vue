@@ -1,8 +1,8 @@
 <template>
   <div class="max-w-3xl flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.categories')" :subtitle="$t('category.subtitle')">
+    <div class="flex flex-wrap items-center gap-2">
       <SearchInput v-model="search" :placeholder="$t('category.search_placeholder')" @clear="search = ''" />
-    </PageHeader>
+    </div>
 
     <form class="panel p-4 flex flex-wrap items-end gap-3" @submit.prevent="create">
       <label class="flex flex-col gap-1.5 flex-1 min-w-48">
@@ -18,6 +18,7 @@
       <table v-else class="data-table w-full">
         <thead>
           <tr>
+            <th class="w-12">#</th>
             <th>{{ $t('category.name') }}</th>
             <th class="w-28 text-right">{{ $t('category.sort') }}</th>
             <th class="w-28">{{ $t('product.status') }}</th>
@@ -25,7 +26,8 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="c in filtered" :key="c.categoryId">
+          <tr v-for="(c, i) in filtered" :key="c.categoryId">
+            <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
             <td><input v-model.trim="c.name" class="input-field" maxlength="100" @change="update(c, { name: c.name })" ></td>
             <td class="text-right"><input v-model.number="c.sortOrder" type="number" class="input-field w-20 text-right tnum" @change="update(c, { sortOrder: c.sortOrder })" ></td>
             <td>

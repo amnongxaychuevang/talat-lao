@@ -6,6 +6,7 @@
     <p v-else-if="!customer" class="panel p-6 text-center text-danger">{{ error }}</p>
     <template v-else>
       <PageHeader :title="customer.fullName || customer.username" :subtitle="`${customer.username} · ${customer.phone ?? ''}`">
+        <span v-if="customer.discountPercent" class="badge-warning">{{ $t('customer.discount_badge', { percent: customer.discountPercent }) }}</span>
         <span :class="customer.isActive ? 'badge-success' : 'badge-danger'">{{ customer.isActive ? $t('account.active') : $t('account.banned') }}</span>
         <button type="button" :class="customer.isActive ? 'btn-danger' : 'btn-secondary'" @click="toggleBan">{{ customer.isActive ? $t('account.ban') : $t('account.unban') }}</button>
         <button v-if="authStore.isAdmin" type="button" class="btn-ghost text-danger" @click="remove"><AppIcon name="trash" class="h-4 w-4" />{{ $t('common.delete') }}</button>
@@ -45,7 +46,7 @@
                   <td class="font-mono text-xs">{{ p.sku }}</td>
                   <td>{{ p.name }}<span v-if="!p.isActive" class="ml-1.5 badge-neutral">{{ $t('product.hidden') }}</span></td>
                   <td class="text-right tnum text-ink-muted">{{ f.money(p.standardPrice) }}</td>
-                  <td class="text-sm">
+                  <td>
                     <span v-if="!p.tiers.length" class="text-ink-subtle">{{ $t('price.shop_price') }}</span>
                     <span v-for="tier in sorted(p.tiers)" v-else :key="tier.minQty" class="inline-block mr-2 badge-success tnum">≥{{ tier.minQty }}: {{ f.money(tier.price) }}</span>
                   </td>
@@ -55,6 +56,18 @@
             </table>
           </div>
         </section>
+
+        <div class="flex flex-col gap-5">
+        <!-- Regular customer: percent off everything; never stacks with step prices or promotions -->
+        <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveDiscount">
+          <h2 class="font-bold">🎖️ {{ $t('customer.discount_title') }}</h2>
+          <p class="text-xs text-ink-subtle">{{ $t('customer.discount_hint') }}</p>
+          <div class="flex items-center gap-2">
+            <input v-model="discount" type="number" min="0" max="99" step="0.5" inputmode="decimal" class="input-field w-28 text-right tnum" :placeholder="$t('customer.discount_none')" :aria-label="$t('customer.discount_title')" >
+            <span class="font-semibold">%</span>
+            <button type="submit" class="btn-primary ml-auto" :disabled="savingDiscount">{{ savingDiscount ? $t('common.saving') : $t('common.save') }}</button>
+          </div>
+        </form>
 
         <!-- Profile -->
         <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveProfile">
@@ -66,6 +79,7 @@
           <p v-if="profileError" role="alert" class="text-sm text-danger">{{ profileError }}</p>
           <button type="submit" class="btn-primary self-start" :disabled="savingProfile">{{ savingProfile ? $t('common.saving') : $t('common.save') }}</button>
         </form>
+        </div>
       </div>
     </template>
 
@@ -126,8 +140,12 @@ const address = reactive(emptyAddress());
 const savingProfile = ref(false);
 const profileError = ref('');
 
+const discount = ref<string | number>('');
+const savingDiscount = ref(false);
+
 const fill = (c: Customer) => {
   customer.value = c;
+  discount.value = c.discountPercent ?? '';
   Object.assign(profile, { fullName: c.fullName ?? '', phone: c.phone ?? '', password: '' });
   Object.assign(address, addressFromProfile(c));
 };
@@ -145,6 +163,19 @@ const saveProfile = async () => {
     profileError.value = getErrorMessage(err);
   } finally {
     savingProfile.value = false;
+  }
+};
+
+const saveDiscount = async () => {
+  savingDiscount.value = true;
+  try {
+    const percent = discount.value === '' || discount.value === null ? null : Number(discount.value);
+    fill(await customerRepository.updateCustomer(customerId, { discountPercent: percent }));
+    void dialog.success(t('common.saved'));
+  } catch (err) {
+    void dialog.error(getErrorMessage(err));
+  } finally {
+    savingDiscount.value = false;
   }
 };
 

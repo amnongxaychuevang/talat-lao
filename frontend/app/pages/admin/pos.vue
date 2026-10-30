@@ -9,6 +9,7 @@
             <span class="text-sm font-semibold">{{ $t('pos.customer') }}</span>
             <CustomerPicker v-model="customer" />
             <span class="text-xs text-ink-subtle">{{ $t('pos.customer_hint') }}</span>
+            <span v-if="memberDiscount" class="badge-warning self-start">{{ $t('customer.discount_badge', { percent: memberDiscount }) }}</span>
           </label>
           <ProductPicker :placeholder="$t('bill.add_product')" @pick="add" />
         </div>
@@ -96,6 +97,8 @@ const f = useFormat();
 const rates = ref<ShippingRate[]>([]);
 const customer = ref<Customer | null>(null);
 const tiers = ref(new Map<number, PriceTier[]>());
+// The picked customer's percent off everything (regular customer), same as the server applies.
+const memberDiscount = ref<number | null>(null);
 const lines = ref<{ product: Product; qty: number }[]>([]);
 const form = reactive({ courier: 'pickup' as Courier, recipientName: '', contactPhone: '', shippingAddress: '', discount: 0, staffNote: '', paid: false });
 const busy = ref(false);
@@ -103,7 +106,7 @@ const error = ref('');
 
 const pieces = computed(() => lines.value.reduce((t, l) => t + (l.qty || 0), 0));
 // Preview only: the server prices each line with this customer's steps.
-const unit = (line: { product: Product; qty: number }) => unitPriceFor(line.product.standardPrice, tiers.value.get(line.product.productId), line.qty || 1);
+const unit = (line: { product: Product; qty: number }) => unitPriceFor(line.product.standardPrice, tiers.value.get(line.product.productId), line.qty || 1, line.product.promoPrice, memberDiscount.value);
 const subtotal = computed(() => lines.value.reduce((t, l) => t + unit(l) * (l.qty || 0), 0));
 const shipping = computed(() => {
   const rate = rates.value.find((r) => r.courier === form.courier);
@@ -118,11 +121,13 @@ const add = (product: Product) => {
 
 watch(customer, async (c) => {
   tiers.value = new Map();
+  memberDiscount.value = null;
   form.recipientName = c?.fullName || '';
   form.contactPhone = c?.phone || '';
   if (!c) return;
-  const prices = await customerRepository.getCustomerPrices(c.userId);
-  tiers.value = new Map(prices.filter((p) => p.tiers.length).map((p) => [p.productId, p.tiers]));
+  const pricing = await customerRepository.getCustomerPricing(c.userId);
+  tiers.value = new Map(pricing.products.filter((p) => p.tiers.length).map((p) => [p.productId, p.tiers]));
+  memberDiscount.value = pricing.discountPercent;
 });
 
 onMounted(async () => {

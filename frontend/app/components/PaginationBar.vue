@@ -19,7 +19,7 @@
             class="input-field py-1 px-2.5 text-xs h-8 w-auto rounded-lg border border-line bg-surface cursor-pointer"
             @change="changePageSize(Number(($event.target as HTMLSelectElement).value))"
           >
-            <option v-for="opt in pageSizeOptions" :key="opt" :value="opt">{{ opt }}</option>
+            <option v-for="opt in sizeOptions" :key="opt" :value="opt">{{ opt }}</option>
           </select>
         </div>
       </template>
@@ -112,7 +112,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   total: undefined,
   pageSize: undefined,
-  pageSizeOptions: () => [15, 25, 50, 100],
+  pageSizeOptions: () => [15, 20, 25, 50, 100],
   loading: false,
 });
 
@@ -123,15 +123,22 @@ const emit = defineEmits<{
 
 const MAX_VISIBLE = 5;
 
+// The page's own size is always listed, otherwise the select shows blank.
+const sizeOptions = computed(() => {
+  const opts = new Set(props.pageSizeOptions);
+  if (props.pageSize) opts.add(props.pageSize);
+  return [...opts].sort((a, b) => a - b);
+});
+
 const start = computed(() => {
   if (!props.total || props.total === 0) return 0;
-  const size = props.pageSize || 15;
+  const size = props.pageSize || 20;
   return (props.currentPage - 1) * size + 1;
 });
 
 const end = computed(() => {
   if (!props.total) return 0;
-  const size = props.pageSize || 15;
+  const size = props.pageSize || 20;
   return Math.min(props.currentPage * size, props.total);
 });
 

@@ -1,18 +1,21 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.expenses')" :subtitle="authStore.isAdmin ? $t('expense.subtitle_admin') : $t('expense.subtitle_employee')">
-      <SearchInput v-model="input" :placeholder="$t('expense.search_placeholder')" @input="onInput" @clear="clear" />
-      <select v-model="category" class="input-field w-auto" :aria-label="$t('expense.category')" @change="reload">
-        <option value="">{{ $t('expense.all_categories') }}</option>
-        <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
-      </select>
-      <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
-        <option value="">{{ $t('common.all') }}</option>
-        <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
-      </select>
-      <ExportButtons path="/expenses/export" :filters="{ search, status, category }" :file-name="`expenses-${shopToday()}`" />
-      <button type="button" class="btn-primary" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('expense.add') }}</button>
-    </PageHeader>
+    <!-- Search, filters and Excel on the left; add on the right (same layout as the orders page) -->
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-2">
+        <SearchInput v-model="input" :placeholder="$t('expense.search_placeholder')" @input="onInput" @clear="clear" />
+        <select v-model="category" class="input-field w-auto" :aria-label="$t('expense.category')" @change="reload">
+          <option value="">{{ $t('expense.all_categories') }}</option>
+          <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
+        </select>
+        <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
+          <option value="">{{ $t('common.all') }}</option>
+          <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
+        </select>
+        <ExportButtons path="/expenses/export" :filters="{ search, status, category }" :file-name="`expenses-${shopToday()}`" />
+      </div>
+      <button type="button" class="btn-primary self-start sm:self-auto" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('expense.add') }}</button>
+    </div>
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !expenses.length" />
@@ -22,27 +25,30 @@
         <table class="data-table w-full min-w-max">
           <thead>
             <tr>
+              <th class="w-12">#</th>
               <th>{{ $t('expense.no') }}</th>
               <th>{{ $t('order.date') }}</th>
               <th>{{ $t('expense.title') }}</th>
+              <th>{{ $t('common.note') }}</th>
               <th>{{ $t('expense.category') }}</th>
               <th class="text-right">{{ $t('expense.amount') }}</th>
-              <th>{{ $t('stockImport.by') }}</th>
+              <th>{{ $t('stockImport.created_by') }}</th>
+              <th>{{ $t('stockImport.approved_by') }}</th>
               <th>{{ $t('product.status') }}</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="e in expenses" :key="e.expenseId">
+            <tr v-for="(e, idx) in expenses" :key="e.expenseId">
+              <td class="tnum text-ink-subtle">{{ (page - 1) * limit + idx + 1 }}</td>
               <td class="font-mono text-xs font-semibold">{{ e.expenseNo }}</td>
               <td class="text-xs text-ink-muted tnum whitespace-nowrap">{{ f.dateTime(e.createdAt) }}</td>
-              <td>
-                <span class="block font-medium">{{ e.title }}</span>
-                <span v-if="e.note" class="block text-xs text-ink-subtle max-w-xs truncate">{{ e.note }}</span>
-              </td>
+              <td class="font-medium max-w-[240px] truncate" :title="e.title">{{ e.title }}</td>
+              <td class="max-w-[200px] truncate" :class="e.note ? '' : 'text-ink-subtle'" :title="e.note || undefined">{{ e.note || '—' }}</td>
               <td><span class="badge-neutral">{{ $t(`expenseCategory.${e.category}`) }}</span></td>
               <td class="text-right tnum font-semibold">{{ f.money(e.amount) }}</td>
-              <td class="text-xs">{{ e.creator?.username }}<span v-if="e.approver" class="block text-ink-subtle">→ {{ e.approver.username }}</span></td>
+              <td>{{ e.creator?.username ?? '—' }}</td>
+              <td :class="e.approver ? '' : 'text-ink-subtle'">{{ e.approver?.username ?? '—' }}</td>
               <td><StatusBadge :status="e.status" group="approval" /></td>
               <td class="text-right whitespace-nowrap">
                 <template v-if="authStore.isAdmin && e.status === 'pending'">
@@ -54,7 +60,7 @@
           </tbody>
         </table>
       </div>
-      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" />
+      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" @update:page-size="setLimit" />
     </section>
 
     <AppModal v-model:open="modalOpen" :title="$t('expense.add')" size="sm">
@@ -112,7 +118,7 @@ const f = useFormat();
 const expenses = ref<Expense[]>([]);
 const total = ref(0);
 const page = ref(1);
-const limit = 25;
+const limit = ref(20);
 const status = ref(String(route.query.status ?? ''));
 const category = ref('');
 const loading = ref(false);
@@ -122,7 +128,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await expenseRepository.getExpenses({ search: search.value, status: status.value || undefined, category: category.value || undefined, page: page.value, limit });
+    const res = await expenseRepository.getExpenses({ search: search.value, status: status.value || undefined, category: category.value || undefined, page: page.value, limit: limit.value });
     expenses.value = res.expenses;
     total.value = res.total;
   } catch (err) {
@@ -134,6 +140,7 @@ const load = async () => {
 const reload = () => { page.value = 1; void load(); };
 const { input, search, onInput, clear } = useSearch(reload);
 const goTo = (p: number) => { page.value = p; void load(); };
+const setLimit = (n: number) => { limit.value = n; };
 
 const modalOpen = ref(false);
 const saving = ref(false);

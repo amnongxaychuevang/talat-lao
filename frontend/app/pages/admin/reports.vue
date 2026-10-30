@@ -1,10 +1,12 @@
 <template>
   <div class="flex flex-col gap-5 page-enter print-document">
-    <PageHeader :title="$t('nav.reports')" :subtitle="$t('report.range', { from: f.date(range.from), to: f.date(range.to) })">
+    <!-- Title and date range only on paper; on screen the toolbar sits on the left like the other pages -->
+    <PageHeader class="hidden print:flex" :title="$t('nav.reports')" :subtitle="$t('report.range', { from: f.date(range.from), to: f.date(range.to) })" />
+    <div class="flex flex-wrap items-center gap-2 print:hidden">
       <SearchInput v-if="active === 'stock'" v-model="stockInput" :placeholder="$t('product.search_placeholder')" @input="onStockInput" @clear="clearStock" />
       <DateRangeBar v-else :from="range.from" :to="range.to" @change="setRange" />
       <ExportButtons :path="exportTarget.path" :filters="exportTarget.filters" :file-name="exportTarget.file" printable />
-    </PageHeader>
+    </div>
 
     <div class="flex gap-1 border-b border-line overflow-x-auto" role="tablist">
       <button
@@ -117,12 +119,13 @@
       <section class="panel overflow-hidden">
         <div class="overflow-x-auto">
           <table class="data-table w-full min-w-max">
-            <thead><tr><th>{{ $t('product.sku') }}</th><th>{{ $t('product.name') }}</th><th>{{ $t('product.category') }}</th><th class="text-right">{{ $t('product.stock') }}</th><th class="text-right">{{ $t('product.cost') }}</th><th class="text-right">{{ $t('report.stock_value') }}</th></tr></thead>
+            <thead><tr><th class="w-12">#</th><th>{{ $t('product.sku') }}</th><th>{{ $t('product.name') }}</th><th>{{ $t('product.category') }}</th><th class="text-right">{{ $t('product.stock') }}</th><th class="text-right">{{ $t('product.cost') }}</th><th class="text-right">{{ $t('report.stock_value') }}</th></tr></thead>
             <tbody>
-              <tr v-for="s in stock.items" :key="s.productId">
+              <tr v-for="(s, i) in stock.items" :key="s.productId">
+                <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
                 <td class="font-mono text-xs">{{ s.sku }}</td>
                 <td>{{ s.name }}</td>
-                <td class="text-sm text-ink-muted">{{ s.category ?? '—' }}</td>
+                <td class="text-ink-muted">{{ s.category ?? '—' }}</td>
                 <td :class="['text-right tnum', s.stockQty <= 0 ? 'text-danger' : '']">{{ f.number(s.stockQty) }}</td>
                 <td class="text-right tnum text-ink-muted">{{ f.money(s.costPrice) }}</td>
                 <td class="text-right tnum font-semibold">{{ f.money(s.stockValue) }}</td>

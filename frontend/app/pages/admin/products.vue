@@ -1,14 +1,17 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.products')" :subtitle="authStore.isAdmin ? $t('product.subtitle_admin') : $t('product.subtitle_employee')">
-      <SearchInput v-model="input" :placeholder="$t('product.search_placeholder')" @input="onInput" @clear="clear" />
-      <select v-model="categoryId" class="input-field w-auto" :aria-label="$t('product.category')" @change="reload">
-        <option :value="undefined">{{ $t('shop.all_categories') }}</option>
-        <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
-      </select>
-      <label class="flex items-center gap-2 text-sm"><input v-model="includeInactive" type="checkbox" @change="reload" >{{ $t('product.show_hidden') }}</label>
-      <button type="button" class="btn-primary" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('product.add') }}</button>
-    </PageHeader>
+    <!-- Search and filters on the left; add on the right (same layout as the orders page) -->
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-2">
+        <SearchInput v-model="input" :placeholder="$t('product.search_placeholder')" @input="onInput" @clear="clear" />
+        <select v-model="categoryId" class="input-field w-auto" :aria-label="$t('product.category')" @change="reload">
+          <option :value="undefined">{{ $t('shop.all_categories') }}</option>
+          <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
+        </select>
+        <label class="flex items-center gap-2 text-sm"><input v-model="includeInactive" type="checkbox" @change="reload" >{{ $t('product.show_hidden') }}</label>
+      </div>
+      <button type="button" class="btn-primary self-start sm:self-auto" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('product.add') }}</button>
+    </div>
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !products.length" />
@@ -18,11 +21,15 @@
         <table class="data-table w-full min-w-max">
           <thead>
             <tr>
+              <th class="w-12">#</th>
               <th class="w-14" />
               <th>{{ $t('product.sku') }}</th>
               <th>{{ $t('product.name') }}</th>
+              <th>{{ $t('product.color') }}</th>
+              <th>{{ $t('product.size') }}</th>
               <th>{{ $t('product.category') }}</th>
               <th class="text-right">{{ $t('product.price') }}</th>
+              <th>{{ $t('product.promo_title') }}</th>
               <th class="text-right">{{ $t('product.stock') }}</th>
               <template v-if="authStore.isAdmin">
                 <th class="text-right">{{ $t('product.cost') }}</th>
@@ -33,7 +40,8 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in products" :key="p.productId">
+            <tr v-for="(p, i) in products" :key="p.productId">
+              <td class="tnum text-ink-subtle">{{ (page - 1) * limit + i + 1 }}</td>
               <td>
                 <div class="w-10 h-10 rounded bg-surface-2 overflow-hidden flex items-center justify-center">
                   <img v-if="media(p.imageUrl)" :src="media(p.imageUrl)!" :alt="p.name" class="w-full h-full object-cover" >
@@ -41,12 +49,15 @@
                 </div>
               </td>
               <td class="font-mono text-xs">{{ p.sku }}</td>
-              <td>
-                <span class="block font-medium">{{ p.name }}</span>
-                <span v-if="p.color || p.size" class="block text-xs text-ink-subtle">{{ [p.color, p.size].filter(Boolean).join(' · ') }}</span>
-              </td>
-              <td class="text-sm text-ink-muted">{{ p.category ?? '—' }}</td>
+              <td class="font-medium">{{ p.name }}</td>
+              <td :class="p.color ? '' : 'text-ink-subtle'">{{ p.color || '—' }}</td>
+              <td :class="p.size ? '' : 'text-ink-subtle'">{{ p.size || '—' }}</td>
+              <td class="text-ink-muted">{{ p.category ?? '—' }}</td>
               <td class="text-right tnum">{{ f.money(p.standardPrice) }}</td>
+              <td>
+                <span v-if="promoState(p)" :class="promoState(p)!.tone">{{ promoState(p)!.text }}</span>
+                <span v-else class="text-ink-subtle">—</span>
+              </td>
               <td :class="['text-right tnum font-semibold', (p.stockQty ?? 0) <= 0 ? 'text-danger' : (p.stockQty ?? 0) <= 5 ? 'text-warning' : '']">{{ f.number(p.stockQty) }}</td>
               <template v-if="authStore.isAdmin">
                 <td class="text-right tnum text-ink-muted">{{ f.money(p.costPrice) }}</td>
@@ -104,6 +115,34 @@
             <input v-model.number="form.stockQty" type="number" min="0" class="input-field tnum" >
             <span class="text-xs text-ink-subtle">{{ $t('product.stock_hint') }}</span>
           </label>
+          <!-- Promotion: price for a time; ends by itself -->
+          <fieldset class="sm:col-span-2 rounded border border-line p-3 grid gap-3 sm:grid-cols-3">
+            <legend class="px-1 text-sm font-semibold">🏷️ {{ $t('product.promo_title') }}</legend>
+            <!-- Price in kip or percent off: either one fills the other, so "20" cannot be mistaken for ₭20 -->
+            <div class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold">{{ $t('product.promo_price') }}</span>
+              <div class="flex items-center gap-2">
+                <input v-model.number="form.promoPrice" type="number" min="0" step="0.01" class="input-field tnum min-w-0" :placeholder="$t('product.promo_none')" :aria-label="$t('product.promo_price')" >
+                <input v-model="promoPercent" type="number" step="1" class="input-field tnum w-20 shrink-0" placeholder="%" :aria-label="$t('product.promo_percent')" >
+                <span class="text-sm font-semibold shrink-0">%</span>
+              </div>
+              <span v-if="hasPromoPrice" class="text-xs tnum text-ink-muted">{{ f.money(form.standardPrice) }} → <strong class="text-danger">{{ f.money(Number(form.promoPrice)) }}</strong></span>
+              <span v-if="belowCost" class="text-xs font-semibold text-danger">⚠️ {{ $t('product.promo_below_cost', { cost: f.money(form.costPrice) }) }}</span>
+            </div>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold">{{ $t('product.promo_starts') }}</span>
+              <input v-model="form.promoStartsAt" type="datetime-local" class="input-field tnum" :disabled="!hasPromoPrice" >
+              <span class="text-xs text-ink-subtle">{{ $t('product.promo_starts_hint') }}</span>
+            </label>
+            <label class="flex flex-col gap-1.5">
+              <span class="text-sm font-semibold">{{ $t('product.promo_ends') }}</span>
+              <input v-model="form.promoEndsAt" type="datetime-local" class="input-field tnum" :required="hasPromoPrice" :disabled="!hasPromoPrice" >
+            </label>
+            <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs text-ink-subtle">{{ $t('product.promo_hint') }}</span>
+              <button v-if="hasPromoPrice" type="button" class="btn-ghost px-2 text-danger text-xs" @click="clearPromo">{{ $t('product.promo_clear') }}</button>
+            </div>
+          </fieldset>
           <label class="flex flex-col gap-1.5 sm:col-span-2">
             <span class="text-sm font-semibold">{{ $t('product.image') }}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" class="input-field" @change="pickImage" >
@@ -125,7 +164,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
-import type { Category, Product, ProductInput } from '../../domain/models/Catalog';
+import { percentOff, type Category, type Product, type ProductInput } from '../../domain/models/Catalog';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
@@ -145,7 +184,7 @@ const products = ref<Product[]>([]);
 const categories = ref<Category[]>([]);
 const total = ref(0);
 const page = ref(1);
-const limit = ref(25);
+const limit = ref(20);
 const categoryId = ref<number | undefined>(undefined);
 const includeInactive = ref(false);
 const loading = ref(false);
@@ -175,8 +214,43 @@ const editing = ref<Product | null>(null);
 const saving = ref(false);
 const formError = ref('');
 const image = ref<File | null>(null);
-const empty = () => ({ sku: '', name: '', categoryId: null as number | null, color: '', size: '', standardPrice: 0, costPrice: 0, stockQty: 0, isActive: true });
+const empty = () => ({
+  sku: '', name: '', categoryId: null as number | null, color: '', size: '', standardPrice: 0, costPrice: 0, stockQty: 0, isActive: true,
+  // Promotion; '' = none. Dates are datetime-local values in the admin's own clock.
+  promoPrice: '' as number | '', promoStartsAt: '', promoEndsAt: '',
+});
 const form = reactive(empty());
+const hasPromoPrice = computed(() => form.promoPrice !== '' && form.promoPrice !== null);
+// Percent off and the promotion price are two views of one value; typing a percent sets a whole-kip price.
+const promoPercent = computed<number | ''>({
+  get: () => (hasPromoPrice.value && form.standardPrice ? percentOff(form.standardPrice, Number(form.promoPrice)) || '' : ''),
+  set: (value) => {
+    const pct = Number(value);
+    form.promoPrice = value === '' || !(pct > 0 && pct < 100) ? '' : Math.round((form.standardPrice * (100 - pct)) / 100);
+  },
+});
+// Selling under cost is allowed (clearance) but must be a choice, not a typo.
+const belowCost = computed(() => hasPromoPrice.value && form.costPrice > 0 && Number(form.promoPrice) < form.costPrice);
+const clearPromo = () => Object.assign(form, { promoPrice: '', promoStartsAt: '', promoEndsAt: '' });
+
+// <input type="datetime-local"> works in local time without a zone; the API takes ISO (UTC).
+const toLocalInput = (iso: string | null | undefined) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+};
+const fromLocalInput = (value: string) => (value ? new Date(value).toISOString() : null);
+
+// "Promo −20% until …" / "starts …" / "ended" next to the price in the list.
+const promoState = (p: Product) => {
+  // Admin gets the promotion as saved; staff only see one that is running.
+  const promo = p.promo ?? (p.promoPrice != null ? { price: p.promoPrice, startsAt: null, endsAt: p.promoEndsAt } : null);
+  if (!promo || promo.price == null || !promo.endsAt) return null;
+  const now = Date.now();
+  if (promo.startsAt && new Date(promo.startsAt).getTime() > now) return { tone: 'badge-info', text: t('product.promo_scheduled', { date: f.dateTime(promo.startsAt) }) };
+  if (new Date(promo.endsAt).getTime() <= now) return { tone: 'badge-neutral', text: t('product.promo_ended') };
+  return { tone: 'badge-warning', text: t('product.promo_running', { percent: percentOff(p.standardPrice, promo.price), date: f.dateTime(promo.endsAt) }) };
+};
 // Employees may rename an existing product, nothing else.
 const lockOthers = computed(() => !!editing.value && !authStore.isAdmin);
 
@@ -193,6 +267,7 @@ const openEdit = (p: Product) => {
   Object.assign(form, {
     sku: p.sku, name: p.name, categoryId: p.categoryId, color: p.color ?? '', size: p.size ?? '',
     standardPrice: p.standardPrice, costPrice: p.costPrice ?? 0, stockQty: p.stockQty ?? 0, isActive: p.isActive,
+    promoPrice: p.promo?.price ?? '', promoStartsAt: toLocalInput(p.promo?.startsAt), promoEndsAt: toLocalInput(p.promo?.endsAt),
   });
   image.value = null;
   formError.value = '';
@@ -202,6 +277,13 @@ const openEdit = (p: Product) => {
 const pickImage = (e: Event) => { image.value = (e.target as HTMLInputElement).files?.[0] ?? null; };
 
 const save = async () => {
+  if (authStore.isAdmin && belowCost.value) {
+    const sure = await dialog.confirm({
+      message: t('product.promo_below_cost_confirm', { price: f.money(Number(form.promoPrice)), cost: f.money(form.costPrice) }),
+      tone: 'danger',
+    });
+    if (!sure) return;
+  }
   saving.value = true;
   formError.value = '';
   try {
@@ -209,7 +291,14 @@ const save = async () => {
     if (lockOthers.value) input = { name: form.name };
     else {
       input = { sku: form.sku, name: form.name, categoryId: form.categoryId, color: form.color, size: form.size, standardPrice: form.standardPrice, isActive: form.isActive };
-      if (authStore.isAdmin) Object.assign(input, { costPrice: form.costPrice, stockQty: form.stockQty });
+      if (authStore.isAdmin) {
+        Object.assign(input, { costPrice: form.costPrice, stockQty: form.stockQty });
+        if (hasPromoPrice.value) {
+          Object.assign(input, { promoPrice: Number(form.promoPrice), promoStartsAt: fromLocalInput(form.promoStartsAt), promoEndsAt: fromLocalInput(form.promoEndsAt) });
+        } else if (editing.value?.promo?.price != null) {
+          input.promoPrice = null; // was on promotion, now cleared
+        }
+      }
     }
     let product = editing.value
       ? await catalogRepository.updateProduct(editing.value.productId, input)

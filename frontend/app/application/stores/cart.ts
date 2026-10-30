@@ -9,6 +9,10 @@ export interface CartItem {
   imageUrl: string | null;
   standardPrice: number;
   tiers: PriceTier[];
+  /** Running promotion when added or last refreshed; the server prices the order again anyway. */
+  promoPrice?: number | null;
+  /** The signed-in regular customer's percent off at that time. */
+  memberDiscount?: number | null;
   qty: number;
 }
 
@@ -24,7 +28,7 @@ export const useCartStore = defineStore('cart', {
 
   getters: {
     totalQty: (state) => state.items.reduce((t, i) => t + i.qty, 0),
-    lineTotal: () => (item: CartItem) => unitPriceFor(item.standardPrice, item.tiers, item.qty) * item.qty,
+    lineTotal: () => (item: CartItem) => unitPriceFor(item.standardPrice, item.tiers, item.qty, item.promoPrice, item.memberDiscount) * item.qty,
     subtotal(): number {
       return this.items.reduce((t, i) => t + this.lineTotal(i), 0);
     },
@@ -59,11 +63,11 @@ export const useCartStore = defineStore('cart', {
       if (n === 0) {
         if (index >= 0) this.items.splice(index, 1);
       } else if (index >= 0) {
-        this.items[index] = { ...this.items[index]!, qty: n, standardPrice: product.standardPrice, tiers: product.tiers };
+        this.items[index] = { ...this.items[index]!, qty: n, standardPrice: product.standardPrice, tiers: product.tiers, promoPrice: product.promoPrice, memberDiscount: product.memberDiscount };
       } else {
         this.items.push({
           productId: product.productId, sku: product.sku, name: product.name, imageUrl: product.imageUrl,
-          standardPrice: product.standardPrice, tiers: product.tiers, qty: n,
+          standardPrice: product.standardPrice, tiers: product.tiers, promoPrice: product.promoPrice, memberDiscount: product.memberDiscount, qty: n,
         });
       }
       this.save();
@@ -88,7 +92,7 @@ export const useCartStore = defineStore('cart', {
     refreshPrices(products: Product[]) {
       for (const product of products) {
         const item = this.items.find((i) => i.productId === product.productId);
-        if (item) Object.assign(item, { standardPrice: product.standardPrice, tiers: product.tiers, name: product.name, imageUrl: product.imageUrl });
+        if (item) Object.assign(item, { standardPrice: product.standardPrice, tiers: product.tiers, promoPrice: product.promoPrice, memberDiscount: product.memberDiscount, name: product.name, imageUrl: product.imageUrl });
       }
       this.save();
     },

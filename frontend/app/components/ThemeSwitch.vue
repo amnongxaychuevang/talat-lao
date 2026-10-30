@@ -1,6 +1,6 @@
 <template>
   <button
-    class="w-9 h-9 rounded flex items-center justify-center border border-line text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors"
+    class="w-9 h-9 rounded flex items-center justify-center text-ink-muted hover:text-ink hover:bg-surface-2 transition-colors"
     :title="isLight ? $t('theme.switch_to_dark') : $t('theme.switch_to_light')"
     :aria-label="isLight ? $t('theme.switch_to_dark') : $t('theme.switch_to_light')"
     @click="toggleTheme"

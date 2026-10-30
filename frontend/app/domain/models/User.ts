@@ -23,6 +23,8 @@ export interface Account extends ProfileAddress {
 
 /** A customer in the back office list, ranked by what they have bought. */
 export interface Customer extends Account {
+  /** Regular customer: percent off everything; null = none. */
+  discountPercent: number | null;
   totalOrders: number;
   totalSpent: number;
   lastOrderAt: string | null;

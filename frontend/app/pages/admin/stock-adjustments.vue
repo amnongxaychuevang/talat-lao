@@ -1,17 +1,20 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.stockAdjustments')" :subtitle="authStore.isAdmin ? $t('adjustment.subtitle_admin') : $t('adjustment.subtitle_employee')">
-      <SearchInput v-model="input" :placeholder="$t('adjustment.search_placeholder')" @input="onInput" @clear="clear" />
-      <select v-model="reason" class="input-field w-auto" :aria-label="$t('adjustment.reason')" @change="reload">
-        <option value="">{{ $t('adjustment.all_reasons') }}</option>
-        <option v-for="r in ADJUSTMENT_REASONS" :key="r" :value="r">{{ $t(`adjustmentReason.${r}`) }}</option>
-      </select>
-      <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
-        <option value="">{{ $t('common.all') }}</option>
-        <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
-      </select>
-      <button type="button" class="btn-primary" @click="openEditor"><AppIcon name="plus" class="h-4 w-4" />{{ $t('adjustment.add') }}</button>
-    </PageHeader>
+    <!-- Search and filters on the left; add on the right (same layout as the orders page) -->
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-2">
+        <SearchInput v-model="input" :placeholder="$t('adjustment.search_placeholder')" @input="onInput" @clear="clear" />
+        <select v-model="reason" class="input-field w-auto" :aria-label="$t('adjustment.reason')" @change="reload">
+          <option value="">{{ $t('adjustment.all_reasons') }}</option>
+          <option v-for="r in ADJUSTMENT_REASONS" :key="r" :value="r">{{ $t(`adjustmentReason.${r}`) }}</option>
+        </select>
+        <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
+          <option value="">{{ $t('common.all') }}</option>
+          <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
+        </select>
+      </div>
+      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor"><AppIcon name="plus" class="h-4 w-4" />{{ $t('adjustment.add') }}</button>
+    </div>
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading && !rows.length" />
@@ -21,30 +24,40 @@
         <table class="data-table w-full min-w-max">
           <thead>
             <tr>
+              <th class="w-12">#</th>
               <th>{{ $t('adjustment.no') }}</th>
               <th>{{ $t('order.date') }}</th>
               <th>{{ $t('adjustment.reason') }}</th>
               <th>{{ $t('stockImport.items') }}</th>
+              <th>{{ $t('common.note') }}</th>
               <th v-if="authStore.isAdmin" class="text-right">{{ $t('adjustment.value') }}</th>
-              <th>{{ $t('stockImport.by') }}</th>
+              <th>{{ $t('stockImport.created_by') }}</th>
+              <th>{{ $t('stockImport.approved_by') }}</th>
               <th>{{ $t('product.status') }}</th>
               <th />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="row in rows" :key="row.adjustmentId">
+            <tr v-for="(row, idx) in rows" :key="row.adjustmentId">
+              <td class="tnum text-ink-subtle">{{ (page - 1) * limit + idx + 1 }}</td>
               <td class="font-mono text-xs font-semibold">{{ row.adjustmentNo }}</td>
               <td class="text-xs text-ink-muted tnum whitespace-nowrap">{{ f.dateTime(row.createdAt) }}</td>
               <td><span :class="row.reason === 'count_correction' ? 'badge-info' : 'badge-warning'">{{ $t(`adjustmentReason.${row.reason}`) }}</span></td>
-              <td class="text-sm max-w-md">
+              <!-- One line; the full list is in the tooltip -->
+              <td class="max-w-[240px] truncate" :title="row.items.map((i) => `${i.sku} ${signed(i.qtyChange)}`).join(', ')">
                 <span v-for="(i, n) in row.items" :key="i.itemId">{{ n ? ', ' : '' }}{{ i.sku }} <strong :class="i.qtyChange < 0 ? 'text-danger' : 'text-success'">{{ signed(i.qtyChange) }}</strong></span>
-                <span v-if="row.note" class="block text-xs text-ink-subtle">{{ row.note }}</span>
               </td>
-              <td v-if="authStore.isAdmin" :class="['text-right tnum font-semibold', (row.status === 'approved' ? row.totalValue ?? 0 : preview(row)) < 0 ? 'text-danger' : 'text-success']">
-                {{ f.money(row.status === 'approved' ? row.totalValue : preview(row)) }}
-                <span v-if="row.status === 'pending'" class="block text-[11px] font-normal text-ink-subtle">{{ $t('adjustment.estimate') }}</span>
+              <td class="max-w-[200px] truncate" :class="row.note ? '' : 'text-ink-subtle'" :title="row.note || undefined">{{ row.note || '—' }}</td>
+              <!-- Pending rows show an estimate at today's cost, marked ≈ (hover for why) -->
+              <td
+                v-if="authStore.isAdmin"
+                :class="['text-right tnum font-semibold whitespace-nowrap', (row.status === 'approved' ? row.totalValue ?? 0 : preview(row)) < 0 ? 'text-danger' : 'text-success']"
+                :title="row.status === 'pending' ? $t('adjustment.estimate') : undefined"
+              >
+                <span v-if="row.status === 'pending'" class="font-normal text-ink-subtle">≈ </span>{{ f.money(row.status === 'approved' ? row.totalValue : preview(row)) }}
               </td>
-              <td class="text-xs">{{ row.createdBy }}<span v-if="row.approvedBy" class="block text-ink-subtle">→ {{ row.approvedBy }}</span></td>
+              <td>{{ row.createdBy }}</td>
+              <td :class="row.approvedBy ? '' : 'text-ink-subtle'">{{ row.approvedBy || '—' }}</td>
               <td><StatusBadge :status="row.status" group="approval" /></td>
               <td class="text-right whitespace-nowrap">
                 <template v-if="authStore.isAdmin && row.status === 'pending'">
@@ -56,7 +69,7 @@
           </tbody>
         </table>
       </div>
-      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" />
+      <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" @update:page-size="setLimit" />
     </section>
 
     <AppModal v-model:open="editorOpen" :title="$t('adjustment.add')" size="lg">
@@ -132,7 +145,7 @@ const f = useFormat();
 const rows = ref<StockAdjustment[]>([]);
 const total = ref(0);
 const page = ref(1);
-const limit = 20;
+const limit = ref(20);
 const status = ref(String(route.query.status ?? ''));
 const reason = ref('');
 const loading = ref(false);
@@ -146,7 +159,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await stockRepository.getStockAdjustments({ search: search.value, status: status.value || undefined, reason: reason.value || undefined, page: page.value, limit });
+    const res = await stockRepository.getStockAdjustments({ search: search.value, status: status.value || undefined, reason: reason.value || undefined, page: page.value, limit: limit.value });
     rows.value = res.adjustments;
     total.value = res.total;
   } catch (err) {
@@ -158,6 +171,7 @@ const load = async () => {
 const reload = () => { page.value = 1; void load(); };
 const { input, search, onInput, clear } = useSearch(reload);
 const goTo = (p: number) => { page.value = p; void load(); };
+const setLimit = (n: number) => { limit.value = n; };
 
 // ── New adjustment ──
 interface Line { productId: number; sku: string; name: string; stockQty: number; qtyChange: number }

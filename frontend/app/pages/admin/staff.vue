@@ -1,9 +1,16 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <PageHeader :title="$t('nav.staff')" :subtitle="$t('staff.subtitle')">
-      <SearchInput v-model="search" :placeholder="$t('staff.search_placeholder')" @clear="search = ''" />
-      <button type="button" class="btn-primary" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('staff.add') }}</button>
-    </PageHeader>
+    <!-- Search and role filter on the left; add on the right (same layout as the orders page) -->
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-wrap items-center gap-2">
+        <SearchInput v-model="search" :placeholder="$t('staff.search_placeholder')" @clear="search = ''" />
+        <select v-model="roleFilter" class="input-field w-auto" :aria-label="$t('staff.role')">
+          <option value="">{{ $t('common.all') }}</option>
+          <option v-for="r in STAFF_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
+        </select>
+      </div>
+      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('staff.add') }}</button>
+    </div>
 
     <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading" />
@@ -12,6 +19,7 @@
         <table class="data-table w-full min-w-max">
           <thead>
             <tr>
+              <th class="w-12">#</th>
               <th>{{ $t('auth.username') }}</th>
               <th>{{ $t('auth.full_name') }}</th>
               <th>{{ $t('staff.role') }}</th>
@@ -22,18 +30,23 @@
             </tr>
           </thead>
           <tbody>
-            <tr v-for="u in filtered" :key="u.userId">
+            <tr v-for="(u, i) in filtered" :key="u.userId">
+              <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
               <td class="font-semibold">{{ u.username }}</td>
               <td>{{ u.fullName ?? '—' }}</td>
               <td><span :class="u.role === 'admin' ? 'badge-info' : 'badge-neutral'">{{ $t(`role.${u.role}`) }}</span></td>
-              <td class="tnum text-sm">{{ u.phone ?? '—' }}</td>
+              <td class="tnum">{{ u.phone ?? '—' }}</td>
               <td class="text-xs text-ink-muted tnum">{{ u.lastLogin ? f.dateTime(u.lastLogin) : '—' }}</td>
               <td><span :class="u.isActive ? 'badge-success' : 'badge-danger'">{{ u.isActive ? $t('account.active') : $t('account.banned') }}</span></td>
-              <td class="text-right whitespace-nowrap">
-                <button type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="openEditor(u)"><AppIcon name="edit" class="h-4 w-4" /></button>
-                <button v-if="u.userId !== authStore.user?.userId" type="button" :class="['btn-ghost px-2', u.isActive ? 'text-danger' : '']" @click="toggleBan(u)">
-                  {{ u.isActive ? $t('account.ban') : $t('account.unban') }}
-                </button>
+              <!-- Fixed-width ban slot (kept empty on your own row) so the edit icons line up -->
+              <td>
+                <div class="flex items-center justify-end gap-1 whitespace-nowrap">
+                  <button type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="openEditor(u)"><AppIcon name="edit" class="h-4 w-4" /></button>
+                  <button v-if="u.userId !== authStore.user?.userId" type="button" :class="['btn-ghost px-2 w-20', u.isActive ? 'text-danger' : '']" @click="toggleBan(u)">
+                    {{ u.isActive ? $t('account.ban') : $t('account.unban') }}
+                  </button>
+                  <span v-else class="w-20" aria-hidden="true" />
+                </div>
               </td>
             </tr>
           </tbody>
@@ -93,12 +106,15 @@ const authStore = useAuthStore();
 const f = useFormat();
 const staff = ref<Account[]>([]);
 const search = ref('');
+const roleFilter = ref<Role | ''>('');
 const loading = ref(false);
 const error = ref('');
 
 const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
-  return q ? staff.value.filter((u) => `${u.username} ${u.fullName ?? ''} ${u.phone ?? ''}`.toLowerCase().includes(q)) : staff.value;
+  return staff.value.filter((u) =>
+    (!roleFilter.value || u.role === roleFilter.value)
+    && (!q || `${u.username} ${u.fullName ?? ''} ${u.phone ?? ''}`.toLowerCase().includes(q)));
 });
 
 const load = async () => {
