@@ -104,6 +104,19 @@ const submitSearch = () => {
   router.push({ path: '/', query: search ? { ...(route.path === '/' ? route.query : {}), search } : {} });
 };
 
+// On the shop front the list follows the box as you type (and comes back when the box is cleared);
+// on other pages it waits for Enter, so the page does not jump away mid-word.
+let typingTimer: ReturnType<typeof setTimeout> | null = null;
+watch(searchText, (value) => {
+  if (route.path !== '/') return;
+  if (typingTimer) clearTimeout(typingTimer);
+  const search = value.trim();
+  if (search === String(route.query.search ?? '')) return;
+  typingTimer = setTimeout(() => {
+    router.replace({ query: { ...route.query, search: search || undefined } });
+  }, search ? 400 : 0);
+});
+
 const menuOpen = ref(false);
 const accountEl = ref<HTMLElement | null>(null);
 const initial = computed(() => (authStore.user?.fullName || authStore.user?.username || '?').charAt(0).toUpperCase());

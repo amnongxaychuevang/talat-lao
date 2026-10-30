@@ -121,6 +121,7 @@
     "choose_district": "Choose a district"
   },
   "shop": {
+    "clear_search": "Clear the search, show all products",
     "member_discount": "You are a regular customer: {percent}% off everything (already in the price)",
     "promo_badge": "−{percent}%",
     "promo_until": "Until {date}",

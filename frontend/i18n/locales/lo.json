@@ -121,6 +121,7 @@
     "choose_district": "ເລືອກເມືອງ"
   },
   "shop": {
+    "clear_search": "ລ້າງການຄົ້ນຫາ ເບິ່ງສິນຄ້າທັງໝົດ",
     "member_discount": "ທ່ານເປັນລູກຄ້າປະຈຳ: ຫຼຸດ {percent}% ທຸກສິນຄ້າ (ລວມໃນລາຄາແລ້ວ)",
     "promo_badge": "−{percent}%",
     "promo_until": "ໂປຣຫາ {date}",
