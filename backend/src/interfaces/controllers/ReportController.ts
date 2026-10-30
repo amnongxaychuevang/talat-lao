@@ -3,6 +3,7 @@ import orderRepository from '../../infrastructure/repositories/OrderRepository';
 import auditLogRepository from '../../infrastructure/repositories/AuditLogRepository';
 import { parseRange, shopDayKey } from '../../domain/shopTime';
 import { isAdmin } from '../../domain/roles';
+import { LOW_STOCK_AT } from '../../domain/stockCost';
 import { audit, idParam, pageParams } from './http';
 
 const range = (req: any) => parseRange(req.query.from, req.query.to);
@@ -12,12 +13,12 @@ const range = (req: any) => parseRange(req.query.from, req.query.to);
 class ReportController {
   async dashboard(req: any, res: any, next: any) {
     try {
-      const [ordersByStatus, lowStock, pending] = await Promise.all([
+      const [ordersByStatus, low, pending] = await Promise.all([
         orderRepository.countByStatus(),
-        reportRepository.lowStock(),
+        reportRepository.lowStock(LOW_STOCK_AT),
         reportRepository.pendingApprovals(),
       ]);
-      const data: any = { ordersByStatus, lowStock, pending, generatedAt: new Date() };
+      const data: any = { ordersByStatus, lowStock: low.items, lowStockCount: low.count, lowStockAt: LOW_STOCK_AT, pending, generatedAt: new Date() };
 
       if (isAdmin(req.user.role)) {
         const today = shopDayKey(new Date());

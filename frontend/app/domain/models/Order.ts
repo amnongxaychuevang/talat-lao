@@ -143,3 +143,24 @@ export interface OrderActivity {
   newSlips: ActivityItem[];
   toPack: ActivityItem[];
 }
+
+/**
+ * A Lao phone as WhatsApp wants it (country code, digits only), or null if it is not a phone.
+ * "020 5551 2345" / "02055512345" / "2055512345" / "+856 20 5551 2345" → "8562055512345".
+ */
+export function whatsappNumber(phone: string | null | undefined): string | null {
+  const digits = (phone ?? '').replace(/\D/g, '');
+  if (digits.length < 8) return null;
+  if (digits.startsWith('856')) return digits;
+  if (digits.startsWith('0')) return `856${digits.slice(1)}`;
+  return `856${digits}`;
+}
+
+/** Which ready-made WhatsApp message fits a bill best right now. */
+export type WhatsAppTemplate = 'pay' | 'slip_rejected' | 'paid' | 'shipped' | 'ready_pickup';
+export function suggestedWhatsApp(order: Pick<Order, 'status' | 'slipStatus' | 'courier'>): WhatsAppTemplate | null {
+  if (order.status === 'cancelled') return null;
+  if (order.status === 'pending_payment') return order.slipStatus === 'rejected' ? 'slip_rejected' : 'pay';
+  if (order.status === 'shipped') return order.courier === 'pickup' ? 'ready_pickup' : 'shipped';
+  return 'paid';
+}

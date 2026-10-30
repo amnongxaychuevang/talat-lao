@@ -300,6 +300,7 @@
     "in_stock": "{count} in stock"
   },
   "product": {
+    "low_stock_only": "Low stock only",
     "promo_percent": "Percent off",
     "promo_below_cost": "Below cost ({cost})",
     "promo_below_cost_confirm": "Promotion price {price} is below cost {cost}: every piece will sell at a loss",
@@ -422,6 +423,7 @@
     "other": "Other"
   },
   "dashboard": {
+    "see_all": "See all",
     "title": "Today at the shop",
     "updated_at": "Updated {time}",
     "live": "Live",
@@ -435,7 +437,7 @@
     "slips_to_check": "Slips to check",
     "imports_to_approve": "Stock in to approve",
     "expenses_to_approve": "Expenses to approve",
-    "low_stock": "Running low (5 or fewer)",
+    "low_stock": "Running low ({count} or fewer)",
     "no_low_stock": "All products have stock",
     "top_products": "Best sellers this month",
     "adjustments_to_approve": "Stock adjustments to approve"
@@ -614,5 +616,19 @@
     "unreadable": "Slip is not clear",
     "wrong_account": "Sent to the wrong account",
     "duplicate": "Slip already used"
+  },
+  "whatsapp": {
+    "suggested": "Suggested",
+    "hint": "Opens WhatsApp to {phone} with the text filled in; check it and press send",
+    "label_pay": "Amount to transfer",
+    "label_slip_rejected": "Slip not accepted, send again",
+    "label_paid": "Payment received",
+    "label_shipped": "Shipped + parcel number",
+    "label_ready_pickup": "Ready for pickup",
+    "text_pay": "Hello {name} 🙏\nThank you for ordering from {shop}\nOrder: {orderNo}\nAmount to transfer: {total}\nAfter transferring, attach your slip here: {link}",
+    "text_slip_rejected": "Hello {name}\nThe slip for order {orderNo} was not accepted{reason}\nPlease send a new slip here: {link}",
+    "text_paid": "Hello {name} 🙏\nWe received your payment for order {orderNo} and are preparing it\nTrack your order: {link}",
+    "text_shipped": "Hello {name} 🚚\nOrder {orderNo} has been sent with {courier}\nParcel number: {trackingNo}\nTrack your order: {link}",
+    "text_ready_pickup": "Hello {name} 🛍️\nOrder {orderNo} is ready, you can pick it up at the shop\nDetails: {link}"
   }
 }

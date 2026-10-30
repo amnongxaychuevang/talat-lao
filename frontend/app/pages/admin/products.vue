@@ -9,6 +9,7 @@
           <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
         </select>
         <label class="flex items-center gap-2 text-sm"><input v-model="includeInactive" type="checkbox" @change="reload" >{{ $t('product.show_hidden') }}</label>
+        <label class="flex items-center gap-2 text-sm"><input v-model="lowStockOnly" type="checkbox" @change="reload" >{{ $t('product.low_stock_only') }}</label>
       </div>
       <button type="button" class="btn-primary self-start sm:self-auto" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('product.add') }}</button>
     </div>
@@ -162,6 +163,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
 import { percentOff, type Category, type Product, type ProductInput } from '../../domain/models/Catalog';
@@ -187,6 +189,8 @@ const page = ref(1);
 const limit = ref(20);
 const categoryId = ref<number | undefined>(undefined);
 const includeInactive = ref(false);
+// ?lowStock=1 comes from the dashboard's low stock list.
+const lowStockOnly = ref(useRoute().query.lowStock === '1');
 const loading = ref(false);
 const error = ref('');
 
@@ -194,7 +198,7 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const res = await catalogRepository.getProducts({ search: search.value, categoryId: categoryId.value, includeInactive: includeInactive.value || undefined, page: page.value, limit: limit.value });
+    const res = await catalogRepository.getProducts({ search: search.value, categoryId: categoryId.value, includeInactive: includeInactive.value || undefined, lowStock: lowStockOnly.value || undefined, page: page.value, limit: limit.value });
     products.value = res.products;
     total.value = res.total;
   } catch (err) {

@@ -7,6 +7,7 @@
     <template v-else>
       <PageHeader :title="order.orderNo" :subtitle="`${f.dateTime(order.createdAt)} · ${$t(order.channel === 'staff' ? 'order.channel_staff' : 'order.channel_online')}${order.createdBy ? ' · ' + order.createdBy : ''}`">
         <StatusBadge :status="order.status" />
+        <WhatsAppButton :order="order" />
         <button
           v-for="s in order.nextStatuses ?? []"
           :key="s"
@@ -180,6 +181,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ProductPicker from '../../../components/admin/ProductPicker.vue';
 import SlipReview from '../../../components/admin/SlipReview.vue';
+import WhatsAppButton from '../../../components/admin/WhatsAppButton.vue';
 import { orderRepository } from '../../../infrastructure/api/OrderRepository';
 import { EDITABLE_STATUSES, ITEM_STATUSES, type Order, type OrderItemStatus, type OrderStatus } from '../../../domain/models/Order';
 import { COURIERS, type Courier, type Product } from '../../../domain/models/Catalog';

@@ -26,7 +26,7 @@ export const catalogRepository = {
   },
 
   // Products
-  async getProducts(params: ListParams & { categoryId?: number; includeInactive?: boolean } = {}) {
+  async getProducts(params: ListParams & { categoryId?: number; includeInactive?: boolean; lowStock?: boolean } = {}) {
     const res = await useApiClient()<ApiResponse<Paged<'products', Product>>>(withQuery(API_ENDPOINTS.products.list, params));
     return res.data;
   },

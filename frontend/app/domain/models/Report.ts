@@ -40,6 +40,9 @@ export interface TopProduct {
 export interface Dashboard {
   ordersByStatus: Partial<Record<OrderStatus, number>>;
   lowStock: { productId: number; sku: string; name: string; stockQty: number }[];
+  /** How many products on sale are at or under lowStockAt pieces (the list above is the first few). */
+  lowStockCount: number;
+  lowStockAt: number;
   pending: { stockImports: number; stockAdjustments: number; expenses: number; slipsToCheck: number };
   generatedAt: string;
   today?: SalesSummary;

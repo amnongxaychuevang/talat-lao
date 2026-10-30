@@ -7,6 +7,7 @@ import { fail, notFound } from '../../domain/errors';
 import { assertValidPromotion, percentOff } from '../../domain/pricing';
 import { BEST_SELLER_DAYS, groupProducts, priceRange, rankBestSellers } from '../../domain/productGroups';
 import { PAID_STATUSES } from '../../domain/orderRules';
+import { LOW_STOCK_AT } from '../../domain/stockCost';
 import { audit, idParam, pageParams } from './http';
 
 const PROMO_FIELDS = ['promoPrice', 'promoStartsAt', 'promoEndsAt'] as const;
@@ -72,8 +73,9 @@ class ProductController {
       const result = await productRepository.list({
         search, page, limit,
         categoryId: req.query.categoryId ? idParam(req.query.categoryId) : undefined,
-        // Hidden products are for the back office only.
+        // Hidden products are for the back office only, and so is the low stock filter (stock is staff-only).
         includeInactive: isSalesDesk(role) && req.query.includeInactive === 'true',
+        lowStockAt: isSalesDesk(role) && req.query.lowStock === 'true' ? LOW_STOCK_AT : undefined,
       });
       const prices = await viewerPrices(req, result.products.map((p) => p.productId));
       res.json({

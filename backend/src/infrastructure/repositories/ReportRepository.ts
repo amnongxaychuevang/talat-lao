@@ -250,13 +250,14 @@ class ReportRepository {
   }
 
   // ─── Live dashboard pieces ───────────────────────────────
-  lowStock(limit = 10) {
-    return prisma.product.findMany({
-      where: { isActive: true, stockQty: { lte: 5 } },
-      orderBy: { stockQty: 'asc' },
-      take: limit,
-      select: { productId: true, sku: true, name: true, stockQty: true },
-    });
+  /** Products on sale with at most `threshold` pieces: the lowest first, and how many there are in all. */
+  async lowStock(threshold: number, limit = 10) {
+    const where = { isActive: true, stockQty: { lte: threshold } };
+    const [items, count] = await Promise.all([
+      prisma.product.findMany({ where, orderBy: { stockQty: 'asc' }, take: limit, select: { productId: true, sku: true, name: true, stockQty: true } }),
+      prisma.product.count({ where }),
+    ]);
+    return { items, count };
   }
 
   async pendingApprovals() {

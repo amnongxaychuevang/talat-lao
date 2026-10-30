@@ -20,13 +20,14 @@ export interface ProductInput {
 const withCategory = { category: { select: { categoryId: true, name: true } } } as const;
 
 class ProductRepository {
-  async list({ search = '', categoryId, includeInactive = false, inStockOnly = false, page = 1, limit = 50 }: {
-    search?: string; categoryId?: number; includeInactive?: boolean; inStockOnly?: boolean; page?: number; limit?: number;
+  async list({ search = '', categoryId, includeInactive = false, inStockOnly = false, lowStockAt, page = 1, limit = 50 }: {
+    search?: string; categoryId?: number; includeInactive?: boolean; inStockOnly?: boolean; lowStockAt?: number; page?: number; limit?: number;
   } = {}) {
     const where: any = {};
     if (!includeInactive) where.isActive = true;
     if (categoryId) where.categoryId = categoryId;
     if (inStockOnly) where.stockQty = { gt: 0 };
+    if (lowStockAt !== undefined) where.stockQty = { lte: lowStockAt };
     if (search) {
       where.OR = [
         { name: { contains: search } },
@@ -42,7 +43,8 @@ class ProductRepository {
         where,
         skip: (page - 1) * limit,
         take: limit,
-        orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
+        // The low stock list reads best emptiest first.
+        orderBy: lowStockAt !== undefined ? [{ stockQty: 'asc' }, { name: 'asc' }] : [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
         include: withCategory,
       }),
       prisma.product.count({ where }),

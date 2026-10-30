@@ -25,3 +25,7 @@ export const checkAdjustmentLines = (lines: { productId: number; qtyChange: numb
   if (new Set(lines.map((l) => l.productId)).size !== lines.length) throw fail('Each product can appear only once');
   if (lines.some((l) => !l.qtyChange)) throw fail('Quantity change cannot be 0');
 };
+
+// "ໃກ້ໝົດ": an active product with this many pieces or fewer shows on the dashboard,
+// counts on the back office menu, and is what the product list's "low stock" filter finds.
+export const LOW_STOCK_AT = 5;

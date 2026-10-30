@@ -54,7 +54,10 @@
 
         <!-- Low stock -->
         <section class="panel overflow-hidden">
-          <h2 class="px-5 py-3 border-b border-line font-bold">{{ $t('dashboard.low_stock') }}</h2>
+          <header class="px-5 py-3 border-b border-line flex items-center justify-between gap-3">
+            <h2 class="font-bold">{{ $t('dashboard.low_stock', { count: dash.lowStockAt }) }} <span v-if="dash.lowStockCount" class="badge-danger tnum">{{ dash.lowStockCount }}</span></h2>
+            <NuxtLink v-if="dash.lowStockCount" to="/admin/products?lowStock=1" class="text-sm font-semibold text-primary-ink hover:underline">{{ $t('dashboard.see_all') }}</NuxtLink>
+          </header>
           <p v-if="!dash.lowStock.length" class="px-5 py-6 text-sm text-ink-subtle">{{ $t('dashboard.no_low_stock') }}</p>
           <table v-else class="data-table w-full">
             <tbody>
