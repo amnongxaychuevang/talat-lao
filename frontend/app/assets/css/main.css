@@ -106,7 +106,7 @@
     @apply px-3 py-1.5 text-[13px] leading-5;
   }
   /* Row buttons sit inside the 20px line, so a row with actions is as tall as one without. */
-  tbody td :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-accent) {
+  tbody td :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-accent, .icon-btn, .icon-btn-success, .icon-btn-danger) {
     @apply min-h-7 py-0 -my-1;
   }
   tbody td .input-field {
@@ -210,6 +210,44 @@
     background-color: rgb(var(--warning-soft));
     border-color: rgb(var(--warning-line));
     color: rgb(var(--warning));
+  }
+
+  /* Small square icon buttons for table rows (edit / approve / reject); give them a title for the tooltip. */
+  .icon-btn {
+    @apply inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    background-color: rgb(var(--surface));
+    border-color: rgb(var(--line-strong));
+    color: rgb(var(--ink-muted));
+  }
+  .icon-btn:hover:not(:disabled) {
+    background-color: rgb(var(--surface-2));
+    color: rgb(var(--ink));
+  }
+  .icon-btn:focus-visible {
+    outline: none;
+    box-shadow: var(--focus-ring);
+  }
+  .icon-btn-success {
+    @apply icon-btn;
+    background-color: rgb(var(--success-soft));
+    border-color: rgb(var(--success-line));
+    color: rgb(var(--success));
+  }
+  .icon-btn-success:hover:not(:disabled) {
+    background-color: rgb(var(--success));
+    border-color: rgb(var(--success));
+    color: rgb(var(--surface));
+  }
+  .icon-btn-danger {
+    @apply icon-btn;
+    background-color: rgb(var(--danger-soft));
+    border-color: rgb(var(--danger-line));
+    color: rgb(var(--danger));
+  }
+  .icon-btn-danger:hover:not(:disabled) {
+    background-color: rgb(var(--danger));
+    border-color: rgb(var(--danger));
+    color: rgb(var(--surface));
   }
 
   /* ── Inputs ──────────────────────────────────────────── */

@@ -50,10 +50,10 @@
               <td>{{ e.creator?.username ?? '—' }}</td>
               <td :class="e.approver ? '' : 'text-ink-subtle'">{{ e.approver?.username ?? '—' }}</td>
               <td><StatusBadge :status="e.status" group="approval" /></td>
-              <td class="text-right whitespace-nowrap">
+              <td class="text-right whitespace-nowrap space-x-1.5">
                 <template v-if="authStore.isAdmin && e.status === 'pending'">
-                  <button type="button" class="btn-ghost px-2 text-success" :title="$t('approval.approve')" :aria-label="$t('approval.approve')" @click="decide(e, 'approve')"><AppIcon name="check" class="h-4 w-4" /></button>
-                  <button type="button" class="btn-ghost px-2 text-danger" :title="$t('approval.reject')" :aria-label="$t('approval.reject')" @click="decide(e, 'reject')"><AppIcon name="close" class="h-4 w-4" /></button>
+                  <button type="button" class="icon-btn-success" :title="$t('approval.approve')" :aria-label="$t('approval.approve')" @click="decide(e, 'approve')"><AppIcon name="check" class="h-4 w-4" /></button>
+                  <button type="button" class="icon-btn-danger" :title="$t('approval.reject')" :aria-label="$t('approval.reject')" @click="decide(e, 'reject')"><AppIcon name="close" class="h-4 w-4" /></button>
                 </template>
               </td>
             </tr>
