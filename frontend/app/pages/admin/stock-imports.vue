@@ -52,8 +52,8 @@
                 <template v-if="row.status === 'pending'">
                   <button type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="openEditor(row)"><AppIcon name="edit" class="h-4 w-4" /></button>
                   <template v-if="authStore.isAdmin">
-                    <button type="button" class="btn-primary px-3" @click="decide(row, 'approve')">{{ $t('approval.approve') }}</button>
-                    <button type="button" class="btn-ghost px-2 text-danger" @click="decide(row, 'reject')">{{ $t('approval.reject') }}</button>
+                    <button type="button" class="btn-ghost px-2 text-success" @click="decide(row, 'approve')"><AppIcon name="check" class="h-4 w-4" />{{ $t('approval.approve') }}</button>
+                    <button type="button" class="btn-ghost px-2 text-danger" @click="decide(row, 'reject')"><AppIcon name="close" class="h-4 w-4" />{{ $t('approval.reject') }}</button>
                   </template>
                 </template>
               </td>
