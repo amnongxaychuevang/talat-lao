@@ -24,6 +24,8 @@ export interface Product {
   color: string | null;
   size: string | null;
   imageUrl: string | null;
+  /** Plain text for the product page (line breaks kept). */
+  description: string | null;
   standardPrice: number;
   /** The viewer's price for one piece (their own step price for a customer). */
   price: number;
@@ -58,6 +60,19 @@ export interface ProductGroup {
   variants: Product[];
 }
 
+/** An extra photo for the product page; imageId is null for a variant's main photo. */
+export interface ProductPhoto {
+  imageId: number | null;
+  productId: number;
+  url: string;
+}
+
+/** The product page: the whole family, its photos (main photo of each variant first) and description. */
+export interface ProductFamily extends ProductGroup {
+  description: string | null;
+  images: ProductPhoto[];
+}
+
 /** A shop card in the "ຂາຍດີ" row: its rank only, never how many sold. */
 export interface RankedProductGroup extends ProductGroup {
   rank: number;
@@ -73,6 +88,7 @@ export interface ProductInput {
   costPrice?: number;
   stockQty?: number;
   isActive?: boolean;
+  description?: string | null;
   /** Admin only; null clears the promotion. Dates are ISO strings. */
   promoPrice?: number | null;
   promoStartsAt?: string | null;

@@ -5,7 +5,7 @@ import { presentProduct } from '../../application/presenters/ProductPresenter';
 import { ROLES, isAdmin, isSalesDesk } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
 import { assertValidPromotion, percentOff } from '../../domain/pricing';
-import { BEST_SELLER_DAYS, groupProducts, priceRange, rankBestSellers } from '../../domain/productGroups';
+import { BEST_SELLER_DAYS, MAX_PRODUCT_IMAGES, groupKey, groupProducts, priceRange, rankBestSellers } from '../../domain/productGroups';
 import { PAID_STATUSES } from '../../domain/orderRules';
 import { LOW_STOCK_AT } from '../../domain/stockCost';
 import { audit, idParam, pageParams } from './http';
@@ -137,6 +137,59 @@ class ProductController {
     }
   }
 
+  // Product page (shareable link): the whole family with its photos and description, priced for the viewer.
+  async family(req: any, res: any, next: any) {
+    try {
+      const role = req.user?.role;
+      const productId = idParam(req.params.id);
+      const items = await productRepository.findFamily(productId, { includeInactive: isSalesDesk(role) });
+      const selected = items.find((p) => p.productId === productId);
+      if (!selected) throw notFound('Product not found');
+      const prices = await viewerPrices(req, items.map((p) => p.productId));
+      // Main photo of each colour/size first, then its extra photos; the same file only once.
+      const seen = new Set<string>();
+      const images = items.flatMap((p) => [
+        ...(p.imageUrl ? [{ imageId: null as number | null, productId: p.productId, url: p.imageUrl }] : []),
+        ...p.images.map((img) => ({ imageId: img.imageId as number | null, productId: p.productId, url: img.url })),
+      ]).filter((img) => !seen.has(img.url) && seen.add(img.url));
+      const description = [selected, ...items].map((p) => p.description?.trim()).find(Boolean) ?? null;
+      res.json({ success: true, data: { productId, group: { ...presentGroup(groupKey(selected), items, role, prices), description, images } } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  async addImage(req: any, res: any, next: any) {
+    let saved: string | null = null;
+    try {
+      const productId = idParam(req.params.id);
+      if (!(await productRepository.findById(productId))) throw notFound('Product not found');
+      const count = await productRepository.countImages(productId);
+      if (count >= MAX_PRODUCT_IMAGES) throw fail(`A product can have at most ${MAX_PRODUCT_IMAGES} extra photos`);
+      saved = await saveProductImage(req.file.buffer, req.file.mimetype);
+      const image = await productRepository.addImage(productId, saved, count);
+      audit(req, 'create', 'product_image', image.imageId, { productId, url: saved });
+      res.status(201).json({ success: true, data: { images: await productRepository.imagesOf(productId) } });
+    } catch (error) {
+      if (saved) await removePublicFile(saved);
+      next(error);
+    }
+  }
+
+  async removeImage(req: any, res: any, next: any) {
+    try {
+      const productId = idParam(req.params.id);
+      const image = await productRepository.findImage(idParam(req.params.imageId));
+      if (!image || image.productId !== productId) throw notFound('Photo not found');
+      await productRepository.deleteImage(image.imageId);
+      await removePublicFile(image.url);
+      audit(req, 'delete', 'product_image', image.imageId, { productId, url: image.url });
+      res.json({ success: true, data: { images: await productRepository.imagesOf(productId) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async stockSummary(req: any, res: any, next: any) {
     try {
       res.json({ success: true, data: await productRepository.stockSummary() });
@@ -213,8 +266,10 @@ class ProductController {
       const productId = idParam(req.params.id);
       const product = await productRepository.findById(productId);
       if (!product) throw notFound('Product not found');
-      await productRepository.delete(productId);
+      const gallery = await productRepository.imagesOf(productId);
+      await productRepository.delete(productId); // the photo rows go with it (cascade); the files below
       await removePublicFile(product.imageUrl);
+      for (const image of gallery) await removePublicFile(image.url);
       audit(req, 'delete', 'product', productId, { sku: product.sku, name: product.name });
       res.json({ success: true, message: 'Product deleted' });
     } catch (error) {

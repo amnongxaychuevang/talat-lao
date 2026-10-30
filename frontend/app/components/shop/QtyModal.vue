@@ -73,6 +73,11 @@
         <span class="text-ink-muted">{{ $t('shop.unit_price') }} {{ f.money(unit) }}</span>
         <span class="text-lg font-bold text-primary-ink tnum">{{ f.money(unit * validQty) }}</span>
       </div>
+
+      <!-- The product page: more photos, the description, and a link to share -->
+      <NuxtLink v-if="!onProductPage" :to="`/product/${product.productId}`" class="self-start text-sm font-semibold text-primary-ink hover:underline" @click="close">
+        {{ $t('product_page.open') }} →
+      </NuxtLink>
     </form>
 
     <template #footer>
@@ -87,6 +92,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import type { Product, ProductGroup } from '../../domain/models/Catalog';
 import { percentOff, unitPriceFor } from '../../domain/models/Catalog';
 import { useCartStore } from '../../application/stores/cart';
@@ -96,6 +102,9 @@ const props = defineProps<{ group: ProductGroup | null }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
 
 const cart = useCartStore();
+const route = useRoute();
+// Already on a product page: no link to it.
+const onProductPage = computed(() => route.path.startsWith('/product/'));
 const f = useFormat();
 const qty = ref(1);
 const qtyInput = ref<HTMLInputElement | null>(null);

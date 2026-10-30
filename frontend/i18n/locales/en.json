@@ -300,6 +300,11 @@
     "in_stock": "{count} in stock"
   },
   "product": {
+    "description": "Description",
+    "description_hint": "e.g. fabric, sizing, care… shown on the product page",
+    "gallery": "More photos (product page)",
+    "gallery_add": "Add photo",
+    "gallery_hint": "Saved straight away, no need to save the form. The main photo always comes first",
     "low_stock_only": "Low stock only",
     "promo_percent": "Percent off",
     "promo_below_cost": "Below cost ({cost})",
@@ -630,5 +635,16 @@
     "text_paid": "Hello {name} 🙏\nWe received your payment for order {orderNo} and are preparing it\nTrack your order: {link}",
     "text_shipped": "Hello {name} 🚚\nOrder {orderNo} has been sent with {courier}\nParcel number: {trackingNo}\nTrack your order: {link}",
     "text_ready_pickup": "Hello {name} 🛍️\nOrder {orderNo} is ready, you can pick it up at the shop\nDetails: {link}"
+  },
+  "product_page": {
+    "back": "Back to the shop",
+    "not_found": "This product was not found or is no longer sold",
+    "photo_n": "Photo {n}",
+    "choose": "Choose and add to cart",
+    "share": "Share:",
+    "copy_link": "Copy link",
+    "copied": "Link copied",
+    "details": "Product details",
+    "open": "See details and share"
   }
 }

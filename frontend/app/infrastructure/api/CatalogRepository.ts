@@ -1,7 +1,7 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
-import type { Category, Product, ProductGroup, ProductInput, Province, RankedProductGroup, ShippingRate, Courier } from '../../domain/models/Catalog';
+import type { Category, Product, ProductGroup, ProductFamily, ProductInput, ProductPhoto, Province, RankedProductGroup, ShippingRate, Courier } from '../../domain/models/Catalog';
 
 // Shop front and product admin: categories, products, couriers and the address lists.
 export const catalogRepository = {
@@ -63,6 +63,25 @@ export const catalogRepository = {
     form.append('image', file);
     const res = await useApiClient()<ApiResponse<{ product: Product }>>(path(API_ENDPOINTS.products.image, { id: productId }), { method: 'POST', body: form });
     return res.data.product;
+  },
+
+  /** Product page: the family of this product, priced for the viewer, with photos and description. */
+  async getProductFamily(productId: number) {
+    const res = await useApiClient()<ApiResponse<{ productId: number; group: ProductFamily }>>(path(API_ENDPOINTS.products.family, { id: productId }));
+    return res.data;
+  },
+
+  /** Extra photos of one product (admin). Each call returns the product's photos as they are now. */
+  async addProductPhoto(productId: number, file: File) {
+    const form = new FormData();
+    form.append('image', file);
+    const res = await useApiClient()<ApiResponse<{ images: ProductPhoto[] }>>(path(API_ENDPOINTS.products.images, { id: productId }), { method: 'POST', body: form });
+    return res.data.images;
+  },
+
+  async deleteProductPhoto(productId: number, imageId: number) {
+    const res = await useApiClient()<ApiResponse<{ images: ProductPhoto[] }>>(path(API_ENDPOINTS.products.imageDetail, { id: productId, imageId }), { method: 'DELETE' });
+    return res.data.images;
   },
 
   async deleteProduct(productId: number) {

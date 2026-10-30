@@ -1,5 +1,6 @@
 import prisma from '../database/PrismaClient';
 import { fail } from '../../domain/errors';
+import { groupKey } from '../../domain/productGroups';
 
 export interface ProductInput {
   sku?: string;
@@ -8,6 +9,7 @@ export interface ProductInput {
   color?: string | null;
   size?: string | null;
   imageUrl?: string | null;
+  description?: string | null;
   standardPrice?: number;
   costPrice?: number;
   stockQty?: number;
@@ -93,6 +95,39 @@ class ProductRepository {
       _sum: { qty: true },
     });
     return new Map(rows.map((r) => [r.productId, r._sum.qty ?? 0]));
+  }
+
+  /** The product's family (same name in the same category, as on the shop card), each with its extra photos. */
+  async findFamily(productId: number, { includeInactive = false } = {}) {
+    const product = await prisma.product.findUnique({ where: { productId } });
+    if (!product) return [];
+    const candidates = await prisma.product.findMany({
+      where: { categoryId: product.categoryId, ...(includeInactive ? {} : { isActive: true }) },
+      orderBy: [{ color: 'asc' }, { productId: 'asc' }],
+      include: { ...withCategory, images: { orderBy: [{ sortOrder: 'asc' }, { imageId: 'asc' }] } },
+    });
+    const key = groupKey(product);
+    return candidates.filter((p) => groupKey(p) === key);
+  }
+
+  countImages(productId: number) {
+    return prisma.productImage.count({ where: { productId } });
+  }
+
+  addImage(productId: number, url: string, sortOrder: number) {
+    return prisma.productImage.create({ data: { productId, url, sortOrder } });
+  }
+
+  findImage(imageId: number) {
+    return prisma.productImage.findUnique({ where: { imageId } });
+  }
+
+  deleteImage(imageId: number) {
+    return prisma.productImage.delete({ where: { imageId } });
+  }
+
+  imagesOf(productId: number) {
+    return prisma.productImage.findMany({ where: { productId }, orderBy: [{ sortOrder: 'asc' }, { imageId: 'asc' }] });
   }
 
   findById(productId: number) {

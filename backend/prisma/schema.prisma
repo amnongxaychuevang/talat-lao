@@ -155,6 +155,8 @@ model Product {
   color         String?   @db.VarChar(50)
   size          String?   @db.VarChar(50)
   imageUrl      String?   @map("image_url") @db.VarChar(255)
+  // Shown on the product page (plain text, line breaks kept): material, sizing, care…
+  description   String?   @db.Text
   // Shop front price; customers without their own price list pay this.
   standardPrice Decimal   @map("standard_price") @db.Decimal(12, 2)
   // Weighted-average cost per piece, admin only. Updated when a stock import is approved.
@@ -175,9 +177,24 @@ model Product {
   orderItems      OrderItem[]
   importItems     StockImportItem[]
   adjustmentItems StockAdjustmentItem[]
+  images          ProductImage[]
 
   @@index([categoryId])
   @@map("products")
+}
+
+// Extra photos for the product page, after the main imageUrl. Files live under /uploads/products.
+model ProductImage {
+  imageId   Int      @id @default(autoincrement()) @map("image_id")
+  productId Int      @map("product_id")
+  url       String   @db.VarChar(255)
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
 }
 
 // Step price of one product for one customer: buying minQty pieces or more costs `price` each.

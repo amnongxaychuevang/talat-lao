@@ -106,6 +106,10 @@
           <span class="text-sm font-semibold">{{ $t('product.size') }}</span>
           <input v-model.trim="form.size" class="input-field" maxlength="50" :disabled="lockOthers" >
         </label>
+        <label class="flex flex-col gap-1.5 sm:col-span-2">
+          <span class="text-sm font-semibold">{{ $t('product.description') }}</span>
+          <textarea v-model="form.description" rows="4" class="input-field" maxlength="5000" :placeholder="$t('product.description_hint')" :disabled="lockOthers" />
+        </label>
         <template v-if="authStore.isAdmin">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('product.cost') }}</span>
@@ -148,6 +152,23 @@
             <span class="text-sm font-semibold">{{ $t('product.image') }}</span>
             <input type="file" accept="image/jpeg,image/png,image/webp" class="input-field" @change="pickImage" >
           </label>
+          <!-- Extra photos for the product page (saved straight away, not with the form) -->
+          <div v-if="editing" class="sm:col-span-2 flex flex-col gap-2">
+            <span class="text-sm font-semibold">{{ $t('product.gallery') }} <span class="font-normal text-ink-subtle tnum">({{ photos.length }}/{{ MAX_PHOTOS }})</span></span>
+            <div class="flex flex-wrap gap-2">
+              <div v-for="p in photos" :key="p.imageId!" class="relative w-20 h-20 rounded border border-line overflow-hidden bg-surface-2">
+                <img :src="media(p.url)!" alt="" class="w-full h-full object-cover">
+                <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-danger text-white flex items-center justify-center" :aria-label="$t('common.delete')" @click="removePhoto(p.imageId!)">
+                  <AppIcon name="close" class="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <label v-if="photos.length < MAX_PHOTOS" :class="['w-20 h-20 rounded border-2 border-dashed border-line-strong flex flex-col items-center justify-center text-xs text-ink-muted cursor-pointer hover:border-primary', uploadingPhotos ? 'opacity-50 pointer-events-none' : '']">
+                <AppIcon name="plus" class="h-5 w-5" />{{ uploadingPhotos ? $t('common.saving') : $t('product.gallery_add') }}
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" @change="addPhotos" >
+              </label>
+            </div>
+            <span class="text-xs text-ink-subtle">{{ $t('product.gallery_hint') }}</span>
+          </div>
         </template>
         <p v-else-if="!editing" class="sm:col-span-2 text-xs text-ink-subtle">{{ $t('product.employee_create_hint') }}</p>
         <label v-if="!lockOthers" class="flex items-center gap-2 text-sm sm:col-span-2"><input v-model="form.isActive" type="checkbox" >{{ $t('product.on_sale') }}</label>
@@ -166,7 +187,7 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
-import { percentOff, type Category, type Product, type ProductInput } from '../../domain/models/Catalog';
+import { percentOff, type Category, type Product, type ProductInput, type ProductPhoto } from '../../domain/models/Catalog';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
@@ -219,7 +240,7 @@ const saving = ref(false);
 const formError = ref('');
 const image = ref<File | null>(null);
 const empty = () => ({
-  sku: '', name: '', categoryId: null as number | null, color: '', size: '', standardPrice: 0, costPrice: 0, stockQty: 0, isActive: true,
+  sku: '', name: '', categoryId: null as number | null, color: '', size: '', description: '', standardPrice: 0, costPrice: 0, stockQty: 0, isActive: true,
   // Promotion; '' = none. Dates are datetime-local values in the admin's own clock.
   promoPrice: '' as number | '', promoStartsAt: '', promoEndsAt: '',
 });
@@ -272,10 +293,49 @@ const openEdit = (p: Product) => {
     sku: p.sku, name: p.name, categoryId: p.categoryId, color: p.color ?? '', size: p.size ?? '',
     standardPrice: p.standardPrice, costPrice: p.costPrice ?? 0, stockQty: p.stockQty ?? 0, isActive: p.isActive,
     promoPrice: p.promo?.price ?? '', promoStartsAt: toLocalInput(p.promo?.startsAt), promoEndsAt: toLocalInput(p.promo?.endsAt),
+    description: p.description ?? '',
   });
   image.value = null;
   formError.value = '';
+  if (authStore.isAdmin) void loadPhotos(p.productId);
   modalOpen.value = true;
+};
+
+// ── Extra photos (product page) ──
+const MAX_PHOTOS = 8;
+const photos = ref<ProductPhoto[]>([]);
+const uploadingPhotos = ref(false);
+const loadPhotos = async (productId: number) => {
+  photos.value = [];
+  try {
+    const { group } = await catalogRepository.getProductFamily(productId);
+    photos.value = group.images.filter((p) => p.productId === productId && p.imageId !== null);
+  } catch {
+    // The editor still works without the photo strip.
+  }
+};
+const addPhotos = async (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  const files = [...(input.files ?? [])].slice(0, MAX_PHOTOS - photos.value.length);
+  if (!editing.value || !files.length) return;
+  uploadingPhotos.value = true;
+  try {
+    // One at a time: each answer is the product's photos as they are now.
+    for (const file of files) photos.value = await catalogRepository.addProductPhoto(editing.value.productId, file);
+  } catch (err) {
+    void dialog.error(getErrorMessage(err));
+  } finally {
+    uploadingPhotos.value = false;
+    input.value = '';
+  }
+};
+const removePhoto = async (imageId: number) => {
+  if (!editing.value) return;
+  try {
+    photos.value = await catalogRepository.deleteProductPhoto(editing.value.productId, imageId);
+  } catch (err) {
+    void dialog.error(getErrorMessage(err));
+  }
 };
 
 const pickImage = (e: Event) => { image.value = (e.target as HTMLInputElement).files?.[0] ?? null; };
@@ -294,7 +354,10 @@ const save = async () => {
     let input: ProductInput;
     if (lockOthers.value) input = { name: form.name };
     else {
-      input = { sku: form.sku, name: form.name, categoryId: form.categoryId, color: form.color, size: form.size, standardPrice: form.standardPrice, isActive: form.isActive };
+      input = {
+        sku: form.sku, name: form.name, categoryId: form.categoryId, color: form.color, size: form.size,
+        description: form.description.trim() || null, standardPrice: form.standardPrice, isActive: form.isActive,
+      };
       if (authStore.isAdmin) {
         Object.assign(input, { costPrice: form.costPrice, stockQty: form.stockQty });
         if (hasPromoPrice.value) {

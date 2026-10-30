@@ -20,6 +20,9 @@ export const API_ENDPOINTS = {
     bestSellers: '/products/best-sellers',
     detail: '/products/:id',
     image: '/products/:id/image',
+    family: '/products/:id/family',
+    images: '/products/:id/images',
+    imageDetail: '/products/:id/images/:imageId',
     stockSummary: '/products/stock-summary',
   },
   shipping: {

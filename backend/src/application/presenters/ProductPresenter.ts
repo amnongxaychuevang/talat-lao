@@ -17,6 +17,7 @@ export function presentProduct(product: any, role?: string | null, tiers: PriceT
     color: product.color,
     size: product.size,
     imageUrl: product.imageUrl,
+    description: product.description ?? null,
     standardPrice,
     price: unitPriceFor(standardPrice, tiers, 1, promoPrice, discountPercent),
     tiers,

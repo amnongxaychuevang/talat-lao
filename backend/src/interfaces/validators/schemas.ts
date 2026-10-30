@@ -100,6 +100,7 @@ export const productCreateSchema = z.object({
   color: text(50).optional(),
   size: text(50).optional(),
   standardPrice: money,
+  description: text(5000).nullable().optional(),
   costPrice: money.optional(), // admin only; ignored for employees
   stockQty: z.coerce.number().int().min(0).optional(), // admin only
   isActive: z.boolean().optional(),

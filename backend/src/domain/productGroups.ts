@@ -43,3 +43,6 @@ export function rankBestSellers<T extends { productId: number }>(
     .slice(0, limit)
     .map((g, i) => ({ ...g, rank: i + 1 }));
 }
+
+// Extra photos one product may have on its product page (besides its main photo).
+export const MAX_PRODUCT_IMAGES = 8;
