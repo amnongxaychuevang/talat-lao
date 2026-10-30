@@ -107,7 +107,7 @@
   }
   /* Row buttons sit inside the 20px line, so a row with actions is as tall as one without. */
   tbody td :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-accent, .icon-btn, .icon-btn-success, .icon-btn-danger) {
-    @apply min-h-7 py-0 -my-1;
+    @apply min-h-7 py-0 -my-1 align-top;
   }
   tbody td .input-field {
     @apply min-h-7 py-0.5 -my-1;
