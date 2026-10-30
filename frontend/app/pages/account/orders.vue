@@ -18,7 +18,7 @@
     </div>
     <div v-else class="flex flex-col gap-3">
       <div v-for="o in orders" :key="o.orderId" class="contents">
-        <CustomerOrderView v-if="openId === o.orderId" :order="o" :upload="uploaderFor(o.orderId)" @updated="replace" />
+        <CustomerOrderView v-if="openId === o.orderId" :order="o" :upload="uploaderFor(o.orderId)" :cancel="cancelFor(o.orderId)" @updated="replace" />
         <button v-else type="button" class="panel px-5 py-3 flex flex-wrap items-center gap-x-6 gap-y-1 text-left hover:border-line-strong" @click="openId = o.orderId">
           <span class="font-mono font-semibold">{{ o.orderNo }}</span>
           <span class="text-sm text-ink-subtle">{{ f.dateTime(o.createdAt) }}</span>
@@ -79,6 +79,7 @@ const setStatus = (s: OrderStatus | '') => { status.value = s; page.value = 1; v
 const goTo = (p: number) => { page.value = p; void load(); };
 const setLimit = (n: number) => { limit.value = n; };
 const uploaderFor = (orderId: number) => (file: File) => orderRepository.uploadSlip(orderId, file);
+const cancelFor = (orderId: number) => () => orderRepository.cancelMyOrder(orderId);
 const replace = (order: Order) => {
   orders.value = orders.value.map((o) => (o.orderId === order.orderId ? order : o));
 };

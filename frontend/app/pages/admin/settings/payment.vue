@@ -25,6 +25,18 @@
           <span class="text-sm font-semibold">{{ $t('payment.instructions') }}</span>
           <textarea v-model.trim="form.instructions" rows="3" class="input-field" maxlength="1000" :placeholder="$t('payment.instructions_hint')" />
         </label>
+        <div class="grid gap-3 sm:grid-cols-2 border-t border-line pt-3">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('payment.shop_phone') }}</span>
+            <input v-model.trim="form.shopPhone" class="input-field tnum" maxlength="20" inputmode="tel" placeholder="020 XXXX XXXX">
+            <span class="text-xs text-ink-subtle">{{ $t('payment.shop_phone_hint') }}</span>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('payment.unpaid_cancel_hours') }}</span>
+            <input v-model.number="form.unpaidCancelHours" type="number" min="0" max="720" step="1" class="input-field tnum">
+            <span class="text-xs text-ink-subtle">{{ $t('payment.unpaid_cancel_hint') }}</span>
+          </label>
+        </div>
         <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
         <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </form>
@@ -69,7 +81,7 @@ const { t } = useI18n();
 const dialog = useDialog();
 const media = useMediaUrl();
 const saved = ref<PaymentSetting | null>(null);
-const form = reactive({ bankName: '', accountName: '', accountNo: '', promptPayId: '', instructions: '' });
+const form = reactive({ bankName: '', accountName: '', accountNo: '', promptPayId: '', instructions: '', shopPhone: '', unpaidCancelHours: 24 });
 const loading = ref(true);
 const saving = ref(false);
 const error = ref('');
@@ -82,6 +94,7 @@ const fill = (p: PaymentSetting) => {
   Object.assign(form, {
     bankName: p.bankName ?? '', accountName: p.accountName ?? '', accountNo: p.accountNo ?? '',
     promptPayId: p.promptPayId ?? '', instructions: p.instructions ?? '',
+    shopPhone: p.shopPhone ?? '', unpaidCancelHours: p.unpaidCancelHours ?? 24,
   });
   previewKey.value += 1;
 };

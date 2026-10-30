@@ -39,6 +39,7 @@ export const API_ENDPOINTS = {
     create: '/orders',
     track: '/orders/track',
     trackSlip: '/orders/track/slip',
+    trackCancel: '/orders/track/cancel',
     my: '/orders/my',
     pos: '/orders/pos',
     list: '/orders',
@@ -47,6 +48,7 @@ export const API_ENDPOINTS = {
     detail: '/orders/:id',
     status: '/orders/:id/status',
     slip: '/orders/:id/slip',
+    cancel: '/orders/:id/cancel',
     slipReject: '/orders/:id/slip/reject',
   },
   stockImports: {

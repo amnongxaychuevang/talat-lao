@@ -53,6 +53,10 @@
       </div>
       <template v-if="order.slipStatus !== 'pending_review' && order.slipStatus !== 'verified'">
         <p class="text-sm">{{ $t('order.pay_hint', { amount: f.money(order.totalAmount) }) }}</p>
+        <!-- Unpaid online bills give their stock back after the shop's hours -->
+        <p v-if="deadline" class="rounded border border-warning-line bg-warning-soft px-3 py-2 text-sm font-semibold text-warning">
+          ⏰ {{ $t('order.pay_by', { time: f.dateTime(deadline) }) }}
+        </p>
         <PaymentInfo />
         <label class="btn-primary self-start cursor-pointer">
           <AppIcon name="upload" class="h-4 w-4" />
@@ -62,21 +66,56 @@
       </template>
       <p v-else-if="order.slipStatus === 'pending_review'" class="text-sm text-ink-muted">{{ $t('order.slip_waiting') }}</p>
       <p v-if="uploadError" role="alert" class="text-sm text-danger">{{ uploadError }}</p>
+      <button v-if="cancel && customerMayCancel(order)" type="button" class="btn-ghost self-start px-2 text-sm text-danger" :disabled="cancelling" @click="cancelOrder">
+        {{ $t('order.cancel_mine') }}
+      </button>
     </section>
   </article>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import PaymentInfo from './PaymentInfo.vue';
-import type { Order } from '../../domain/models/Order';
+import { customerMayCancel, payBy, type Order } from '../../domain/models/Order';
+import { settingsRepository } from '../../infrastructure/api/SettingsRepository';
+import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
 import { useReorder } from '../../composables/useReorder';
 import { getErrorMessage } from '../../utils/errors';
 
-const props = defineProps<{ order: Order; upload: (file: File) => Promise<Order> }>();
+// cancel: given where the viewer may cancel (their own account, or a guest who gave the phone).
+const props = defineProps<{ order: Order; upload: (file: File) => Promise<Order>; cancel?: () => Promise<Order> }>();
 const emit = defineEmits<{ (e: 'updated', order: Order): void }>();
 const { reorder, busy: reorderBusy } = useReorder();
+const { t } = useI18n();
+const dialog = useDialog();
+
+// The shop's hours before an unpaid bill is cancelled by itself.
+const cancelHours = ref(0);
+onMounted(async () => {
+  try {
+    cancelHours.value = (await settingsRepository.getPayment()).unpaidCancelHours ?? 0;
+  } catch {
+    // No deadline shown; the bill itself is unaffected.
+  }
+});
+const deadline = computed(() => payBy(props.order, cancelHours.value));
+
+const cancelling = ref(false);
+const cancelOrder = async () => {
+  if (!props.cancel) return;
+  const sure = await dialog.confirm({ message: t('order.cancel_mine_confirm', { orderNo: props.order.orderNo }), tone: 'danger' });
+  if (!sure) return;
+  cancelling.value = true;
+  try {
+    emit('updated', await props.cancel());
+  } catch (err) {
+    void dialog.error(getErrorMessage(err));
+  } finally {
+    cancelling.value = false;
+  }
+};
 
 const f = useFormat();
 const uploading = ref(false);

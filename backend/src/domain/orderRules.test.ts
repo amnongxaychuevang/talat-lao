@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { billTotals, billProfit, canMove, canSeeOrder, guestOwnsOrder, mayMoveTo, nextStatuses, stockDeltas } from './orderRules';
+import { billTotals, billProfit, canMove, canSeeOrder, customerMayCancel, guestOwnsOrder, isOverdueUnpaid, mayMoveTo, nextStatuses, stockDeltas } from './orderRules';
 
 describe('billTotals', () => {
   it('does not charge freebie or claim lines and adds shipping after the discount', () => {
@@ -82,5 +82,31 @@ describe('who may see a bill', () => {
     expect(guestOwnsOrder(bill, '0812345678')).toBe(true);
     expect(guestOwnsOrder(bill, '0812345679')).toBe(false);
     expect(guestOwnsOrder({ contactPhone: '' }, '')).toBe(false);
+  });
+});
+
+describe('unpaid bills', () => {
+  const placed = new Date(Date.UTC(2026, 10, 1, 8, 0));
+  const later = (h: number) => new Date(placed.getTime() + h * 3_600_000);
+  const bill = { status: 'pending_payment' as const, channel: 'online', slipStatus: 'none', createdAt: placed };
+
+  it('cancels an online bill with no slip once the hours have passed', () => {
+    expect(isOverdueUnpaid(bill, 24, later(23.9))).toBe(false);
+    expect(isOverdueUnpaid(bill, 24, later(24))).toBe(true);
+    expect(isOverdueUnpaid({ ...bill, slipStatus: 'rejected' }, 24, later(30))).toBe(true);
+  });
+
+  it('leaves alone: slip waiting, paid, staff bills, and 0 hours', () => {
+    expect(isOverdueUnpaid({ ...bill, slipStatus: 'pending_review' }, 24, later(99))).toBe(false);
+    expect(isOverdueUnpaid({ ...bill, status: 'paid' }, 24, later(99))).toBe(false);
+    expect(isOverdueUnpaid({ ...bill, channel: 'staff' }, 24, later(99))).toBe(false);
+    expect(isOverdueUnpaid(bill, 0, later(999))).toBe(false);
+  });
+
+  it('lets the customer cancel only before a slip is waiting or the bill is paid', () => {
+    expect(customerMayCancel(bill)).toBe(true);
+    expect(customerMayCancel({ ...bill, slipStatus: 'rejected' })).toBe(true);
+    expect(customerMayCancel({ ...bill, slipStatus: 'pending_review' })).toBe(false);
+    expect(customerMayCancel({ ...bill, status: 'paid' })).toBe(false);
   });
 });

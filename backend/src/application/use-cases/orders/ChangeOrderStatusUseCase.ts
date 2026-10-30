@@ -1,7 +1,8 @@
 import { fail, forbidden, notFound } from '../../../domain/errors';
 import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
 import { ROLES } from '../../../domain/roles';
-import { PACK_STATUSES, OrderStatus, canMove, mayMoveTo, qtyByProduct } from '../../../domain/orderRules';
+import { PACK_STATUSES, OrderStatus, canMove, mayMoveTo } from '../../../domain/orderRules';
+import { returnStock } from './cancelOrder';
 
 /**
  * Moves a bill through pending_payment → paid → confirmed → packed → shipped.
@@ -52,12 +53,10 @@ class ChangeOrderStatusUseCase {
           if (!tracking && order.courier !== 'pickup') throw fail('Tracking number is required');
           Object.assign(data, { shippedAt: now, trackingNo: tracking || order.trackingNo });
           break;
-        case 'cancelled': {
-          const back = new Map([...qtyByProduct(order.items)].map(([id, qty]) => [id, -qty]));
-          await this.orderRepository.moveStock(back, tx);
+        case 'cancelled':
+          await returnStock(this.orderRepository, order, tx);
           data.cancelledAt = now;
           break;
-        }
       }
       return this.orderRepository.update(orderId, data, tx);
     });

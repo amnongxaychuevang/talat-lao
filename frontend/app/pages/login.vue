@@ -17,6 +17,9 @@
         <span class="text-sm font-semibold">{{ $t('auth.password') }}</span>
         <input v-model="password" type="password" class="input-field" required autocomplete="current-password" >
       </label>
+      <!-- No SMS reset: the shop sets a new password from the customer page -->
+      <a v-if="forgotLink" :href="forgotLink" target="_blank" rel="noopener" class="-mt-2 self-end text-sm font-semibold text-primary-ink hover:underline">{{ $t('auth.forgot') }}</a>
+      <p v-else class="-mt-2 self-end text-xs text-ink-subtle">{{ $t('auth.forgot_no_phone') }}</p>
 
       <p v-if="authStore.error" role="alert" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger">{{ authStore.error }}</p>
 
@@ -32,7 +35,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { settingsRepository } from '../infrastructure/api/SettingsRepository';
+import { whatsappNumber } from '../domain/models/Order';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore, homeFor } from '../application/stores/auth';
 
@@ -43,6 +49,20 @@ authStore.error = null;
 
 const username = ref('');
 const password = ref('');
+const { t } = useI18n();
+
+// Forgot password: a WhatsApp message to the shop with the username filled in.
+const shopPhone = ref<string | null>(null);
+onMounted(async () => {
+  try {
+    shopPhone.value = whatsappNumber((await settingsRepository.getPayment()).shopPhone);
+  } catch {
+    // Without the number the page says to contact the shop.
+  }
+});
+const forgotLink = computed(() => shopPhone.value
+  ? `https://wa.me/${shopPhone.value}?text=${encodeURIComponent(t('auth.forgot_message', { username: username.value || '…' }))}`
+  : null);
 
 // Only same-site paths, never a full URL from the query string.
 const safeRedirect = (value: unknown) => (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : null);

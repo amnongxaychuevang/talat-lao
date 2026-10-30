@@ -89,6 +89,8 @@ enum AuditAction {
   unban
   slip_upload
   export
+  customer_cancel // the customer or guest cancelled their own unpaid bill
+  auto_cancel     // the system cancelled an unpaid online bill after the hours in the settings
 }
 
 model AuditLog {
@@ -503,6 +505,10 @@ model PaymentSetting {
   promptPayId  String?   @map("promptpay_id") @db.VarChar(20)
   qrImageUrl   String?   @map("qr_image_url") @db.VarChar(255)
   instructions String?   @db.Text
+  // The shop's WhatsApp number, for "forgot password? message the shop".
+  shopPhone    String?   @map("shop_phone") @db.VarChar(30)
+  // Online bills with no slip waiting are cancelled (stock back) this many hours after ordering; 0 = never.
+  unpaidCancelHours Int  @default(24) @map("unpaid_cancel_hours")
   updatedAt    DateTime? @updatedAt @map("updated_at")
 
   @@map("payment_settings")

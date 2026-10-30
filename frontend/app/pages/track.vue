@@ -20,7 +20,7 @@
 
     <LoadingSpinner v-if="loading" padding="py-8" />
     <p v-else-if="error" role="alert" class="panel p-5 text-center text-danger">{{ error }}</p>
-    <CustomerOrderView v-else-if="order" :order="order" :upload="upload" @updated="order = $event" />
+    <CustomerOrderView v-else-if="order" :order="order" :upload="upload" :cancel="cancel" @updated="order = $event" />
   </div>
 </template>
 
@@ -56,6 +56,7 @@ const find = async () => {
 };
 
 const upload = (file: File) => orderRepository.uploadGuestSlip(orderNo.value, phone.value, file);
+const cancel = () => orderRepository.cancelGuestOrder(orderNo.value, phone.value);
 
 onMounted(() => {
   if (orderNo.value && phone.value) void find();

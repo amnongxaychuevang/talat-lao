@@ -1,4 +1,5 @@
 import prisma from '../database/PrismaClient';
+import { DEFAULT_UNPAID_CANCEL_HOURS } from '../../domain/orderRules';
 
 export interface PaymentSettingInput {
   bankName?: string | null;
@@ -7,6 +8,8 @@ export interface PaymentSettingInput {
   promptPayId?: string | null;
   qrImageUrl?: string | null;
   instructions?: string | null;
+  shopPhone?: string | null;
+  unpaidCancelHours?: number;
 }
 
 const SETTING_ID = 1;
@@ -15,7 +18,10 @@ const SETTING_ID = 1;
 class PaymentSettingRepository {
   async get() {
     return (await prisma.paymentSetting.findUnique({ where: { id: SETTING_ID } }))
-      ?? { id: SETTING_ID, bankName: null, accountName: null, accountNo: null, promptPayId: null, qrImageUrl: null, instructions: null, updatedAt: null };
+      ?? {
+        id: SETTING_ID, bankName: null, accountName: null, accountNo: null, promptPayId: null, qrImageUrl: null, instructions: null,
+        shopPhone: null, unpaidCancelHours: DEFAULT_UNPAID_CANCEL_HOURS, updatedAt: null,
+      };
   }
 
   save(data: PaymentSettingInput) {

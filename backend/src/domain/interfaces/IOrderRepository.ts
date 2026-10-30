@@ -23,4 +23,6 @@ export interface IOrderRepository extends ITransactional {
   delete(orderId: number, tx: Tx): Promise<unknown>;
   findOtherWithSlipHash(slipHash: string, orderId: number): Promise<any | null>;
   findOtherWithPaymentRef(paymentRef: string, orderId: number): Promise<any | null>;
+  /** Ids of online bills placed before the cutoff, still unpaid with no slip waiting. */
+  listUnpaidOnlineBefore(cutoff: Date): Promise<number[]>;
 }

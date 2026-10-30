@@ -5,6 +5,10 @@ export interface PaymentSetting {
   promptPayId: string | null;
   qrImageUrl: string | null;
   instructions: string | null;
+  /** The shop's WhatsApp number (forgot password, contact). */
+  shopPhone: string | null;
+  /** Unpaid online bills are cancelled this many hours after ordering; 0 = never. */
+  unpaidCancelHours: number;
   updatedAt: string | null;
 }
 

@@ -246,4 +246,7 @@ export const paymentSettingSchema = z.object({
   accountNo: text(50).optional(),
   promptPayId: z.union([z.string().trim().regex(/^[0-9-]{10,20}$/, "PromptPay must be a phone or ID number"), z.literal("")]).optional(),
   instructions: text(1000).optional(),
+  shopPhone: z.union([phone, z.literal('')]).optional(),
+  // 0 = never cancel unpaid online bills; at most 30 days.
+  unpaidCancelHours: z.coerce.number().int().min(0).max(720).optional(),
 });

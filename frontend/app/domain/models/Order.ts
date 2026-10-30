@@ -168,3 +168,17 @@ export function suggestedWhatsApp(order: Pick<Order, 'status' | 'slipStatus' | '
   if (order.status === 'shipped') return order.courier === 'pickup' ? 'ready_pickup' : 'shipped';
   return 'paid';
 }
+
+/** Same rule as the server: the customer may cancel before paying or sending a slip for checking. */
+export function customerMayCancel(order: Pick<Order, 'status' | 'slipStatus'>) {
+  return order.status === 'pending_payment' && (!order.slipStatus || order.slipStatus === 'none' || order.slipStatus === 'rejected');
+}
+
+/**
+ * When an unpaid online bill will be cancelled by itself (stock back), or null when it will not:
+ * paid, slip waiting, opened by staff, or the shop set 0 hours.
+ */
+export function payBy(order: Pick<Order, 'status' | 'slipStatus' | 'channel' | 'createdAt'>, hours: number): Date | null {
+  if (!(hours > 0) || order.channel !== 'online' || !order.createdAt || !customerMayCancel(order)) return null;
+  return new Date(new Date(order.createdAt).getTime() + hours * 3_600_000);
+}

@@ -56,7 +56,7 @@ import { getErrorMessage } from '../../utils/errors';
 
 definePageMeta({ layout: 'admin' });
 
-const ACTIONS = ['login', 'login_failed', 'logout', 'create', 'update', 'delete', 'status_change', 'approve', 'reject', 'price_change', 'ban', 'unban', 'slip_upload'];
+const ACTIONS = ['login', 'login_failed', 'logout', 'create', 'update', 'delete', 'status_change', 'approve', 'reject', 'price_change', 'ban', 'unban', 'slip_upload', 'export', 'customer_cancel', 'auto_cancel'];
 
 const f = useFormat();
 const logs = ref<AuditLog[]>([]);

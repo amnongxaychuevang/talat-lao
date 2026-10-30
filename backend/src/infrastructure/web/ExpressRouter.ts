@@ -111,6 +111,7 @@ router.delete('/settings/payment/qr', verifyToken, ADMIN, paymentSettingControll
 router.post('/orders', guestOrderLimiter, optionalToken, validate(orderCreateSchema), orderController.create);
 router.get('/orders/track', guestOrderLimiter, validate(trackQuerySchema, 'query'), orderController.track);
 router.post('/orders/track/slip', guestOrderLimiter, uploadImage('slip'), validate(trackQuerySchema), orderController.uploadGuestSlip);
+router.post('/orders/track/cancel', guestOrderLimiter, validate(trackQuerySchema), orderController.cancelGuest);
 
 router.get('/orders/my', verifyToken, orderController.myOrders);
 router.post('/orders/pos', verifyToken, SALES, validate(posOrderCreateSchema), orderController.createPos);
@@ -123,6 +124,7 @@ router.put('/orders/:id', verifyToken, SALES, validate(billUpdateSchema), orderC
 router.patch('/orders/:id/status', verifyToken, BACK_OFFICE, validate(orderStatusSchema), orderController.changeStatus);
 router.delete('/orders/:id', verifyToken, ADMIN, orderController.remove);
 router.post('/orders/:id/slip', verifyToken, uploadImage('slip'), orderController.uploadSlip);
+router.post('/orders/:id/cancel', verifyToken, orderController.cancelOwn);
 router.get('/orders/:id/slip', verifyToken, orderController.slipImage);
 router.post('/orders/:id/slip/reject', verifyToken, SALES, validate(slipRejectSchema), orderController.rejectSlip);
 

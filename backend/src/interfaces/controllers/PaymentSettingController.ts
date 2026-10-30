@@ -5,7 +5,9 @@ import { audit } from './http';
 
 const view = (s: any) => ({
   bankName: s.bankName, accountName: s.accountName, accountNo: s.accountNo,
-  promptPayId: s.promptPayId, qrImageUrl: s.qrImageUrl, instructions: s.instructions, updatedAt: s.updatedAt,
+  promptPayId: s.promptPayId, qrImageUrl: s.qrImageUrl, instructions: s.instructions,
+  // Public too: the shop's contact number, and how long a customer has to pay before the bill is cancelled.
+  shopPhone: s.shopPhone, unpaidCancelHours: s.unpaidCancelHours, updatedAt: s.updatedAt,
 });
 
 // Public: customers and guests need to know where to transfer. Admin edits it.

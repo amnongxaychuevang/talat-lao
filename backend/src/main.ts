@@ -9,6 +9,7 @@ import expressRouter from './infrastructure/web/ExpressRouter';
 import ErrorHandler from './interfaces/middlewares/ErrorHandler';
 import shippingRepository from './infrastructure/repositories/ShippingRepository';
 import { PUBLIC_DIR, PUBLIC_URL_PREFIX } from './infrastructure/storage/FileStorage';
+import { startUnpaidOrderJob } from './infrastructure/jobs/cancelUnpaidOrders';
 
 if (!process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET is not set in .env');
@@ -81,5 +82,7 @@ app.use(ErrorHandler);
 const PORT = Number(process.env.PORT || 4000);
 app.listen(PORT, async () => {
   await shippingRepository.ensureDefaults().catch((err) => console.error('Failed to seed shipping rates:', err));
+  // Unpaid online bills give their stock back after the hours set in the shop settings.
+  startUnpaidOrderJob();
   console.log(`Server is running on port ${PORT}`);
 });

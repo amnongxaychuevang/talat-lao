@@ -107,3 +107,27 @@ export const stockDeltas = (before: { productId: number; qty: number }[], after:
   }
   return deltas;
 };
+
+// ─── Bills nobody paid for ──────────────────────────────
+// Stock is taken when the order is placed, so an unpaid online bill must give it back in time.
+export const DEFAULT_UNPAID_CANCEL_HOURS = 24;
+
+interface UnpaidCheck { status: OrderStatus; channel: string; slipStatus?: string | null; createdAt: Date }
+
+/** No slip waiting to be checked (none sent, or the one sent was rejected). */
+const noSlipWaiting = (o: { slipStatus?: string | null }) => !o.slipStatus || o.slipStatus === 'none' || o.slipStatus === 'rejected';
+
+/**
+ * An online bill still unpaid `hours` after it was placed, with no slip waiting: it is cancelled by itself.
+ * Bills staff opened (POS) are left alone: those customers often pay later by arrangement. 0 hours = never.
+ */
+export const isOverdueUnpaid = (order: UnpaidCheck, hours: number, now: Date = new Date()) =>
+  hours > 0
+  && order.status === 'pending_payment'
+  && order.channel === 'online'
+  && noSlipWaiting(order)
+  && now.getTime() - new Date(order.createdAt).getTime() >= hours * 3_600_000;
+
+/** The customer (or guest) may cancel their own bill only before paying or sending a slip for checking. */
+export const customerMayCancel = (order: { status: OrderStatus; slipStatus?: string | null }) =>
+  order.status === 'pending_payment' && noSlipWaiting(order);

@@ -11,6 +11,7 @@ import UpdateBillUseCase from '../../application/use-cases/orders/UpdateBillUseC
 import ChangeOrderStatusUseCase from '../../application/use-cases/orders/ChangeOrderStatusUseCase';
 import DeleteOrderUseCase from '../../application/use-cases/orders/DeleteOrderUseCase';
 import SubmitSlipUseCase from '../../application/use-cases/orders/SubmitSlipUseCase';
+import { CancelOwnOrderUseCase } from '../../application/use-cases/orders/cancelOrder';
 import { presentOrder } from '../../application/presenters/OrderPresenter';
 import { PACK_STATUSES, canSeeOrder, guestOwnsOrder } from '../../domain/orderRules';
 import { ROLES, isSalesDesk } from '../../domain/roles';
@@ -20,6 +21,7 @@ import { audit, idParam, pageParams, viewer } from './http';
 const createOrderUseCase = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository, couponRepository);
 const createPosOrderUseCase = new CreatePosOrderUseCase(orderRepository, pricingRepository, shippingRepository, userRepository);
 const updateBillUseCase = new UpdateBillUseCase(orderRepository, pricingRepository, shippingRepository);
+const cancelOwnOrderUseCase = new CancelOwnOrderUseCase(orderRepository);
 const changeStatusUseCase = new ChangeOrderStatusUseCase(orderRepository);
 const deleteOrderUseCase = new DeleteOrderUseCase(orderRepository);
 const submitSlipUseCase = new SubmitSlipUseCase(orderRepository, slipVerifier, { saveSlip, removeSlip, sha256 });
@@ -197,6 +199,31 @@ class OrderController {
       const updated = await submitSlipUseCase.execute(order, req.file);
       audit(req, 'slip_upload', 'order', order.orderId, { slipStatus: updated.slipStatus, message: updated.slipMessage });
       res.json({ success: true, data: { order: presentOrder(updated, req.user.role) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // A signed-in customer cancels their own unpaid bill (stock goes back).
+  async cancelOwn(req: any, res: any, next: any) {
+    try {
+      const order = await orderRepository.getById(idParam(req.params.id));
+      if (req.user.role !== ROLES.customer || order.customerId !== req.user.userId) throw notFound('Order not found');
+      const updated = await cancelOwnOrderUseCase.execute(order.orderId);
+      audit(req, 'customer_cancel', 'order', order.orderId, { orderNo: order.orderNo });
+      res.json({ success: true, data: { order: presentOrder(updated, ROLES.customer) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // The same for a guest, who proves the bill is theirs with the order number and phone.
+  async cancelGuest(req: any, res: any, next: any) {
+    try {
+      const order = await guestOrder(req.body.orderNo, req.body.phone);
+      const updated = await cancelOwnOrderUseCase.execute(order.orderId);
+      audit(req, 'customer_cancel', 'order', order.orderId, { orderNo: order.orderNo, guest: true });
+      res.json({ success: true, data: { order: presentOrder(updated, ROLES.customer) } });
     } catch (error) {
       next(error);
     }

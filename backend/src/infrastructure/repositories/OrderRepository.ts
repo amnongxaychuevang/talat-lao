@@ -157,6 +157,15 @@ class OrderRepository implements IOrderRepository {
   findOtherWithPaymentRef(paymentRef: string, orderId: number) {
     return prisma.order.findFirst({ where: { paymentRef, orderId: { not: orderId } } });
   }
+
+  async listUnpaidOnlineBefore(cutoff: Date) {
+    const rows = await prisma.order.findMany({
+      where: { status: 'pending_payment', channel: 'online', slipStatus: { in: ['none', 'rejected'] }, createdAt: { lte: cutoff } },
+      select: { orderId: true },
+      orderBy: { orderId: 'asc' },
+    });
+    return rows.map((r) => r.orderId);
+  }
 }
 
 export default new OrderRepository();

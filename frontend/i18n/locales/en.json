@@ -85,6 +85,9 @@
     "customer": "Customer"
   },
   "auth": {
+    "forgot": "Forgot password?",
+    "forgot_no_phone": "Forgot password? Please contact the shop",
+    "forgot_message": "Hello, I forgot my password. Username: {username}",
     "login": "Sign in",
     "register": "Create account",
     "login_title": "Sign in",
@@ -188,6 +191,9 @@
     "placed": "Thank you! Your order has been placed. Transfer the total and upload the slip below."
   },
   "order": {
+    "pay_by": "Please transfer and attach the slip before {time}, or the order will be cancelled",
+    "cancel_mine": "Cancel this order",
+    "cancel_mine_confirm": "Cancel order {orderNo}? The items go back to the shop",
     "order_no": "Order no.",
     "date": "Date",
     "customer": "Customer",
@@ -531,6 +537,9 @@
     "detail": "Detail"
   },
   "auditAction": {
+    "export": "Excel export",
+    "customer_cancel": "Cancelled by customer",
+    "auto_cancel": "Auto-cancelled",
     "login": "Sign in",
     "login_failed": "Failed sign-in",
     "logout": "Sign out",
@@ -554,6 +563,10 @@
     "go_home": "Go to home"
   },
   "payment": {
+    "shop_phone": "Shop WhatsApp number",
+    "shop_phone_hint": "Customers who forget their password message this number",
+    "unpaid_cancel_hours": "Cancel unpaid bills after (hours)",
+    "unpaid_cancel_hint": "Online bills with no slip only: cancelled by themselves, stock back. 0 = never",
     "bank": "Bank",
     "bank_hint": "e.g. Kasikornbank",
     "account_no": "Account number",

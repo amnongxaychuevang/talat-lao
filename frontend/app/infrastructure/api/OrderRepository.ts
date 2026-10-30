@@ -19,6 +19,17 @@ export const orderRepository = {
     return res.data.order;
   },
 
+  /** The customer cancels their own unpaid bill; a guest proves it is theirs with the phone. */
+  async cancelMyOrder(orderId: number) {
+    const res = await useApiClient()<OrderResponse>(path(API_ENDPOINTS.orders.cancel, { id: orderId }), { method: 'POST' });
+    return res.data.order;
+  },
+
+  async cancelGuestOrder(orderNo: string, phone: string) {
+    const res = await useApiClient()<OrderResponse>(API_ENDPOINTS.orders.trackCancel, { method: 'POST', body: { orderNo, phone } });
+    return res.data.order;
+  },
+
   async uploadGuestSlip(orderNo: string, phone: string, file: File) {
     const form = new FormData();
     form.append('orderNo', orderNo);
