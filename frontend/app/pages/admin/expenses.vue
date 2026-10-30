@@ -52,8 +52,8 @@
               <td><StatusBadge :status="e.status" group="approval" /></td>
               <td class="text-right whitespace-nowrap">
                 <template v-if="authStore.isAdmin && e.status === 'pending'">
-                  <button type="button" class="btn-ghost px-2 text-success" @click="decide(e, 'approve')"><AppIcon name="check" class="h-4 w-4" />{{ $t('approval.approve') }}</button>
-                  <button type="button" class="btn-ghost px-2 text-danger" @click="decide(e, 'reject')"><AppIcon name="close" class="h-4 w-4" />{{ $t('approval.reject') }}</button>
+                  <button type="button" class="btn-ghost px-2 text-success" :title="$t('approval.approve')" :aria-label="$t('approval.approve')" @click="decide(e, 'approve')"><AppIcon name="check" class="h-4 w-4" /></button>
+                  <button type="button" class="btn-ghost px-2 text-danger" :title="$t('approval.reject')" :aria-label="$t('approval.reject')" @click="decide(e, 'reject')"><AppIcon name="close" class="h-4 w-4" /></button>
                 </template>
               </td>
             </tr>

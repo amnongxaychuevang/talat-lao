@@ -50,10 +50,10 @@
               <td><StatusBadge :status="row.status" group="approval" /></td>
               <td class="text-right whitespace-nowrap">
                 <template v-if="row.status === 'pending'">
-                  <button type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="openEditor(row)"><AppIcon name="edit" class="h-4 w-4" /></button>
+                  <button type="button" class="btn-ghost px-2" :title="$t('common.edit')" :aria-label="$t('common.edit')" @click="openEditor(row)"><AppIcon name="edit" class="h-4 w-4" /></button>
                   <template v-if="authStore.isAdmin">
-                    <button type="button" class="btn-ghost px-2 text-success" @click="decide(row, 'approve')"><AppIcon name="check" class="h-4 w-4" />{{ $t('approval.approve') }}</button>
-                    <button type="button" class="btn-ghost px-2 text-danger" @click="decide(row, 'reject')"><AppIcon name="close" class="h-4 w-4" />{{ $t('approval.reject') }}</button>
+                    <button type="button" class="btn-ghost px-2 text-success" :title="$t('approval.approve')" :aria-label="$t('approval.approve')" @click="decide(row, 'approve')"><AppIcon name="check" class="h-4 w-4" /></button>
+                    <button type="button" class="btn-ghost px-2 text-danger" :title="$t('approval.reject')" :aria-label="$t('approval.reject')" @click="decide(row, 'reject')"><AppIcon name="close" class="h-4 w-4" /></button>
                   </template>
                 </template>
               </td>
