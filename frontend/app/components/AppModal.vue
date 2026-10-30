@@ -9,9 +9,9 @@
           :aria-labelledby="titleId"
           :class="['relative w-full panel-float flex flex-col max-h-[90vh]', sizes[size]]"
         >
-          <header class="flex items-start justify-between gap-4 px-5 py-4 border-b border-line">
+          <header class="flex items-center justify-between gap-4 px-5 py-2.5 border-b border-line">
             <div class="min-w-0">
-              <h2 :id="titleId" class="text-lg font-bold leading-tight">{{ title }}</h2>
+              <h2 :id="titleId" class="text-base font-bold leading-6">{{ title }}</h2>
               <p v-if="subtitle" class="mt-0.5 text-sm text-ink-muted">{{ subtitle }}</p>
             </div>
             <button
@@ -28,7 +28,7 @@
           <div class="px-5 py-4 overflow-y-auto">
             <slot />
           </div>
-          <footer v-if="$slots.footer" class="flex items-center justify-end gap-2 px-5 py-4 border-t border-line bg-surface-2/50">
+          <footer v-if="$slots.footer" class="flex items-center justify-end gap-2 px-5 py-3 border-t border-line bg-surface-2/50">
             <slot name="footer" />
           </footer>
         </div>
