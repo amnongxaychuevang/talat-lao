@@ -1,5 +1,6 @@
 <template>
   <div class="flex flex-col gap-6">
+    <NuxtLink to="/" class="btn-ghost self-start px-2 -mb-3"><AppIcon name="back" class="h-4 w-4" />{{ $t('shop.continue_shopping') }}</NuxtLink>
     <PageHeader :title="$t('checkout.title')" :subtitle="$t('checkout.subtitle')" />
 
     <div v-if="!cart.items.length" class="panel py-16 text-center">

@@ -1,5 +1,6 @@
 <template>
   <div class="max-w-2xl mx-auto flex flex-col gap-6">
+    <NuxtLink to="/" class="btn-ghost self-start px-2 -mb-3"><AppIcon name="back" class="h-4 w-4" />{{ $t('product_page.back') }}</NuxtLink>
     <PageHeader :title="$t('shop.track_order')" :subtitle="$t('track.subtitle')" />
 
     <div v-if="placed && order" class="rounded border border-success-line bg-success-soft px-4 py-3 text-sm text-success font-semibold">

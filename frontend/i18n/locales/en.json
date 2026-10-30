@@ -163,7 +163,8 @@
     "color": "Colour",
     "size": "Size",
     "colors_count": "{count} colours",
-    "option_sold_out": "This option is sold out — please choose another."
+    "option_sold_out": "This option is sold out — please choose another.",
+    "continue_shopping": "Continue shopping"
   },
   "checkout": {
     "title": "Checkout",

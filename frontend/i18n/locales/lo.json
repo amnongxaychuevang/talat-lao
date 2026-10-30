@@ -163,7 +163,8 @@
     "color": "ສີ",
     "size": "ໄຊສ໌",
     "colors_count": "{count} ສີ",
-    "option_sold_out": "ຕົວເລືອກນີ້ສິນຄ້າໝົດ ກະລຸນາເລືອກແບບອື່ນ"
+    "option_sold_out": "ຕົວເລືອກນີ້ສິນຄ້າໝົດ ກະລຸນາເລືອກແບບອື່ນ",
+    "continue_shopping": "ເລືອກສິນຄ້າຕໍ່"
   },
   "checkout": {
     "title": "ຊຳລະເງິນ",
