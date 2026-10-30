@@ -74,7 +74,7 @@ import { useCartStore } from '../application/stores/cart';
 import type { Category, ProductGroup, RankedProductGroup } from '../domain/models/Catalog';
 import { getErrorMessage } from '../utils/errors';
 
-const PAGE_SIZE = 40;
+const PAGE_SIZE = 20;
 // One row of five on a wide screen.
 const BEST_SELLER_COUNT = 5;
 

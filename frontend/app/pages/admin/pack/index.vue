@@ -26,7 +26,7 @@
         </div>
       </NuxtLink>
     </div>
-    <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :page-size-options="[12, 24, 48, 96]" :loading="loading" @update:page="goTo" @update:page-size="setLimit" />
+    <PaginationBar :current-page="page" :total-pages="Math.ceil(total / limit)" :total="total" :page-size="limit" :loading="loading" @update:page="goTo" @update:page-size="setLimit" />
   </div>
 </template>
 
@@ -47,7 +47,7 @@ const orders = ref<Order[]>([]);
 const counts = ref<Partial<Record<OrderStatus, number>>>({});
 const total = ref(0);
 const page = ref(1);
-const limit = ref(24);
+const limit = ref(20);
 const status = ref<OrderStatus>('confirmed');
 const loading = ref(false);
 const error = ref('');
