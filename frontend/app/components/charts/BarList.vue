@@ -1,19 +1,22 @@
 <template>
-  <ul class="flex flex-col gap-2" :aria-label="title">
-    <li v-for="row in rows" :key="row.key" class="grid grid-cols-[minmax(6rem,12rem)_1fr_5.5rem] items-center gap-3 text-sm">
-      <span class="min-w-0">
-        <span class="block truncate text-ink-muted" :title="row.label">{{ row.label }}</span>
-        <span v-if="row.hint" class="block truncate text-[11px] text-ink-subtle tnum">{{ row.hint }}</span>
+  <ul class="flex flex-col gap-2.5" :aria-label="title">
+    <!-- Name and value on one line, the bar under them across the full width: reads well even in a narrow column -->
+    <li v-for="row in rows" :key="row.key" class="flex flex-col gap-1 text-sm">
+      <span class="flex items-end justify-between gap-3">
+        <span class="min-w-0">
+          <span class="block truncate text-ink" :title="row.label">{{ row.label }}</span>
+          <span v-if="row.hint" class="block truncate text-[11px] text-ink-subtle tnum">{{ row.hint }}</span>
+        </span>
+        <span class="text-xs font-semibold text-ink tnum whitespace-nowrap">{{ format(row.value) }}</span>
       </span>
-      <!-- Bar grows from one baseline across its own track; 4px rounded end, square at the start -->
-      <span class="min-w-0 h-3 rounded-r bg-surface-2">
+      <!-- Bar grows from one baseline across its own track; rounded end -->
+      <span class="h-1.5 rounded-full bg-surface-2">
         <span
-          class="block h-3 rounded-r bg-primary"
+          class="block h-1.5 rounded-full bg-primary"
           :style="{ width: `${max > 0 ? Math.max(0.5, (Math.max(0, row.value) / max) * 100) : 0}%` }"
           :title="`${row.label}: ${format(row.value)}`"
         />
       </span>
-      <span class="text-xs font-semibold text-ink tnum text-right whitespace-nowrap">{{ format(row.value) }}</span>
     </li>
   </ul>
 </template>
@@ -21,7 +24,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 
-// Ranked magnitudes (best sellers, expenses by category): one hue, value at each bar's tip.
+// Ranked magnitudes (best sellers, expenses by category): one hue, value beside each name.
 const props = defineProps<{
   rows: { key: string; label: string; value: number; hint?: string }[];
   title: string;

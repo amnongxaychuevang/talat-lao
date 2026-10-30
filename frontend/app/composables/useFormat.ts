@@ -17,10 +17,39 @@ const toDate = (value: DateInput) => {
 
 const DATE_LOCALES: Record<string, string> = { lo: 'lo-LA', en: 'en-GB' };
 
+// Chrome ships no Lao date names and quietly falls back to "Oct 29, 2026": Lao dates are put together here
+// from the shop-clock numbers, the same way ICU writes them ("29 ຕ.ລ. 2026, 21:20").
+const shopParts = (date: Date) => {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: SHOP_TIME_ZONE, day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  return { day: get('day'), month: Number(get('month')), year: get('year'), time: `${get('hour')}:${get('minute')}` };
+};
+
 /** Locale-aware dates, numbers and money in Lao kip ("₭129,000"). */
 export function useFormat() {
-  const { locale } = useI18n();
+  const { locale, t } = useI18n();
   const dateLocale = computed(() => DATE_LOCALES[locale.value] ?? 'en-GB');
+  const laoMonths = computed(() => t('format.months_short').split(','));
+
+  type DateKind = 'date' | 'short' | 'dateTime';
+  const laoDate = (date: Date, kind: DateKind) => {
+    const p = shopParts(date);
+    const dayMonth = `${p.day} ${laoMonths.value[p.month - 1] ?? p.month}`;
+    if (kind === 'short') return dayMonth;
+    return kind === 'date' ? `${dayMonth} ${p.year}` : `${dayMonth} ${p.year}, ${p.time}`;
+  };
+  const OPTIONS: Record<DateKind, Intl.DateTimeFormatOptions> = {
+    date: { dateStyle: 'medium' },
+    short: { day: 'numeric', month: 'short' },
+    dateTime: { dateStyle: 'medium', timeStyle: 'short' },
+  };
+  const dateOf = (value: DateInput, kind: DateKind) => {
+    const date = toDate(value);
+    if (!date) return '—';
+    return locale.value === 'lo' ? laoDate(date, kind) : fmt(date, OPTIONS[kind]);
+  };
 
   const fmt = (value: DateInput, options: Intl.DateTimeFormatOptions) => {
     const date = toDate(value);
@@ -34,10 +63,10 @@ export function useFormat() {
   };
 
   return {
-    date: (value: DateInput) => fmt(value, { dateStyle: 'medium' }),
-    /** "29 Oct" — day and month only, for chart axes */
-    shortDate: (value: DateInput) => fmt(value, { day: 'numeric', month: 'short' }),
-    dateTime: (value: DateInput) => fmt(value, { dateStyle: 'medium', timeStyle: 'short' }),
+    date: (value: DateInput) => dateOf(value, 'date'),
+    /** "29 ຕ.ລ." / "29 Oct" — day and month only, for chart axes */
+    shortDate: (value: DateInput) => dateOf(value, 'short'),
+    dateTime: (value: DateInput) => dateOf(value, 'dateTime'),
     time: (value: DateInput) => fmt(value, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
     number,
     /** Lao kip: ₭129,000 / -₭45,500 (decimals only when there are some) */

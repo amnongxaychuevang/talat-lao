@@ -442,8 +442,6 @@
     "see_all": "See all",
     "updated_at": "Updated {time}",
     "live": "Live",
-    "today_sales": "Sales today",
-    "today_profit": "Gross profit today",
     "month_sales": "Sales this month",
     "month_profit": "Gross profit this month",
     "orders_count": "{count} orders",
@@ -455,7 +453,12 @@
     "low_stock": "Running low ({count} or fewer)",
     "no_low_stock": "All products have stock",
     "top_products": "Best sellers this month",
-    "adjustments_to_approve": "Stock adjustments to approve"
+    "adjustments_to_approve": "Stock adjustments to approve",
+    "today_sales_hint": "Today {amount} · {count} orders",
+    "today_profit_hint": "Today {amount} · net this month {net}",
+    "buyers_hint": "{count} new · avg {aov}/order",
+    "orders_to_pack": "Orders waiting to be packed",
+    "pack_failed": "Packing failed"
   },
   "report": {
     "range": "{from} – {to}",
@@ -710,5 +713,8 @@
     "always": "Always",
     "hint": "Customers type the code at checkout. Off the goods of the whole bill (not shipping), one code per bill. Checked and counted by the system.",
     "code_auto": "Leave empty for a generated code (or type one, e.g. KHAIDEE10)"
+  },
+  "format": {
+    "months_short": "Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec"
   }
 }
