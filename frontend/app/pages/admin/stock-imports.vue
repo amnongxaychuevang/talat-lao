@@ -9,7 +9,7 @@
           <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
         </select>
       </div>
-      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('stockImport.add') }}</button>
+      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('stockImport.add_short') }}</button>
     </div>
 
     <section class="panel overflow-hidden">
