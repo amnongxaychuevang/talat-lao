@@ -708,6 +708,7 @@
     "state_used_up": "Used up",
     "up_to": "up to {amount}",
     "always": "Always",
-    "hint": "Customers type the code at checkout. Off the goods of the whole bill (not shipping), one code per bill. Checked and counted by the system."
+    "hint": "Customers type the code at checkout. Off the goods of the whole bill (not shipping), one code per bill. Checked and counted by the system.",
+    "code_auto": "Leave empty for a generated code (or type one, e.g. KHAIDEE10)"
   }
 }

@@ -182,7 +182,8 @@ export const slipRejectSchema = z.object({
 // ─── Coupons ─────────────────────────────────────────────
 const optionalDate = z.union([z.null(), z.coerce.date()]).optional();
 export const couponCreateSchema = z.object({
-  code: text(40).min(3, 'Code is required'),
+  // Left empty, the server makes one up.
+  code: text(40).optional(),
   type: z.enum(['percent', 'amount']),
   value: z.coerce.number().positive().max(99_999_999),
   maxDiscount: money.nullable().optional(),

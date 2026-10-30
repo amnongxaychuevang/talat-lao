@@ -21,6 +21,14 @@ export type CouponRefusal = 'not_found' | 'inactive' | 'not_started' | 'expired'
 /** Codes are typed by people: KHAIDEE10, khaidee10 and " KhaiDee10 " are the same code. */
 export const normalizeCode = (code: string | null | undefined) => (code ?? '').trim().toUpperCase();
 
+// No 0/O or 1/I: a code read out over the phone or copied from a photo should not be mistyped.
+const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const GENERATED_CODE_LENGTH = 8;
+
+/** A code for when the shop leaves the box empty. `pick(n)` returns a whole number from 0 to n-1. */
+export const generateCouponCode = (pick: (n: number) => number) =>
+  Array.from({ length: GENERATED_CODE_LENGTH }, () => CODE_ALPHABET[pick(CODE_ALPHABET.length)]).join('');
+
 /**
  * What a coupon takes off a goods subtotal, or why it cannot be used.
  * Percent: that share of the subtotal, up to maxDiscount when set. Amount: that many kip.

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assertValidCoupon, couponDiscount, normalizeCode } from './coupons';
+import { assertValidCoupon, couponDiscount, generateCouponCode, GENERATED_CODE_LENGTH, normalizeCode } from './coupons';
 
 const day = (d: number) => new Date(Date.UTC(2026, 10, d));
 const base = {
@@ -43,5 +43,13 @@ describe('coupon codes', () => {
     expect(() => assertValidCoupon({ code: 'OK10', type: 'percent', value: 150 })).toThrow('100');
     expect(() => assertValidCoupon({ code: 'OK10', type: 'amount', value: 0 })).toThrow('more than 0');
     expect(() => assertValidCoupon({ code: 'OK10', type: 'amount', value: 5, startsAt: day(5), endsAt: day(5) })).toThrow('end after');
+  });
+
+  it('makes up a valid code with no look-alike characters', () => {
+    const code = generateCouponCode((n) => Math.floor(Math.random() * n));
+    expect(code).toHaveLength(GENERATED_CODE_LENGTH);
+    expect(code).not.toMatch(/[01OI]/);
+    expect(() => assertValidCoupon({ code, type: 'percent', value: 10 })).not.toThrow();
+    expect(generateCouponCode(() => 0)).toBe('AAAAAAAA');
   });
 });

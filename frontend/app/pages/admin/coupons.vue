@@ -53,7 +53,16 @@
       <form id="coupon-form" class="flex flex-col gap-3" @submit.prevent="save">
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('coupon.code') }}</span>
-          <input v-model.trim="form.code" class="input-field font-mono uppercase" required minlength="3" maxlength="40" pattern="[A-Za-z0-9_\-]+" placeholder="KHAIDEE10" >
+          <!-- New coupon: empty is fine, the server makes a code up -->
+          <input
+            v-model.trim="form.code"
+            class="input-field font-mono uppercase placeholder:font-sans placeholder:normal-case"
+            :required="!!editing"
+            minlength="3"
+            maxlength="40"
+            pattern="[A-Za-z0-9_\-]+"
+            :placeholder="editing ? 'KHAIDEE10' : $t('coupon.code_auto')"
+          >
         </label>
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1.5">

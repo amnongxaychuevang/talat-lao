@@ -19,9 +19,7 @@
           <h2 :id="titleId" class="text-base font-bold text-ink leading-snug">{{ state.title || $t(`dialog.${state.type}`) }}</h2>
           <p :id="messageId" class="mt-1.5 text-sm text-ink-muted leading-relaxed whitespace-pre-line">{{ state.message }}</p>
 
-          <p v-if="state.error" role="alert" class="mt-3 w-full rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger text-left">
-            {{ state.error }}
-          </p>
+          <FormError class="mt-3 w-full text-left" :message="state.error" />
 
           <div :class="['mt-5 w-full grid gap-2', isConfirm ? 'grid-cols-2' : 'grid-cols-1']">
             <button v-if="isConfirm" type="button" class="btn-secondary w-full" :disabled="state.busy" @click="cancel">

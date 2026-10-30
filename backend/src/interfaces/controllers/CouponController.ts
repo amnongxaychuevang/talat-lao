@@ -2,12 +2,22 @@ import couponRepository, { toCouponView } from '../../infrastructure/repositorie
 import orderRepository from '../../infrastructure/repositories/OrderRepository';
 import pricingRepository from '../../infrastructure/repositories/PricingRepository';
 import CheckCouponUseCase from '../../application/use-cases/orders/CheckCouponUseCase';
-import { assertValidCoupon, normalizeCode } from '../../domain/coupons';
+import { randomInt } from 'crypto';
+import { assertValidCoupon, generateCouponCode, normalizeCode } from '../../domain/coupons';
 import { ROLES } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
 import { audit, idParam } from './http';
 
 const checkCouponUseCase = new CheckCouponUseCase(orderRepository, pricingRepository, couponRepository);
+
+// 32^8 codes: a clash is near impossible, but check anyway.
+async function unusedCode() {
+  for (let i = 0; i < 5; i++) {
+    const code = generateCouponCode(randomInt);
+    if (!(await couponRepository.findByCode(code))) return code;
+  }
+  throw fail('Could not make a free code, please type one', 409);
+}
 
 // Admin: the shop's discount codes. Checkout: what a code takes off this cart.
 class CouponController {
@@ -21,7 +31,7 @@ class CouponController {
 
   async create(req: any, res: any, next: any) {
     try {
-      const data = { ...req.body, code: normalizeCode(req.body.code) };
+      const data = { ...req.body, code: normalizeCode(req.body.code) || (await unusedCode()) };
       assertValidCoupon(data);
       if (await couponRepository.findByCode(data.code)) throw fail('This code is already used by another coupon', 409);
       const coupon = await couponRepository.create(data);
