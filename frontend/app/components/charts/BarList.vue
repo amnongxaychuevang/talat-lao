@@ -1,5 +1,5 @@
 <template>
-  <ul class="flex flex-col gap-2.5" :aria-label="title">
+  <ul class="flex flex-col gap-2" :aria-label="title">
     <li v-for="row in rows" :key="row.key" class="grid grid-cols-[minmax(6rem,12rem)_1fr_5.5rem] items-center gap-3 text-sm">
       <span class="min-w-0">
         <span class="block truncate text-ink-muted" :title="row.label">{{ row.label }}</span>

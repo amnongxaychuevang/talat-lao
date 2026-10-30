@@ -2,11 +2,11 @@
   <div class="stat-card">
     <div class="flex items-center justify-between gap-3">
       <p class="text-xs font-semibold text-ink-muted">{{ label }}</p>
-      <span v-if="icon" :class="['w-8 h-8 rounded flex items-center justify-center', toneClass]">
+      <span v-if="icon" :class="['w-7 h-7 rounded flex items-center justify-center', toneClass]">
         <AppIcon :name="icon" class="h-4 w-4" />
       </span>
     </div>
-    <p class="text-2xl font-bold tnum text-ink leading-tight">{{ value }}</p>
+    <p class="text-xl font-bold tnum text-ink leading-tight">{{ value }}</p>
     <p v-if="hint" class="text-xs text-ink-subtle">{{ hint }}</p>
   </div>
 </template>

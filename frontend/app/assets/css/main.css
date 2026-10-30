@@ -289,7 +289,7 @@
 
   /* ── Stat card (KPI tile) ────────────────────────────── */
   .stat-card {
-    @apply panel p-4 flex flex-col gap-3;
+    @apply panel px-4 py-3 flex flex-col gap-1.5;
   }
 
   /* ── Status badges ───────────────────────────────────────

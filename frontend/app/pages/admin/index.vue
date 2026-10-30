@@ -1,15 +1,16 @@
 <template>
-  <div class="flex flex-col gap-6 page-enter">
-    <PageHeader :title="$t('dashboard.title')" :subtitle="dash ? $t('dashboard.updated_at', { time: f.time(dash.generatedAt) }) : ''">
+  <div class="flex flex-col gap-4 page-enter">
+    <div v-if="dash" class="flex items-center justify-end gap-2 text-xs text-ink-subtle -mb-1">
+      <span class="tnum">{{ $t('dashboard.updated_at', { time: f.time(dash.generatedAt) }) }}</span>
       <span class="live-pill bg-success-soft text-success"><span class="glow-dot bg-success" />{{ $t('dashboard.live') }}</span>
-    </PageHeader>
+    </div>
 
     <LoadingSpinner v-if="!dash && !error" />
     <ErrorState v-else-if="error && !dash" class="panel" :message="error" retry @retry="load" />
     <template v-else-if="dash">
       <!-- Admin: live money -->
       <template v-if="dash.today && dash.month">
-        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <StatCard :label="$t('dashboard.today_sales')" :value="f.money(dash.today.netSales)" :hint="$t('dashboard.orders_count', { count: dash.today.orderCount })" icon="chart" />
           <StatCard :label="$t('dashboard.today_profit')" :value="f.money(dash.today.grossProfit)" :hint="f.percent(dash.today.grossMargin)" icon="wallet" tone="success" />
           <StatCard :label="$t('dashboard.month_sales')" :value="f.money(dash.month.netSales)" :hint="$t('dashboard.orders_count', { count: dash.month.orderCount })" icon="chart" />
@@ -22,10 +23,10 @@
       </template>
 
       <!-- Admin: sales and profit over the chosen days -->
-      <section v-if="dash.today" class="panel px-5 pt-4 pb-3">
+      <section v-if="dash.today" class="panel px-4 pt-3 pb-2">
         <header class="flex flex-wrap items-start justify-between gap-3 mb-1">
           <div>
-            <h2 class="font-bold">{{ $t('chart.sales_trend') }}</h2>
+            <h2 class="text-sm font-bold">{{ $t('chart.sales_trend') }}</h2>
             <p class="text-xs text-ink-subtle tnum">
               {{ $t('report.net_sales') }} {{ f.money(rangeTotal.sales) }} · {{ $t('report.gross_profit') }} {{ f.money(rangeTotal.profit) }} · {{ $t('dashboard.orders_count', { count: rangeTotal.orders }) }}
             </p>
@@ -47,18 +48,19 @@
           :series-labels="[$t('report.net_sales'), $t('report.gross_profit')]"
           :title="$t('chart.sales_trend')"
           :format="f.money"
+          :height="200"
         />
         <LoadingSpinner v-else />
       </section>
 
-      <div class="grid gap-6 lg:grid-cols-2">
+      <div class="grid gap-3 lg:grid-cols-2">
         <!-- Orders by status -->
-        <section class="panel p-5">
-          <h2 class="font-bold mb-3">{{ $t('dashboard.orders_by_status') }}</h2>
+        <section class="panel px-4 py-3">
+          <h2 class="text-sm font-bold mb-2">{{ $t('dashboard.orders_by_status') }}</h2>
           <!-- One row per status: a bar for its share, the count at the end; each opens that list -->
           <ul class="flex flex-col gap-1">
             <li v-for="s in ORDER_STATUSES" :key="s">
-              <NuxtLink :to="{ path: '/admin/orders', query: { status: s } }" class="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-3 px-2 py-1.5 rounded hover:bg-surface-2">
+              <NuxtLink :to="{ path: '/admin/orders', query: { status: s } }" class="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-3 px-2 py-1 rounded hover:bg-surface-2">
                 <StatusBadge :status="s" class="justify-self-start" />
                 <span class="h-2 rounded-r bg-surface-2">
                   <span class="block h-2 rounded-r bg-primary" :style="{ width: `${statusShare(s)}%` }" />
@@ -70,9 +72,9 @@
         </section>
 
         <!-- Waiting for someone -->
-        <section class="panel p-5">
-          <h2 class="font-bold mb-3">{{ $t('dashboard.to_do') }}</h2>
-          <ul class="flex flex-col gap-2 text-sm">
+        <section class="panel px-4 py-3">
+          <h2 class="text-sm font-bold mb-2">{{ $t('dashboard.to_do') }}</h2>
+          <ul class="flex flex-col gap-1.5 text-sm">
             <li><NuxtLink to="/admin/orders?slipStatus=pending_review" class="todo-row"><span>{{ $t('dashboard.slips_to_check') }}</span><span class="badge-warning tnum">{{ dash.pending.slipsToCheck }}</span></NuxtLink></li>
             <li><NuxtLink to="/admin/stock-imports?status=pending" class="todo-row"><span>{{ $t('dashboard.imports_to_approve') }}</span><span class="badge-warning tnum">{{ dash.pending.stockImports }}</span></NuxtLink></li>
             <li><NuxtLink to="/admin/stock-adjustments?status=pending" class="todo-row"><span>{{ $t('dashboard.adjustments_to_approve') }}</span><span class="badge-warning tnum">{{ dash.pending.stockAdjustments }}</span></NuxtLink></li>
@@ -82,8 +84,8 @@
 
         <!-- Low stock -->
         <section class="panel overflow-hidden">
-          <header class="px-5 py-3 border-b border-line flex items-center justify-between gap-3">
-            <h2 class="font-bold">{{ $t('dashboard.low_stock', { count: dash.lowStockAt }) }} <span v-if="dash.lowStockCount" class="badge-danger tnum">{{ dash.lowStockCount }}</span></h2>
+          <header class="px-4 py-2.5 border-b border-line flex items-center justify-between gap-3">
+            <h2 class="text-sm font-bold">{{ $t('dashboard.low_stock', { count: dash.lowStockAt }) }} <span v-if="dash.lowStockCount" class="badge-danger tnum">{{ dash.lowStockCount }}</span></h2>
             <NuxtLink v-if="dash.lowStockCount" to="/admin/products?lowStock=1" class="text-sm font-semibold text-primary-ink hover:underline">{{ $t('dashboard.see_all') }}</NuxtLink>
           </header>
           <EmptyState v-if="!dash.lowStock.length" compact icon="check" :message="$t('dashboard.no_low_stock')" />
@@ -100,11 +102,11 @@
 
         <!-- Admin: best sellers this month -->
         <section v-if="dash.topProducts" class="panel overflow-hidden">
-          <h2 class="px-5 py-3 border-b border-line font-bold">{{ $t('dashboard.top_products') }}</h2>
+          <h2 class="px-4 py-2.5 border-b border-line text-sm font-bold">{{ $t('dashboard.top_products') }}</h2>
           <EmptyState v-if="!dash.topProducts.length" compact />
           <BarList
             v-else
-            class="px-5 py-4"
+            class="px-4 py-3"
             :rows="dash.topProducts.map((p) => ({ key: String(p.productId), label: p.name, hint: `${p.sku} · ${$t('report.pieces', { count: f.number(p.qty) })}`, value: p.sales }))"
             :title="$t('dashboard.top_products')"
             :format="f.money"
@@ -188,6 +190,6 @@ onBeforeUnmount(() => timer && clearInterval(timer));
 
 <style scoped lang="postcss">
 .todo-row {
-  @apply flex items-center justify-between px-3 py-2 rounded border border-line hover:bg-surface-2;
+  @apply flex items-center justify-between px-3 py-1.5 rounded border border-line hover:bg-surface-2;
 }
 </style>

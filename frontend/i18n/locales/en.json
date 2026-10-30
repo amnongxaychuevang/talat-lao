@@ -440,7 +440,6 @@
   },
   "dashboard": {
     "see_all": "See all",
-    "title": "Today at the shop",
     "updated_at": "Updated {time}",
     "live": "Live",
     "today_sales": "Sales today",
