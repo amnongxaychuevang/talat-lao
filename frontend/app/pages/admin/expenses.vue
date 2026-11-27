@@ -2,19 +2,21 @@
   <div class="flex flex-col gap-5 page-enter">
     <!-- Search, filters and Excel on the left; add on the right (same layout as the orders page) -->
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-1">
         <SearchInput v-model="input" :placeholder="$t('expense.search_placeholder')" @input="onInput" @clear="clear" />
-        <select v-model="category" class="input-field w-auto" :aria-label="$t('expense.category')" @change="reload">
-          <option value="">{{ $t('expense.all_categories') }}</option>
-          <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
-        </select>
-        <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
-          <option value="">{{ $t('common.all') }}</option>
-          <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
-        </select>
-        <ExportButtons path="/expenses/export" :filters="{ search, status, category }" :file-name="`expenses-${shopToday()}`" />
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
+          <select v-model="category" class="input-field w-auto shrink-0" :aria-label="$t('expense.category')" @change="reload">
+            <option value="">{{ $t('expense.all_categories') }}</option>
+            <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
+          </select>
+          <select v-model="status" class="input-field w-auto shrink-0" :aria-label="$t('product.status')" @change="reload">
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
+          </select>
+          <ExportButtons class="shrink-0" path="/expenses/export" :filters="{ search, status, category }" :file-name="`expenses-${shopToday()}`" />
+          <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('expense.add') }}</button>
+        </div>
       </div>
-      <button type="button" class="btn-primary self-start sm:self-auto" @click="openCreate"><AppIcon name="plus" class="h-4 w-4" />{{ $t('expense.add') }}</button>
     </div>
 
     <section class="panel overflow-hidden">
@@ -69,16 +71,18 @@
           <span class="text-sm font-semibold">{{ $t('expense.title') }}</span>
           <input v-model.trim="form.title" class="input-field" required maxlength="200" >
         </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('expense.category') }}</span>
-          <select v-model="form.category" class="input-field">
-            <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('expense.amount') }}</span>
-          <input v-model.number="form.amount" type="number" min="0.01" step="0.01" class="input-field tnum" required >
-        </label>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1.5 min-w-0">
+            <span class="text-sm font-semibold">{{ $t('expense.category') }}</span>
+            <select v-model="form.category" class="input-field min-w-0">
+              <option v-for="c in EXPENSE_CATEGORIES" :key="c" :value="c">{{ $t(`expenseCategory.${c}`) }}</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1.5 min-w-0">
+            <span class="text-sm font-semibold">{{ $t('expense.amount') }}</span>
+            <input v-model.number="form.amount" type="number" min="0.01" step="0.01" class="input-field min-w-0 tnum" required >
+          </label>
+        </div>
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
           <textarea v-model.trim="form.note" rows="2" class="input-field" maxlength="1000" />
@@ -106,6 +110,7 @@ import { useDialog } from '../../composables/useDialog';
 import { shopToday, useFormat } from '../../composables/useFormat';
 import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
+import { onLiveWork } from '../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -177,4 +182,7 @@ const decide = async (e: Expense, decision: 'approve' | 'reject') => {
 };
 
 onMounted(load);
+
+// Live: someone else changed this page's data.
+onLiveWork(['expense'], () => void load());
 </script>

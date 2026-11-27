@@ -2,18 +2,20 @@
   <div class="flex flex-col gap-5 page-enter">
     <!-- Search and filters on the left; add on the right (same layout as the orders page) -->
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-1">
         <SearchInput v-model="input" :placeholder="$t('adjustment.search_placeholder')" @input="onInput" @clear="clear" />
-        <select v-model="reason" class="input-field w-auto" :aria-label="$t('adjustment.reason')" @change="reload">
-          <option value="">{{ $t('adjustment.all_reasons') }}</option>
-          <option v-for="r in ADJUSTMENT_REASONS" :key="r" :value="r">{{ $t(`adjustmentReason.${r}`) }}</option>
-        </select>
-        <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
-          <option value="">{{ $t('common.all') }}</option>
-          <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
-        </select>
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
+          <select v-model="reason" class="input-field w-auto shrink-0" :aria-label="$t('adjustment.reason')" @change="reload">
+            <option value="">{{ $t('adjustment.all_reasons') }}</option>
+            <option v-for="r in ADJUSTMENT_REASONS" :key="r" :value="r">{{ $t(`adjustmentReason.${r}`) }}</option>
+          </select>
+          <select v-model="status" class="input-field w-auto shrink-0" :aria-label="$t('product.status')" @change="reload">
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
+          </select>
+          <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto" @click="openEditor"><AppIcon name="plus" class="h-4 w-4" />{{ $t('adjustment.add') }}</button>
+        </div>
       </div>
-      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor"><AppIcon name="plus" class="h-4 w-4" />{{ $t('adjustment.add') }}</button>
     </div>
 
     <section class="panel overflow-hidden">
@@ -80,7 +82,8 @@
             <option v-for="r in ADJUSTMENT_REASONS" :key="r" :value="r">{{ $t(`adjustmentReason.${r}`) }}</option>
           </select>
         </label>
-        <ProductPicker @pick="addLine" />
+        <!-- Shorter than the note box below: a search, not a form field -->
+        <ProductPicker class="w-full sm:max-w-md" @pick="addLine" />
         <EmptyState v-if="!lines.length" :message="$t('stockImport.empty')" icon="list" compact />
         <table v-else class="data-table w-full">
           <thead>
@@ -133,6 +136,7 @@ import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
 import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
+import { onLiveWork } from '../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -226,4 +230,7 @@ const decide = async (row: StockAdjustment, decision: 'approve' | 'reject') => {
 };
 
 onMounted(load);
+
+// Live: someone else changed this page's data.
+onLiveWork(['stock_adjustment'], () => void load());
 </script>

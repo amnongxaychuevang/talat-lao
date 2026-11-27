@@ -6,10 +6,10 @@
     <ErrorState v-else-if="!customer" class="panel" :message="error" />
     <template v-else>
       <PageHeader :title="customer.fullName || customer.username" :subtitle="`${customer.username} · ${customer.phone ?? ''}`">
-        <span v-if="customer.discountPercent" class="badge-warning">{{ $t('customer.discount_badge', { percent: customer.discountPercent }) }}</span>
-        <span :class="customer.isActive ? 'badge-success' : 'badge-danger'">{{ customer.isActive ? $t('account.active') : $t('account.banned') }}</span>
+        <span v-if="customer.discountPercent" class="badge-warning h-9 px-3.5 text-sm rounded">{{ $t('customer.discount_badge', { percent: customer.discountPercent }) }}</span>
+        <span :class="[customer.isActive ? 'badge-success' : 'badge-danger', 'h-9 px-3.5 text-sm rounded']">{{ customer.isActive ? $t('account.active') : $t('account.banned') }}</span>
         <button type="button" :class="customer.isActive ? 'btn-danger' : 'btn-secondary'" @click="toggleBan">{{ customer.isActive ? $t('account.ban') : $t('account.unban') }}</button>
-        <button v-if="authStore.isAdmin" type="button" class="btn-ghost text-danger" @click="remove"><AppIcon name="trash" class="h-4 w-4" />{{ $t('common.delete') }}</button>
+        <button v-if="authStore.isAdmin" type="button" class="btn-danger" @click="remove"><AppIcon name="trash" class="h-4 w-4" />{{ $t('common.delete') }}</button>
       </PageHeader>
 
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -58,6 +58,17 @@
         </section>
 
         <div class="flex flex-col gap-5">
+        <!-- Loyalty points: balance and history; admin may add or take with a reason -->
+        <PointsHistory :account="points" :rules="pointRules" :loading="pointsLoading" @page="loadPoints">
+          <template v-if="authStore.isAdmin" #actions>
+            <form class="flex flex-wrap items-center gap-2" @submit.prevent="adjustPoints">
+              <input v-model.number="adjust.points" type="number" step="1" class="input-field w-24 h-9 py-0 text-right tnum" :placeholder="$t('points.adjust_points')" :aria-label="$t('points.adjust_points')" required>
+              <input v-model.trim="adjust.note" class="input-field w-40 h-9 py-0" maxlength="255" :placeholder="$t('points.adjust_note')" :aria-label="$t('points.adjust_note')" required>
+              <button type="submit" class="btn-secondary h-9" :disabled="adjust.busy">{{ $t('points.adjust') }}</button>
+            </form>
+          </template>
+        </PointsHistory>
+
         <!-- Regular customer: percent off everything; never stacks with step prices or promotions -->
         <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveDiscount">
           <h2 class="font-bold">🎖️ {{ $t('customer.discount_title') }}</h2>
@@ -122,6 +133,9 @@ import { useDialog } from '../../../composables/useDialog';
 import { useFormat } from '../../../composables/useFormat';
 import { useSearch } from '../../../composables/useSearch';
 import { getErrorMessage } from '../../../utils/errors';
+import PointsHistory from '../../../components/shop/PointsHistory.vue';
+import { loyaltyRepository } from '../../../infrastructure/api/LoyaltyRepository';
+import type { LoyaltyAccount, LoyaltyRules } from '../../../domain/models/Loyalty';
 
 definePageMeta({ layout: 'admin' });
 
@@ -132,6 +146,37 @@ const dialog = useDialog();
 const authStore = useAuthStore();
 const f = useFormat();
 const customerId = Number(route.params.id);
+
+const points = ref<LoyaltyAccount | null>(null);
+const pointRules = ref<LoyaltyRules | null>(null);
+const pointsLoading = ref(false);
+const adjust = reactive({ points: '' as number | string, note: '', busy: false });
+const loadPoints = async (page = 1) => {
+  pointsLoading.value = true;
+  try {
+    points.value = await loyaltyRepository.getCustomer(customerId, { page });
+  } catch {
+    points.value = null;
+  } finally {
+    pointsLoading.value = false;
+  }
+};
+const adjustPoints = async () => {
+  adjust.busy = true;
+  try {
+    await loyaltyRepository.adjust(customerId, Number(adjust.points), adjust.note);
+    Object.assign(adjust, { points: '', note: '' });
+    await loadPoints(1);
+  } catch (err) {
+    void dialog.error(getErrorMessage(err));
+  } finally {
+    adjust.busy = false;
+  }
+};
+onMounted(() => {
+  void loadPoints(1);
+  loyaltyRepository.getRules().then((r) => { pointRules.value = r; }).catch(() => undefined);
+});
 
 const customer = ref<Customer | null>(null);
 const error = ref('');

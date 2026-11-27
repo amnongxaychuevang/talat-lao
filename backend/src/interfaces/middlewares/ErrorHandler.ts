@@ -1,3 +1,5 @@
+import { trackError } from '../../infrastructure/monitoring/errorTracker';
+
 const ErrorHandler = (err, req, res, next) => {
   console.error('[Error]:', err.message || err);
 
@@ -10,6 +12,7 @@ const ErrorHandler = (err, req, res, next) => {
     const target = String(err.meta?.target ?? '');
     if (target.includes('username')) message = 'Username already exists';
     else if (target.includes('sku')) message = 'SKU already exists';
+    else if (target.includes('barcode')) message = 'Another product already has this barcode';
     else if (target.includes('payment_ref')) message = 'This slip has already been used for another order';
     else message = 'Record already exists';
   } else if (err.code === 'P2025') {
@@ -22,6 +25,13 @@ const ErrorHandler = (err, req, res, next) => {
   } else if (statusCode >= 500 && process.env.NODE_ENV !== 'development') {
     // Unexpected errors carry file paths and query shapes; keep those in the server log.
     message = 'Internal Server Error';
+  }
+
+  if (statusCode >= 500) {
+    void trackError({
+      source: 'server', message: String(err.message || err), stack: err.stack, path: req.originalUrl, method: req.method,
+      statusCode, userId: req.user?.userId ?? null, userAgent: String(req.get?.('user-agent') || ''),
+    });
   }
 
   res.status(statusCode).json({

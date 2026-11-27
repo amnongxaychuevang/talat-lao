@@ -21,6 +21,7 @@ export interface UpdateBillInput {
   discount?: number;
   shippingCost?: number;
   courier?: string;
+  destinationBranch?: string;
   staffNote?: string;
   recipientName?: string;
   contactPhone?: string;
@@ -46,13 +47,15 @@ class UpdateBillUseCase {
     return this.orderRepository.transaction(async (tx) => {
       const order = await this.orderRepository.getById(orderId, tx);
       if (!EDITABLE_STATUSES.includes(order.status)) throw fail('This bill can no longer be edited', 409);
+      // Goods already came back against these lines: changing them would lose that record.
+      if (order.returns?.length) throw fail('Goods were returned on this bill; it can no longer be edited', 409);
 
       const before = order.items.map((i) => ({ itemId: i.itemId, productId: i.productId, qty: i.qty, unitPrice: Number(i.unitPrice), costPrice: Number(i.costPrice), status: i.status, note: i.note }));
       let lines = before;
 
       if (input.items) {
         lines = await this.buildLines(order, before, input.items, tx);
-        await this.orderRepository.moveStock(stockDeltas(before, lines), tx);
+        await this.orderRepository.moveStock(stockDeltas(before, lines), tx, { reason: 'order_edit', docNo: order.orderNo });
         await this.orderRepository.replaceItems(orderId, lines, tx);
       }
 
@@ -60,9 +63,10 @@ class UpdateBillUseCase {
       let shippingCost = Number(order.shippingCost);
       if (input.courier && input.courier !== order.courier) {
         data.courier = input.courier;
-        shippingCost = await quoteShipping(this.shippingRepository, input.courier, lines.reduce((t, l) => t + l.qty, 0), tx);
+        shippingCost = await quoteShipping(this.shippingRepository, input.courier, lines.reduce((t, l) => t + l.qty, 0), tx, order.paymentMethod === 'cod');
       }
       if (input.shippingCost !== undefined) shippingCost = input.shippingCost;
+      if (input.destinationBranch !== undefined) data.destinationBranch = input.destinationBranch.trim() || null;
       if (input.staffNote !== undefined) data.staffNote = input.staffNote.trim() || null;
       if (input.recipientName !== undefined) data.recipientName = input.recipientName.trim();
       if (input.contactPhone !== undefined) data.contactPhone = input.contactPhone.trim();

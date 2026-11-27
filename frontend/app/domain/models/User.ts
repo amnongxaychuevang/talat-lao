@@ -1,6 +1,28 @@
 import type { ProfileAddress } from './Address';
 
 export type Role = 'admin' | 'employee' | 'pack_team' | 'customer';
+export type ShopMemberRole = 'owner' | 'manager' | 'staff' | 'pack_team';
+
+export interface ShopSummary {
+  shopId: number;
+  name: string;
+  nameEn?: string | null;
+  slug: string;
+  phone: string | null;
+  email?: string | null;
+  logoUrl: string | null;
+  coverUrl?: string | null;
+  province?: string | null;
+  district?: string | null;
+  village?: string | null;
+  houseNo?: string | null;
+  locationUrl?: string | null;
+  openingHours?: unknown;
+  payoutAccount?: unknown;
+  commissionRate: number;
+  isActive: boolean;
+  memberRole: ShopMemberRole;
+}
 
 /** The signed-in account as the auth endpoints return it. */
 export interface SessionUser {
@@ -17,6 +39,8 @@ export interface Account extends ProfileAddress {
   isActive: boolean;
   fullName: string | null;
   phone: string | null;
+  /** From "Continue with Google"; order e-mails go here unless the customer types another. */
+  email?: string | null;
   lastLogin: string | null;
   createdAt: string;
 }
@@ -31,13 +55,15 @@ export interface Customer extends Account {
 }
 
 export interface RegisterInput {
-  username: string;
+  identifier?: string;
+  username?: string;
   password: string;
   fullName?: string;
-  phone: string;
-  addressDetail: string;
-  province: string;
-  district: string;
+  email?: string;
+  phone?: string;
+  addressDetail?: string;
+  province?: string;
+  district?: string;
   village?: string;
 }
 

@@ -27,3 +27,6 @@ export const profileAddress = (user: { addressDetail?: string | null; village?: 
 });
 
 export const digitsOnly = (phone?: string | null) => String(phone ?? '').replace(/\D/g, '');
+
+/** How many extra addresses one customer may keep (besides the main one on the profile). */
+export const MAX_SAVED_ADDRESSES = 10;

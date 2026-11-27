@@ -6,7 +6,7 @@
     <ErrorState v-else-if="!order" class="panel" :message="error" />
     <template v-else>
       <PageHeader :title="order.orderNo" :subtitle="order.confirmedAt ? $t('pack.confirmed_at', { time: f.dateTime(order.confirmedAt) }) : ''">
-        <StatusBadge :status="order.status" />
+        <StatusBadge :status="order.status" class="h-9 px-3.5 text-sm rounded" />
         <button type="button" class="btn-secondary print:hidden" @click="print"><AppIcon name="print" class="h-4 w-4" />{{ $t('pack.print') }}</button>
       </PageHeader>
 
@@ -20,7 +20,10 @@
         <div>
           <p class="text-xs text-ink-muted">{{ $t('order.courier') }}</p>
           <p class="text-base font-bold">{{ order.courier ? $t(`courier.${order.courier}`) : '—' }}</p>
+          <p v-if="order.destinationBranch"><span class="text-ink-muted">{{ $t('checkout.destination_branch') }}:</span> <strong>{{ order.destinationBranch }}</strong></p>
+          <p v-if="originBranch" class="print:hidden"><span class="text-ink-muted">{{ $t('shipping.origin_branch') }}:</span> {{ originBranch }}</p>
           <p v-if="order.trackingNo" class="font-mono">{{ order.trackingNo }}</p>
+          <p v-if="order.codAmount" class="mt-1 inline-block rounded border-2 border-ink px-2 py-0.5 text-base font-bold tnum">{{ $t('cod.pack_label', { amount: f.money(order.codAmount) }) }}</p>
         </div>
       </section>
 
@@ -78,14 +81,17 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { orderRepository } from '../../../infrastructure/api/OrderRepository';
+import { catalogRepository } from '../../../infrastructure/api/CatalogRepository';
+import type { ShippingRate } from '../../../domain/models/Catalog';
 import type { Order, OrderStatus } from '../../../domain/models/Order';
 import { useDialog } from '../../../composables/useDialog';
 import { useFormat } from '../../../composables/useFormat';
 import { getErrorMessage } from '../../../utils/errors';
+import { onOrderActivity } from '../../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -100,6 +106,9 @@ const error = ref('');
 const actionError = ref('');
 const busy = ref(false);
 const trackingNo = ref('');
+// The shop's drop-off branch for this bill's courier (set on the shipping page).
+const rates = ref<ShippingRate[]>([]);
+const originBranch = computed(() => rates.value.find((r) => r.courier === order.value?.courier)?.originBranch ?? null);
 // Ticks while picking; only on this screen.
 const picked = ref(new Set<number>());
 
@@ -132,8 +141,22 @@ onMounted(async () => {
   try {
     order.value = await orderRepository.getOrder(orderId);
     trackingNo.value = order.value.trackingNo ?? '';
+    rates.value = await catalogRepository.getShippingRates().catch(() => []);
   } catch (err) {
     error.value = getErrorMessage(err);
+  }
+});
+
+// Live: the admin edited or cancelled this bill while it is being packed. A tracking number
+// being typed here is kept; ticks on picked lines stay (they are only on this screen).
+onOrderActivity(async () => {
+  if (busy.value) return;
+  try {
+    const fresh = await orderRepository.getOrder(orderId);
+    order.value = fresh;
+    if (!trackingNo.value) trackingNo.value = fresh.trackingNo ?? '';
+  } catch {
+    // Offline for a moment, or no longer this team's bill: keep what is on screen.
   }
 });
 </script>

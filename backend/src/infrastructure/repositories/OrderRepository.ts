@@ -1,22 +1,29 @@
+import stockMovementRepository from './StockMovementRepository';
+import type { StockMoveRef } from '../../domain/stockMoves';
 import crypto from 'crypto';
 import prisma, { Tx } from '../database/PrismaClient';
 import { fail, notFound } from '../../domain/errors';
 import type { IOrderRepository, OrderLineInput } from '../../domain/interfaces/IOrderRepository';
 
 export const orderInclude = {
-  items: { include: { product: { select: { productId: true, sku: true, name: true, imageUrl: true } } }, orderBy: { itemId: 'asc' } },
+  shop: { select: { shopId: true, name: true, nameEn: true, slug: true } },
+  items: { include: { product: { select: { productId: true, sku: true, name: true, nameEn: true, imageUrl: true } }, review: { select: { rating: true, comment: true } } }, orderBy: { itemId: 'asc' } },
   customer: { select: { userId: true, username: true, fullName: true, phone: true } },
   creator: { select: { userId: true, username: true } },
   confirmer: { select: { userId: true, username: true } },
+  returns: { include: { items: true, creator: { select: { username: true } } }, orderBy: { createdAt: 'asc' } },
 } as const;
 
 export type { OrderLineInput };
 
 export interface OrderListQuery {
+  shopId?: number;
   search?: string;
   status?: string;
   statuses?: string[];
   slipStatus?: string;
+  /** Delivered or on the way, paid on delivery, money not with the shop yet. */
+  codPending?: boolean;
   customerId?: number;
   // Pack team may only search by order and tracking number.
   limitedSearch?: boolean;
@@ -48,10 +55,12 @@ class OrderRepository implements IOrderRepository {
     return prisma.order.findUnique({ where: { orderNo }, include: orderInclude });
   }
 
-  async list({ search = '', status, statuses, slipStatus, customerId, limitedSearch = false, page = 1, limit = 20 }: OrderListQuery = {}) {
+  async list({ shopId, search = '', status, statuses, slipStatus, codPending, customerId, limitedSearch = false, page = 1, limit = 20 }: OrderListQuery = {}) {
     const where: any = {};
+    if (shopId) where.shopId = shopId;
     if (customerId) where.customerId = customerId;
     if (slipStatus) where.slipStatus = slipStatus;
+    if (codPending) Object.assign(where, { paymentMethod: 'cod', paidAt: null, status: { not: 'cancelled' } });
     if (status) where.status = status;
     else if (statuses) where.status = { in: statuses };
     if (search) {
@@ -77,19 +86,20 @@ class OrderRepository implements IOrderRepository {
    * What happened after `since`, for the back office alerts: online orders,
    * slips sent, and bills the admin passed to packing. Newest first, capped.
    */
-  async activitySince(since: Date, { packOnly = false }: { packOnly?: boolean } = {}) {
+  async activitySince(since: Date, { packOnly = false, shopId }: { packOnly?: boolean; shopId?: number } = {}) {
     const select = { orderId: true, orderNo: true, recipientName: true, totalAmount: true, createdAt: true, slipUploadedAt: true, confirmedAt: true } as const;
     const take = 10;
+    const shopFilter = shopId ? { shopId } : {};
     const [newOrders, newSlips, toPack] = await Promise.all([
-      packOnly ? [] : prisma.order.findMany({ where: { createdAt: { gt: since }, channel: 'online' }, select, orderBy: { createdAt: 'desc' }, take }),
-      packOnly ? [] : prisma.order.findMany({ where: { slipUploadedAt: { gt: since }, slipStatus: { in: ['pending_review', 'verified'] } }, select, orderBy: { slipUploadedAt: 'desc' }, take }),
-      packOnly ? prisma.order.findMany({ where: { confirmedAt: { gt: since }, status: 'confirmed' }, select, orderBy: { confirmedAt: 'desc' }, take }) : [],
+      packOnly ? [] : prisma.order.findMany({ where: { ...shopFilter, createdAt: { gt: since }, channel: 'online' }, select, orderBy: { createdAt: 'desc' }, take }),
+      packOnly ? [] : prisma.order.findMany({ where: { ...shopFilter, slipUploadedAt: { gt: since }, slipStatus: { in: ['pending_review', 'verified'] } }, select, orderBy: { slipUploadedAt: 'desc' }, take }),
+      packOnly ? prisma.order.findMany({ where: { ...shopFilter, confirmedAt: { gt: since }, status: 'confirmed' }, select, orderBy: { confirmedAt: 'desc' }, take }) : [],
     ]);
     return { newOrders, newSlips, toPack };
   }
 
-  async countByStatus() {
-    const rows = await prisma.order.groupBy({ by: ['status'], _count: { _all: true } });
+  async countByStatus(shopId?: number) {
+    const rows = await prisma.order.groupBy({ by: ['status'], where: shopId ? { shopId } : undefined, _count: { _all: true } });
     return Object.fromEntries(rows.map((r) => [r.status, r._count._all])) as Record<string, number>;
   }
 
@@ -101,8 +111,8 @@ class OrderRepository implements IOrderRepository {
     return new Map(products.map((p) => [p.productId, p]));
   }
 
-  /** Positive delta takes stock, negative puts it back. Atomic: fails instead of going below zero. */
-  async moveStock(deltas: Map<number, number>, db: Tx) {
+  /** Positive delta takes stock, negative puts it back. Atomic: fails instead of going below zero. Logged on the stock card. */
+  async moveStock(deltas: Map<number, number>, db: Tx, ref?: StockMoveRef) {
     for (const productId of [...deltas.keys()].sort((a, b) => a - b)) {
       const delta = deltas.get(productId)!;
       if (delta > 0) {
@@ -114,8 +124,10 @@ class OrderRepository implements IOrderRepository {
           const product = await db.product.findUnique({ where: { productId }, select: { name: true } });
           throw fail(`Insufficient stock for product: ${product?.name ?? productId}`, 409);
         }
+        await stockMovementRepository.record(productId, -delta, ref, db);
       } else if (delta < 0) {
         await db.product.update({ where: { productId }, data: { stockQty: { increment: -delta } } });
+        await stockMovementRepository.record(productId, -delta, ref, db);
       }
     }
   }
@@ -160,7 +172,7 @@ class OrderRepository implements IOrderRepository {
 
   async listUnpaidOnlineBefore(cutoff: Date) {
     const rows = await prisma.order.findMany({
-      where: { status: 'pending_payment', channel: 'online', slipStatus: { in: ['none', 'rejected'] }, createdAt: { lte: cutoff } },
+      where: { status: 'pending_payment', channel: 'online', paymentMethod: 'transfer', slipStatus: { in: ['none', 'rejected'] }, createdAt: { lte: cutoff } },
       select: { orderId: true },
       orderBy: { orderId: 'asc' },
     });

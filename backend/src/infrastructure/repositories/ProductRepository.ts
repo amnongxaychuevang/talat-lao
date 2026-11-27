@@ -1,10 +1,13 @@
+import { Prisma } from '@prisma/client';
 import prisma from '../database/PrismaClient';
 import { fail } from '../../domain/errors';
 import { groupKey } from '../../domain/productGroups';
 
 export interface ProductInput {
+  shopId?: number;
   sku?: string;
   name?: string;
+  brand?: string | null;
   categoryId?: number | null;
   color?: string | null;
   size?: string | null;
@@ -14,29 +17,39 @@ export interface ProductInput {
   costPrice?: number;
   stockQty?: number;
   isActive?: boolean;
+  tracksExpiry?: boolean;
   promoPrice?: number | null;
   promoStartsAt?: Date | null;
   promoEndsAt?: Date | null;
 }
 
-const withCategory = { category: { select: { categoryId: true, name: true } } } as const;
+const withCategory = {
+  category: { select: { categoryId: true, name: true, nameEn: true } },
+  shop: { select: { shopId: true, name: true, slug: true, logoUrl: true } },
+} as const;
 
 class ProductRepository {
-  async list({ search = '', categoryId, includeInactive = false, inStockOnly = false, lowStockAt, page = 1, limit = 50 }: {
-    search?: string; categoryId?: number; includeInactive?: boolean; inStockOnly?: boolean; lowStockAt?: number; page?: number; limit?: number;
+  async list({ search = '', categoryId, brand, shopId, includeInactive = false, inStockOnly = false, lowStockAt, page = 1, limit = 50 }: {
+    search?: string; categoryId?: number; brand?: string; shopId?: number; includeInactive?: boolean; inStockOnly?: boolean; lowStockAt?: number; page?: number; limit?: number;
   } = {}) {
     const where: any = {};
     if (!includeInactive) where.isActive = true;
+    if (shopId) where.shopId = shopId;
     if (categoryId) where.categoryId = categoryId;
+    if (brand) where.brand = brand;
     if (inStockOnly) where.stockQty = { gt: 0 };
     if (lowStockAt !== undefined) where.stockQty = { lte: lowStockAt };
     if (search) {
       where.OR = [
         { name: { contains: search } },
+            { nameEn: { contains: search } },
         { sku: { contains: search } },
+        { barcode: search },
         { color: { contains: search } },
         { size: { contains: search } },
+        { brand: { contains: search } },
         { category: { name: { contains: search } } },
+            { category: { nameEn: { contains: search } } },
       ];
     }
 
@@ -59,8 +72,8 @@ class ProductRepository {
    * has at least one product matching the search, so a search for "XL"
    * still brings the whole t-shirt with all its colours and sizes.
    */
-  async listFamilies({ search = '', categoryId }: { search?: string; categoryId?: number } = {}) {
-    const base: any = { isActive: true, ...(categoryId ? { categoryId } : {}) };
+  async listFamilies({ search = '', categoryId, brand, shopId }: { search?: string; categoryId?: number; brand?: string; shopId?: number } = {}) {
+    const base: any = { isActive: true, ...(shopId ? { shopId } : {}), ...(categoryId ? { categoryId } : {}), ...(brand ? { brand } : {}) };
     let where = base;
     if (search) {
       const matched = await prisma.product.findMany({
@@ -68,10 +81,15 @@ class ProductRepository {
           ...base,
           OR: [
             { name: { contains: search } },
+            { nameEn: { contains: search } },
             { sku: { contains: search } },
+            { barcode: search },
+        { barcode: search },
             { color: { contains: search } },
             { size: { contains: search } },
+            { brand: { contains: search } },
             { category: { name: { contains: search } } },
+            { category: { nameEn: { contains: search } } },
           ],
         },
         select: { name: true, categoryId: true },
@@ -88,10 +106,10 @@ class ProductRepository {
   }
 
   /** Pieces sold per product on bills in the given statuses created since the date. */
-  async soldQtySince(since: Date, statuses: string[]) {
+  async soldQtySince(since: Date, statuses: string[], lineStatuses: readonly string[]) {
     const rows = await prisma.orderItem.groupBy({
       by: ['productId'],
-      where: { order: { status: { in: statuses as any }, createdAt: { gte: since } } },
+      where: { status: { in: lineStatuses as any }, order: { status: { in: statuses as any }, createdAt: { gte: since } } },
       _sum: { qty: true },
     });
     return new Map(rows.map((r) => [r.productId, r._sum.qty ?? 0]));
@@ -138,6 +156,12 @@ class ProductRepository {
     return prisma.product.findUnique({ where: { sku } });
   }
 
+  /** What a scanner read: the maker's barcode first, then the shop's SKU (exact, any case). */
+  async findByCode(code: string) {
+    const byBarcode = await prisma.product.findUnique({ where: { barcode: code }, include: withCategory });
+    return byBarcode ?? prisma.product.findFirst({ where: { sku: code }, include: withCategory });
+  }
+
   create(data: ProductInput) {
     return prisma.product.create({ data: data as any, include: withCategory });
   }
@@ -158,14 +182,55 @@ class ProductRepository {
     return prisma.product.delete({ where: { productId } });
   }
 
+  /** Brands in use, A–Z: on sale only for the shop filter, all for the back office. Empty when the shop uses none. */
+  async brands({ includeInactive = false, shopId }: { includeInactive?: boolean; shopId?: number } = {}) {
+    const rows = await prisma.product.findMany({
+      where: { brand: { not: null }, ...(includeInactive ? {} : { isActive: true }), ...(shopId ? { shopId } : {}) },
+      select: { brand: true },
+      distinct: ['brand'],
+      orderBy: { brand: 'asc' },
+    });
+    return rows.map((r) => r.brand!).filter(Boolean);
+  }
+
+  /** Whether any product tracks expiry dates (the expiry page and its menu entry show only then). */
+  async anyTracksExpiry(shopId?: number) {
+    return (await prisma.product.count({ where: { tracksExpiry: true, ...(shopId ? { shopId } : {}) } })) > 0;
+  }
+
+  /**
+   * Products that track expiry and have stock, each with every expiry-dated line of its approved
+   * receiving bills. domain/expiry.ts works out which of those pieces are still on the shelf.
+   */
+  expiryStock({ search = '', shopId }: { search?: string; shopId?: number } = {}) {
+    return prisma.product.findMany({
+      where: {
+        tracksExpiry: true,
+        stockQty: { gt: 0 },
+        ...(shopId ? { shopId } : {}),
+        ...(search ? { OR: [{ name: { contains: search } },
+            { nameEn: { contains: search } }, { sku: { contains: search } }, { brand: { contains: search } }] } : {}),
+      },
+      select: {
+        productId: true, sku: true, name: true, brand: true, color: true, size: true, stockQty: true, isActive: true,
+        importItems: {
+          where: { expiryDate: { not: null }, stockImport: { status: 'approved' } },
+          select: { lotNo: true, expiryDate: true, qty: true },
+        },
+      },
+      orderBy: [{ name: 'asc' }, { productId: 'asc' }],
+    });
+  }
+
   // Admin: money tied up in stock = Σ cost × qty over every SKU.
-  async stockSummary() {
+  async stockSummary(shopId?: number) {
+    const shopSql = shopId ? Prisma.sql`WHERE shop_id = ${shopId}` : Prisma.empty;
     const rows = await prisma.$queryRaw<{ stockValue: any; pieces: any; skus: any; outOfStock: any }[]>`
       SELECT COALESCE(SUM(cost_price * stock_qty), 0) AS stockValue,
              COALESCE(SUM(stock_qty), 0) AS pieces,
              COUNT(*) AS skus,
              COALESCE(SUM(stock_qty <= 0), 0) AS outOfStock
-      FROM products`;
+      FROM products ${shopSql}`;
     const r = rows[0];
     return {
       stockValue: Number(r.stockValue),

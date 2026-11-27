@@ -16,7 +16,7 @@ class DeleteOrderUseCase {
       const order = await this.orderRepository.getById(orderId, tx);
       if (order.status !== 'cancelled' && order.status !== 'shipped') {
         const back = new Map([...qtyByProduct(order.items)].map(([id, qty]) => [id, -qty]));
-        await this.orderRepository.moveStock(back, tx);
+        await this.orderRepository.moveStock(back, tx, { reason: 'order_delete', docNo: order.orderNo });
       }
       await this.orderRepository.delete(orderId, tx);
       return order;

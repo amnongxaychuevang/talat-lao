@@ -1,3 +1,5 @@
+import cartRepository from '../../infrastructure/repositories/CartRepository';
+import loyaltyRepository from '../../infrastructure/repositories/LoyaltyRepository';
 import orderRepository from '../../infrastructure/repositories/OrderRepository';
 import pricingRepository from '../../infrastructure/repositories/PricingRepository';
 import shippingRepository from '../../infrastructure/repositories/ShippingRepository';
@@ -13,23 +15,33 @@ import DeleteOrderUseCase from '../../application/use-cases/orders/DeleteOrderUs
 import SubmitSlipUseCase from '../../application/use-cases/orders/SubmitSlipUseCase';
 import { CancelOwnOrderUseCase } from '../../application/use-cases/orders/cancelOrder';
 import { presentOrder } from '../../application/presenters/OrderPresenter';
-import { PACK_STATUSES, canSeeOrder, guestOwnsOrder } from '../../domain/orderRules';
-import { ROLES, isSalesDesk } from '../../domain/roles';
+import { PACK_STATUSES, billTotals, canSeeOrder, guestOwnsOrder } from '../../domain/orderRules';
+import { quoteShipping } from '../../application/use-cases/orders/pricedLines';
+import { ROLES, effectiveRole, isSalesDesk } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
-import { audit, idParam, pageParams, viewer } from './http';
+import { audit, idParam, pageParams, shopIdOf, viewer } from './http';
+import { orderChanged } from '../../infrastructure/realtime/orderNotifier';
+import CreateReturnUseCase from '../../application/use-cases/orders/CreateReturnUseCase';
+import CollectCodUseCase from '../../application/use-cases/orders/CollectCodUseCase';
+import returnRepository from '../../infrastructure/repositories/ReturnRepository';
 
-const createOrderUseCase = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository, couponRepository);
+const createOrderUseCase = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository, couponRepository, loyaltyRepository);
 const createPosOrderUseCase = new CreatePosOrderUseCase(orderRepository, pricingRepository, shippingRepository, userRepository);
 const updateBillUseCase = new UpdateBillUseCase(orderRepository, pricingRepository, shippingRepository);
 const cancelOwnOrderUseCase = new CancelOwnOrderUseCase(orderRepository);
 const changeStatusUseCase = new ChangeOrderStatusUseCase(orderRepository);
+const createReturnUseCase = new CreateReturnUseCase(orderRepository, returnRepository);
+const collectCodUseCase = new CollectCodUseCase(orderRepository);
 const deleteOrderUseCase = new DeleteOrderUseCase(orderRepository);
 const submitSlipUseCase = new SubmitSlipUseCase(orderRepository, slipVerifier, { saveSlip, removeSlip, sha256 });
 
 // Someone else's bill answers "not found", so its existence is not given away.
 async function visibleOrder(req: any) {
   const order = await orderRepository.getById(idParam(req.params.id));
-  if (!canSeeOrder(order as any, req.user)) throw notFound('Order not found');
+  const eff = effectiveRole(req.user);
+  if (!canSeeOrder(order as any, { ...req.user, role: eff })) throw notFound('Order not found');
+  const sid = shopIdOf(req);
+  if (sid && eff !== ROLES.customer && order.shopId !== sid) throw notFound('Order not found');
   return order;
 }
 
@@ -43,7 +55,9 @@ class OrderController {
   async create(req: any, res: any, next: any) {
     try {
       const order = await createOrderUseCase.execute(viewer(req), req.body);
+      if (req.user?.role === ROLES.customer) void cartRepository.clear(req.user.userId).catch(() => undefined);
       audit(req, 'create', 'order', order.orderId, { orderNo: order.orderNo, total: Number(order.totalAmount) });
+      orderChanged(null, order);
       res.status(201).json({ success: true, data: { order: presentOrder(order, req.user?.role ?? ROLES.customer) } });
     } catch (error) {
       next(error);
@@ -54,6 +68,7 @@ class OrderController {
     try {
       const order = await createPosOrderUseCase.execute(viewer(req), req.body);
       audit(req, 'create', 'order', order.orderId, { orderNo: order.orderNo, channel: 'staff', total: Number(order.totalAmount) });
+      orderChanged(null, order);
       res.status(201).json({ success: true, data: { order: presentOrder(order, req.user.role) } });
     } catch (error) {
       next(error);
@@ -73,7 +88,7 @@ class OrderController {
     try {
       const { search, page, limit } = pageParams(req.query);
       const result = await orderRepository.list({ customerId: req.user.userId, search, page, limit, status: req.query.status || undefined });
-      res.json({ success: true, data: { ...result, orders: result.orders.map((o) => presentOrder(o, ROLES.customer)) } });
+      res.json({ success: true, data: { ...result, orders: result.orders.map((o) => presentOrder(o, ROLES.customer, req.user.userId)) } });
     } catch (error) {
       next(error);
     }
@@ -82,7 +97,7 @@ class OrderController {
   // Back office list. Pack team sees only bills an admin sent to packing, and no money.
   async list(req: any, res: any, next: any) {
     try {
-      const role = req.user.role;
+      const role = effectiveRole(req.user) ?? req.user.role;
       const { search, page, limit } = pageParams(req.query);
       const status = req.query.status ? String(req.query.status) : undefined;
       const isPack = role === ROLES.packTeam;
@@ -91,8 +106,9 @@ class OrderController {
         : PACK_STATUSES.filter((s) => s !== 'shipped');
       const slipStatus = ['pending_review', 'verified', 'rejected', 'none'].includes(String(req.query.slipStatus)) ? String(req.query.slipStatus) : undefined;
       const result = await orderRepository.list({
+        shopId: shopIdOf(req),
         search, page, limit,
-        ...(isPack ? { statuses: packStatuses } : { status, slipStatus }),
+        ...(isPack ? { statuses: packStatuses } : { status, slipStatus, codPending: req.query.codPending === '1' }),
         limitedSearch: isPack,
       });
       res.json({ success: true, data: { ...result, orders: result.orders.map((o) => presentOrder(o, role)) } });
@@ -109,8 +125,8 @@ class OrderController {
       const asked = req.query.since ? new Date(String(req.query.since)) : now;
       // Never look back more than a day, whatever the client sends.
       const since = Number.isNaN(asked.getTime()) || asked > now ? now : new Date(Math.max(asked.getTime(), now.getTime() - 24 * 60 * 60 * 1000));
-      const isPack = req.user.role === ROLES.packTeam;
-      const result = await orderRepository.activitySince(since, { packOnly: isPack });
+      const isPack = (effectiveRole(req.user) ?? req.user.role) === ROLES.packTeam;
+      const result = await orderRepository.activitySince(since, { packOnly: isPack, shopId: shopIdOf(req) });
       const view = (o: any, at: Date | null) => ({
         orderId: o.orderId,
         orderNo: o.orderNo,
@@ -134,8 +150,8 @@ class OrderController {
 
   async countByStatus(req: any, res: any, next: any) {
     try {
-      const counts = await orderRepository.countByStatus();
-      const visible = req.user.role === ROLES.packTeam
+      const counts = await orderRepository.countByStatus(shopIdOf(req));
+      const visible = (effectiveRole(req.user) ?? req.user.role) === ROLES.packTeam
         ? Object.fromEntries(Object.entries(counts).filter(([s]) => PACK_STATUSES.includes(s as any)))
         : counts;
       res.json({ success: true, data: { counts: visible } });
@@ -147,7 +163,7 @@ class OrderController {
   async get(req: any, res: any, next: any) {
     try {
       const order = await visibleOrder(req);
-      res.json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+      res.json({ success: true, data: { order: presentOrder(order, req.user.role, req.user.userId) } });
     } catch (error) {
       next(error);
     }
@@ -155,14 +171,46 @@ class OrderController {
 
   async updateBill(req: any, res: any, next: any) {
     try {
-      const orderId = idParam(req.params.id);
-      const before = await orderRepository.getById(orderId);
+      const before = await visibleOrder(req);
+      const orderId = before.orderId;
       const order = await updateBillUseCase.execute(orderId, viewer(req), req.body);
       audit(req, 'update', 'order', orderId, {
         before: { total: Number(before.totalAmount), discount: Number(before.discount), items: before.items.map((i) => ({ sku: i.product.sku, qty: i.qty, unitPrice: Number(i.unitPrice), status: i.status })) },
         changes: req.body,
       });
+      orderChanged(before, order);
       res.json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** Admin: the courier paid the shop the cash it collected for this delivered COD parcel. */
+  async collectCod(req: any, res: any, next: any) {
+    try {
+      const before = await visibleOrder(req);
+      const orderId = before.orderId;
+      const order = await collectCodUseCase.execute(orderId);
+      audit(req, 'update', 'order', orderId, { codCollected: Number(order.totalAmount) });
+      orderChanged(before, order);
+      res.json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** Goods back after delivery (admin): restock or write off per line, refund recorded. */
+  async createReturn(req: any, res: any, next: any) {
+    try {
+      const existing = await visibleOrder(req);
+      const orderId = existing.orderId;
+      const { ret, order } = await createReturnUseCase.execute(orderId, viewer(req), req.body);
+      audit(req, 'create', 'order_return', ret.returnId, {
+        orderId, returnNo: ret.returnNo, refundAmount: Number(ret.refundAmount),
+        lines: ret.items.map((i: any) => ({ itemId: i.orderItemId, qty: i.qty, restock: i.restock })),
+      });
+      orderChanged(order, order);
+      res.status(201).json({ success: true, data: { order: presentOrder(order, req.user.role) } });
     } catch (error) {
       next(error);
     }
@@ -170,11 +218,12 @@ class OrderController {
 
   async changeStatus(req: any, res: any, next: any) {
     try {
-      const orderId = idParam(req.params.id);
-      const before = await orderRepository.getById(orderId);
+      const before = await visibleOrder(req);
+      const orderId = before.orderId;
       const order = await changeStatusUseCase.execute(orderId, viewer(req), req.body);
       audit(req, 'status_change', 'order', orderId, { from: before.status, to: order.status, trackingNo: req.body.trackingNo });
-      res.json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+      orderChanged(before, order);
+      res.json({ success: true, data: { order: presentOrder(order, effectiveRole(req.user) ?? req.user.role) } });
     } catch (error) {
       next(error);
     }
@@ -182,9 +231,11 @@ class OrderController {
 
   async remove(req: any, res: any, next: any) {
     try {
-      const order = await deleteOrderUseCase.execute(idParam(req.params.id), viewer(req));
+      const existing = await visibleOrder(req);
+      const order = await deleteOrderUseCase.execute(existing.orderId, viewer(req));
       await removeSlip(order.slipUrl);
       audit(req, 'delete', 'order', order.orderId, { orderNo: order.orderNo, status: order.status, total: Number(order.totalAmount) });
+      orderChanged(order, order);
       res.json({ success: true, message: 'Order deleted' });
     } catch (error) {
       next(error);
@@ -198,6 +249,7 @@ class OrderController {
       if (req.user.role === ROLES.packTeam) throw notFound('Order not found');
       const updated = await submitSlipUseCase.execute(order, req.file);
       audit(req, 'slip_upload', 'order', order.orderId, { slipStatus: updated.slipStatus, message: updated.slipMessage });
+      orderChanged(order, updated);
       res.json({ success: true, data: { order: presentOrder(updated, req.user.role) } });
     } catch (error) {
       next(error);
@@ -211,6 +263,7 @@ class OrderController {
       if (req.user.role !== ROLES.customer || order.customerId !== req.user.userId) throw notFound('Order not found');
       const updated = await cancelOwnOrderUseCase.execute(order.orderId);
       audit(req, 'customer_cancel', 'order', order.orderId, { orderNo: order.orderNo });
+      orderChanged(order, updated);
       res.json({ success: true, data: { order: presentOrder(updated, ROLES.customer) } });
     } catch (error) {
       next(error);
@@ -223,6 +276,7 @@ class OrderController {
       const order = await guestOrder(req.body.orderNo, req.body.phone);
       const updated = await cancelOwnOrderUseCase.execute(order.orderId);
       audit(req, 'customer_cancel', 'order', order.orderId, { orderNo: order.orderNo, guest: true });
+      orderChanged(order, updated);
       res.json({ success: true, data: { order: presentOrder(updated, ROLES.customer) } });
     } catch (error) {
       next(error);
@@ -234,6 +288,61 @@ class OrderController {
       const order = await guestOrder(req.body.orderNo, req.body.phone);
       const updated = await submitSlipUseCase.execute(order, req.file);
       audit(req, 'slip_upload', 'order', order.orderId, { slipStatus: updated.slipStatus, guest: true });
+      orderChanged(order, updated);
+      res.json({ success: true, data: { order: presentOrder(updated, ROLES.customer) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /**
+   * Guest / Facebook Live CF buyer updates their courier, destination branch, recipient name,
+   * phone and shipping address on an unpaid bill before uploading a payment slip.
+   */
+  async updateGuestDelivery(req: any, res: any, next: any) {
+    try {
+      const order = await guestOrder(req.body.orderNo, req.body.phone);
+      if (order.status !== 'pending_payment' || order.slipStatus === 'pending_review' || order.slipStatus === 'verified') {
+        throw fail('This bill can no longer be edited', 409);
+      }
+      const nextCourier = String(req.body.courier || 'pickup');
+      const destinationBranch = nextCourier === 'pickup' ? null : String(req.body.destinationBranch || '').trim() || null;
+      if (nextCourier !== 'pickup' && !destinationBranch) {
+        throw fail('Destination branch is required', 400);
+      }
+
+      const lines = order.items.map((i) => ({
+        qty: i.qty,
+        unitPrice: Number(i.unitPrice),
+        costPrice: Number(i.costPrice),
+        status: i.status,
+      }));
+      const pieces = lines.reduce((t, l) => t + l.qty, 0);
+      const shippingCost = await quoteShipping(
+        shippingRepository,
+        nextCourier,
+        pieces,
+        undefined,
+        order.paymentMethod === 'cod',
+      );
+      const totals = billTotals(lines, Number(order.discount), shippingCost);
+      const nextPhone = String(req.body.contactPhone || '').trim() || order.contactPhone;
+
+      const updated = await orderRepository.update(order.orderId, {
+        courier: nextCourier as any,
+        destinationBranch,
+        recipientName: String(req.body.recipientName || '').trim() || order.recipientName,
+        contactPhone: nextPhone,
+        shippingAddress: String(req.body.shippingAddress || '').trim(),
+        ...totals,
+      });
+      audit(req, 'update', 'order', order.orderId, {
+        guestDelivery: true,
+        courier: nextCourier,
+        destinationBranch,
+        total: Number(updated.totalAmount),
+      });
+      orderChanged(order, updated);
       res.json({ success: true, data: { order: presentOrder(updated, ROLES.customer) } });
     } catch (error) {
       next(error);
@@ -243,7 +352,7 @@ class OrderController {
   // Staff marks a slip as wrong, so the customer can send another.
   async rejectSlip(req: any, res: any, next: any) {
     try {
-      const order = await orderRepository.getById(idParam(req.params.id));
+      const order = await visibleOrder(req);
       if (order.status !== 'pending_payment' || !order.slipUrl) throw fail('There is no slip waiting to be checked', 409);
       const updated = await orderRepository.update(order.orderId, {
         slipStatus: 'rejected',
@@ -251,6 +360,7 @@ class OrderController {
         slipMessage: req.body.reason ? String(req.body.reason).slice(0, 255) : null,
       });
       audit(req, 'reject', 'order_slip', order.orderId, { reason: req.body.reason });
+      orderChanged(order, updated);
       res.json({ success: true, data: { order: presentOrder(updated, req.user.role) } });
     } catch (error) {
       next(error);

@@ -1,7 +1,8 @@
-export type CouponType = 'percent' | 'amount';
+export type CouponType = 'percent' | 'amount' | 'free_shipping';
 
 /** Why the server would not take a code; translated as coupon.refused_<reason>. */
-export type CouponRefusal = 'not_found' | 'inactive' | 'not_started' | 'expired' | 'used_up' | 'below_minimum';
+export type CouponRefusal = 'not_found' | 'inactive' | 'not_started' | 'expired' | 'used_up' | 'below_minimum'
+  | 'per_customer_used' | 'first_order_only' | 'no_eligible_items';
 
 /** A discount code as the admin sees it. */
 export interface Coupon {
@@ -18,6 +19,10 @@ export interface Coupon {
   /** null = no limit. */
   maxUses: number | null;
   usedCount: number;
+  /** Optional limits: uses per buyer, new buyers only, one category's goods only. */
+  maxUsesPerCustomer: number | null;
+  firstOrderOnly: boolean;
+  categoryId: number | null;
   isActive: boolean;
   note: string | null;
   createdAt: string;
@@ -27,7 +32,7 @@ export type CouponInput = Partial<Omit<Coupon, 'couponId' | 'usedCount' | 'creat
 
 /** What a code takes off this cart, worked out by the server from the products and quantities. */
 export type CouponCheck =
-  | { code: string; subtotal: number; ok: true; discount: number }
+  | { code: string; subtotal: number; ok: true; discount: number; freeShipping?: boolean }
   | { code: string; subtotal: number; ok: false; reason: CouponRefusal; minSubtotal?: number };
 
-export const COUPON_TYPES: CouponType[] = ['percent', 'amount'];
+export const COUPON_TYPES: CouponType[] = ['percent', 'amount', 'free_shipping'];

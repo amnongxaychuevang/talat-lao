@@ -11,13 +11,6 @@
         </dd>
       </div>
       <div v-if="payment.accountName"><dt class="text-xs text-ink-muted">{{ $t('payment.account_name') }}</dt><dd class="font-semibold">{{ payment.accountName }}</dd></div>
-      <div v-if="payment.promptPayId">
-        <dt class="text-xs text-ink-muted">{{ $t('payment.promptpay') }}</dt>
-        <dd class="flex items-center gap-2">
-          <span class="font-bold font-mono tnum">{{ payment.promptPayId }}</span>
-          <button type="button" class="btn-ghost px-2 py-0 min-h-7 text-xs" @click="copy(payment.promptPayId)">{{ copied === payment.promptPayId ? $t('payment.copied') : $t('payment.copy') }}</button>
-        </dd>
-      </div>
       <p v-if="payment.instructions" class="text-xs text-ink-muted whitespace-pre-line pt-1">{{ payment.instructions }}</p>
     </dl>
   </div>
@@ -28,6 +21,8 @@ import { computed, onMounted, ref } from 'vue';
 import { settingsRepository } from '../../infrastructure/api/SettingsRepository';
 import { hasPaymentDetails, type PaymentSetting } from '../../domain/models/Settings';
 import { useMediaUrl } from '../../composables/useMediaUrl';
+
+const props = defineProps<{ shopId?: number; own?: boolean }>();
 
 const media = useMediaUrl();
 const payment = ref<PaymentSetting | null>(null);
@@ -46,7 +41,7 @@ const copy = async (value: string | null) => {
 
 onMounted(async () => {
   try {
-    payment.value = await settingsRepository.getPayment();
+    payment.value = await settingsRepository.getPayment({ shopId: props.shopId, own: props.own });
   } catch {
     // Without details the slip upload still works.
   }

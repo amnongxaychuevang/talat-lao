@@ -1,18 +1,18 @@
 <template>
   <Teleport to="body">
     <Transition name="app-modal">
-      <div v-if="open" class="fixed inset-0 z-[110] flex items-center justify-center p-4" @keydown.esc="close">
+      <div v-if="open" class="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-4" @keydown.esc="close">
         <div class="absolute inset-0 bg-ink/40" @click="close" />
         <div
           role="dialog"
           aria-modal="true"
           :aria-labelledby="titleId"
-          :class="['relative w-full panel-float flex flex-col max-h-[90vh]', sizes[size]]"
+          :class="['relative w-full panel-float flex flex-col max-h-[85vh] sm:max-h-[90vh]', sizes[size]]"
         >
-          <header class="flex items-center justify-between gap-4 px-5 py-2.5 border-b border-line">
+          <header class="flex items-center justify-between gap-4 px-4 sm:px-5 py-2 sm:py-2.5 border-b border-line">
             <div class="min-w-0">
-              <h2 :id="titleId" class="text-base font-bold leading-6">{{ title }}</h2>
-              <p v-if="subtitle" class="mt-0.5 text-sm text-ink-muted">{{ subtitle }}</p>
+              <h2 :id="titleId" class="text-sm sm:text-base font-bold leading-6 truncate">{{ title }}</h2>
+              <p v-if="subtitle" class="mt-0.5 text-xs sm:text-sm text-ink-muted">{{ subtitle }}</p>
             </div>
             <button
               type="button"
@@ -25,10 +25,10 @@
               </svg>
             </button>
           </header>
-          <div class="px-5 py-4 overflow-y-auto">
+          <div class="px-4 sm:px-5 py-3 sm:py-4 overflow-y-auto">
             <slot />
           </div>
-          <footer v-if="$slots.footer" class="flex items-center justify-end gap-2 px-5 py-3 border-t border-line bg-surface-2/50">
+          <footer v-if="$slots.footer" class="flex items-center justify-end gap-2 px-4 sm:px-5 py-2.5 sm:py-3 border-t border-line bg-surface-2/50">
             <slot name="footer" />
           </footer>
         </div>

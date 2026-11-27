@@ -2,14 +2,16 @@
   <div class="flex flex-col gap-5 page-enter">
     <!-- Search and role filter on the left; add on the right (same layout as the orders page) -->
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-1">
         <SearchInput v-model="search" :placeholder="$t('staff.search_placeholder')" @clear="search = ''" />
-        <select v-model="roleFilter" class="input-field w-auto" :aria-label="$t('staff.role')">
-          <option value="">{{ $t('common.all') }}</option>
-          <option v-for="r in STAFF_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
-        </select>
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
+          <select v-model="roleFilter" class="input-field w-auto shrink-0" :aria-label="$t('staff.role')">
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-for="r in STAFF_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
+          </select>
+          <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('staff.add') }}</button>
+        </div>
       </div>
-      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('staff.add') }}</button>
     </div>
 
     <section class="panel overflow-hidden">
@@ -57,6 +59,21 @@
     <AppModal v-model:open="editorOpen" :title="editing ? editing.username : $t('staff.add')" size="sm">
       <form id="staff-form" class="flex flex-col gap-3" @submit.prevent="save">
         <label v-if="!editing" class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('staff.select_employee') }}</span>
+          <select v-model="form.employeeId" class="input-field" required>
+            <option :value="null" disabled>{{ $t('staff.choose_employee') }}</option>
+            <option v-for="emp in availableEmployees" :key="emp.employeeId" :value="emp.employeeId">
+              {{ emp.fullName }}{{ emp.position ? ` (${emp.position})` : '' }}{{ emp.phone ? ` · ${emp.phone}` : '' }}
+            </option>
+          </select>
+          <p v-if="!loadingAvailable && !availableEmployees.length" class="text-xs text-warning">
+            {{ $t('staff.no_available_employees') }} ·
+            <NuxtLink to="/admin/employees" class="text-primary-ink font-semibold underline" @click="editorOpen = false">
+              {{ $t('staff.add_employee_first') }}
+            </NuxtLink>
+          </p>
+        </label>
+        <label v-if="!editing" class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('auth.username') }}</span>
           <input v-model.trim="form.username" class="input-field" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]+" autocomplete="off" >
         </label>
@@ -70,19 +87,21 @@
             <option v-for="r in STAFF_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
           </select>
         </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('auth.full_name') }}</span>
-          <input v-model.trim="form.fullName" class="input-field" maxlength="150" >
-        </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-          <input v-model.trim="form.phone" class="input-field tnum" maxlength="20" >
-        </label>
+        <template v-if="editing">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('auth.full_name') }}</span>
+            <input v-model.trim="form.fullName" class="input-field" maxlength="150" >
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
+            <input v-model.trim="form.phone" class="input-field tnum" maxlength="20" >
+          </label>
+        </template>
         <FormError :message="formError" />
       </form>
       <template #footer>
         <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="staff-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="submit" form="staff-form" class="btn-primary" :disabled="saving || (!editing && !form.employeeId)">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>
@@ -91,12 +110,14 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { adminRepository } from '../../infrastructure/api/AdminRepository';
+import { useRoute } from 'vue-router';
+import { adminRepository, type AvailableEmployee } from '../../infrastructure/api/AdminRepository';
 import { STAFF_ROLES, type Account, type Role } from '../../domain/models/User';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
+import { onLiveWork } from '../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -106,7 +127,8 @@ const authStore = useAuthStore();
 const f = useFormat();
 const staff = ref<Account[]>([]);
 const search = ref('');
-const roleFilter = ref<Role | ''>('');
+const roleQuery = useRoute().query.role as Role;
+const roleFilter = ref<Role | ''>(STAFF_ROLES.includes(roleQuery) ? roleQuery : '');
 const loading = ref(false);
 const error = ref('');
 
@@ -133,24 +155,41 @@ const editorOpen = ref(false);
 const editing = ref<Account | null>(null);
 const saving = ref(false);
 const formError = ref('');
-const form = reactive({ username: '', password: '', role: 'employee' as Role, fullName: '', phone: '' });
+const availableEmployees = ref<AvailableEmployee[]>([]);
+const loadingAvailable = ref(false);
+const form = reactive({ employeeId: null as number | null, username: '', password: '', role: 'employee' as Role, fullName: '', phone: '' });
 
-const openEditor = (u: Account | null) => {
+const openEditor = async (u: Account | null) => {
   editing.value = u;
-  Object.assign(form, { username: u?.username ?? '', password: '', role: u?.role ?? 'employee', fullName: u?.fullName ?? '', phone: u?.phone ?? '' });
+  Object.assign(form, { employeeId: null, username: u?.username ?? '', password: '', role: u?.role ?? 'employee', fullName: u?.fullName ?? '', phone: u?.phone ?? '' });
   formError.value = '';
   editorOpen.value = true;
+  if (!u) {
+    loadingAvailable.value = true;
+    try {
+      availableEmployees.value = await adminRepository.getAvailableEmployees();
+    } catch {
+      availableEmployees.value = [];
+    } finally {
+      loadingAvailable.value = false;
+    }
+  }
 };
 
 const save = async () => {
   saving.value = true;
   formError.value = '';
   try {
-    const common = { fullName: form.fullName || undefined, phone: form.phone || undefined };
     if (editing.value) {
+      const common = { fullName: form.fullName || undefined, phone: form.phone || undefined };
       await adminRepository.updateStaff(editing.value.userId, { ...common, role: form.role, password: form.password || undefined });
     } else {
-      await adminRepository.createStaff({ ...common, username: form.username, password: form.password, role: form.role });
+      await adminRepository.createStaff({
+        employeeId: form.employeeId ?? undefined,
+        username: form.username,
+        password: form.password,
+        role: form.role,
+      });
     }
     editorOpen.value = false;
     void load();
@@ -171,4 +210,7 @@ const toggleBan = async (u: Account) => {
 };
 
 onMounted(load);
+
+// Live: someone else changed this page's data.
+onLiveWork(['staff'], () => void load());
 </script>

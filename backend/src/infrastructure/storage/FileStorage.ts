@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
+import { optimizeBanner, optimizeProductPhoto } from './ImageOptimizer';
 
 const ROOT = path.resolve(process.env.STORAGE_ROOT || 'storage');
 
@@ -27,7 +28,33 @@ async function savePublicImage(folder: 'products' | 'shop', buffer: Buffer, mime
   return `${PUBLIC_URL_PREFIX}/${folder}/${name}`;
 }
 
-export const saveProductImage = (buffer: Buffer, mimetype: string) => savePublicImage('products', buffer, mimetype);
+/** "/uploads/products/x.webp" → "/uploads/products/x-sm.webp": the small copy shop cards load. */
+export const thumbOf = (url: string) => url.replace(/.webp$/, '-sm.webp');
+
+/**
+ * Product photos are resized and saved as WebP (large) with a small copy beside it (same name + "-sm"),
+ * whatever was uploaded. Returns the URL of the large one.
+ */
+export async function saveProductImage(buffer: Buffer, _mimetype?: string) {
+  const { large, small } = await optimizeProductPhoto(buffer);
+  const dir = path.join(PUBLIC_DIR, 'products');
+  await fs.mkdir(dir, { recursive: true });
+  const name = `${crypto.randomUUID()}.webp`;
+  await fs.writeFile(path.join(dir, name), large);
+  await fs.writeFile(path.join(dir, name.replace(/.webp$/, '-sm.webp')), small);
+  return `${PUBLIC_URL_PREFIX}/products/${name}`;
+}
+
+/** Banner picture: "/uploads/banners/x.webp" with "x-sm.webp" (phones) beside it. */
+export async function saveBannerImage(buffer: Buffer) {
+  const { large, small } = await optimizeBanner(buffer);
+  const dir = path.join(PUBLIC_DIR, 'banners');
+  await fs.mkdir(dir, { recursive: true });
+  const name = `${crypto.randomUUID()}.webp`;
+  await fs.writeFile(path.join(dir, name), large);
+  await fs.writeFile(path.join(dir, name.replace(/.webp$/, '-sm.webp')), small);
+  return `${PUBLIC_URL_PREFIX}/banners/${name}`;
+}
 
 // Shop pictures everyone may see, e.g. the PromptPay QR code.
 export const saveShopImage = (buffer: Buffer, mimetype: string) => savePublicImage('shop', buffer, mimetype);
@@ -36,7 +63,15 @@ export async function removePublicFile(url?: string | null) {
   if (!url || !url.startsWith(`${PUBLIC_URL_PREFIX}/`)) return;
   const target = path.join(PUBLIC_DIR, url.slice(PUBLIC_URL_PREFIX.length));
   if (!target.startsWith(PUBLIC_DIR)) return;
-  await fs.rm(target, { force: true });
+  // The database change already happened; a file that cannot be removed (locked, gone) is only clutter,
+  // so it is logged and never turns a successful delete into an error.
+  try {
+    await fs.rm(target, { force: true });
+    // A product photo's small copy goes with it.
+    if (target.endsWith('.webp')) await fs.rm(thumbOf(target), { force: true });
+  } catch (err) {
+    console.error(`Could not remove ${url}:`, (err as Error).message);
+  }
 }
 
 // Returns the stored file name (not a URL).

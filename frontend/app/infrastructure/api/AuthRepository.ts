@@ -1,7 +1,7 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS } from './endpoints';
 import type { ApiResponse } from './types';
-import type { Account, ProfileInput, RegisterInput, SessionUser } from '../../domain/models/User';
+import type { Account, ProfileInput, RegisterInput, SessionUser, ShopSummary } from '../../domain/models/User';
 import { getErrorMessage } from '../../utils/errors';
 
 export interface Session {
@@ -30,6 +30,26 @@ export const authRepository = {
     }
   },
 
+  /** Continue with Google: the ID token Google gave the browser; signs in or creates the account. */
+  async google(credential: string): Promise<Session> {
+    try {
+      const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.google, { method: 'POST', body: { credential } });
+      return res.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Google sign-in failed'), { cause: error });
+    }
+  },
+
+  /** Continue with Facebook: the user access token Facebook gave the browser; signs in or creates the account. */
+  async facebook(accessToken: string): Promise<Session> {
+    try {
+      const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.facebook, { method: 'POST', body: { accessToken } });
+      return res.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Facebook sign-in failed'), { cause: error });
+    }
+  },
+
   async refresh(refreshToken: string): Promise<Session> {
     const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.refresh, { method: 'POST', body: { refreshToken } });
     if (!res.success) throw new Error('Failed to refresh session');
@@ -40,12 +60,12 @@ export const authRepository = {
    * `token` is passed right after sign-in: the new cookie is not always readable yet
    * in the same tick, and a request without it would 401 and force a refresh.
    */
-  async getMe(token?: string | null): Promise<Account> {
-    const res = await useApiClient()<ApiResponse<{ user: Account }>>(API_ENDPOINTS.auth.me, {
+  async getMe(token?: string | null): Promise<{ user: Account; shops: ShopSummary[] }> {
+    const res = await useApiClient()<ApiResponse<{ user: Account; shops?: ShopSummary[] }>>(API_ENDPOINTS.auth.me, {
       method: 'GET',
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     });
-    return res.data.user;
+    return { user: res.data.user, shops: res.data.shops ?? [] };
   },
 
   async updateMe(input: ProfileInput): Promise<Account> {
@@ -65,12 +85,35 @@ export const authRepository = {
     }
   },
 
+  async forgotPassword(identifier: string): Promise<{ emailEnabled: boolean }> {
+    try {
+      const res = await useApiClient()<ApiResponse<{ emailEnabled: boolean }>>(API_ENDPOINTS.auth.forgotPassword, {
+        method: 'POST',
+        body: { identifier },
+      });
+      return res.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Could not send reset email'), { cause: error });
+    }
+  },
+
+  async resetPassword(token: string, newPassword: string): Promise<void> {
+    try {
+      await useApiClient()(API_ENDPOINTS.auth.resetPassword, { method: 'POST', body: { token, newPassword } });
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Could not reset password'), { cause: error });
+    }
+  },
+
   async logout(refreshToken?: string | null): Promise<void> {
     // Best effort: signing out locally must work even if this request fails.
     try {
       await useApiClient()(API_ENDPOINTS.auth.logout, { method: 'POST', body: refreshToken ? { refreshToken } : {} });
     } catch (error) {
-      console.warn('Server logout request failed:', error);
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status !== 401) {
+        console.warn('Server logout request failed:', getErrorMessage(error));
+      }
     }
   },
 };

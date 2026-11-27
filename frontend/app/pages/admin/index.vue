@@ -1,10 +1,5 @@
 <template>
   <div class="flex flex-col gap-3 page-enter">
-    <div v-if="dash" class="flex items-center justify-end gap-2 text-xs text-ink-subtle">
-      <span class="tnum">{{ $t('dashboard.updated_at', { time: f.time(dash.generatedAt) }) }}</span>
-      <span class="live-pill bg-success-soft text-success"><span class="glow-dot bg-success" />{{ $t('dashboard.live') }}</span>
-    </div>
-
     <LoadingSpinner v-if="!dash && !error" />
     <ErrorState v-else-if="error && !dash" class="panel" :message="error" retry @retry="load" />
     <template v-else-if="dash">
@@ -54,8 +49,10 @@
               >{{ $t('chart.days', { count: n }) }}</button>
             </div>
           </header>
+          <!-- Nothing sold in the range: say so instead of drawing a flat line at zero -->
+          <EmptyState v-if="days.length && !rangeTotal.orders" compact icon="chart" :message="$t('chart.no_sales', { count: rangeDays })" class="h-[200px]" />
           <TrendChart
-            v-if="days.length"
+            v-else-if="days.length"
             :points="trendPoints"
             :series-labels="[$t('report.net_sales'), $t('report.gross_profit')]"
             :title="$t('chart.sales_trend')"
@@ -76,6 +73,59 @@
               </NuxtLink>
             </li>
           </ul>
+        </section>
+      </div>
+
+      <!-- Admin, this month: where the money comes from -->
+      <div v-if="dash.salesByCategory && dash.salesByChannel" class="grid gap-3 lg:grid-cols-3 items-start">
+        <!-- Sales by category: ranked bars, one hue (the categories have no order of their own) -->
+        <section class="panel overflow-hidden lg:col-span-2">
+          <h2 class="px-4 py-2.5 border-b border-line text-sm font-bold">{{ $t('dashboard.sales_by_category') }}</h2>
+          <EmptyState v-if="!dash.salesByCategory.length" compact />
+          <BarList
+            v-else
+            class="px-4 py-3"
+            :rows="dash.salesByCategory.map((c) => ({
+              key: String(c.categoryId ?? 'none'),
+              label: c.name ? pick(c.name, c.nameEn) : $t('dashboard.no_category'),
+              hint: `${$t('report.pieces', { count: f.number(c.qty) })} · ${categoryShare(c.sales)}%`,
+              value: c.sales,
+            }))"
+            :title="$t('dashboard.sales_by_category')"
+            :format="f.money"
+          />
+        </section>
+
+        <!-- Online vs. shop (POS): one whole in two parts, the share on each block, figures underneath -->
+        <section class="panel px-4 py-3 flex flex-col gap-3">
+          <h2 class="text-sm font-bold">{{ $t('dashboard.sales_by_channel') }}</h2>
+          <template v-if="channelTotal > 0">
+            <div class="flex h-9 gap-0.5" role="img" :aria-label="channelSummary">
+              <div
+                v-for="c in channels"
+                v-show="c.netSales > 0"
+                :key="c.channel"
+                :class="['flex items-center justify-center rounded text-xs font-bold text-white tnum min-w-0', c.bar]"
+                :style="{ width: `${c.share}%` }"
+                :title="`${c.label}: ${f.money(c.netSales)} (${c.share}%)`"
+              >
+                <span v-if="c.share >= 14">{{ c.share }}%</span>
+              </div>
+            </div>
+            <ul class="flex flex-col gap-2 text-sm">
+              <li v-for="c in channels" :key="c.channel" class="flex items-center justify-between gap-3">
+                <span class="inline-flex items-center gap-2 min-w-0">
+                  <span :class="['w-2.5 h-2.5 rounded-sm shrink-0', c.bar]" aria-hidden="true" />
+                  <span class="truncate">{{ c.label }}</span>
+                </span>
+                <span class="text-right">
+                  <span class="block font-semibold tnum">{{ f.money(c.netSales) }}</span>
+                  <span class="block text-[11px] text-ink-subtle tnum">{{ $t('dashboard.orders_count', { count: c.orders }) }} · {{ c.share }}%</span>
+                </span>
+              </li>
+            </ul>
+          </template>
+          <EmptyState v-else compact />
         </section>
       </div>
 
@@ -134,11 +184,13 @@
 </template>
 
 <script setup lang="ts">
-import { onOrderActivity } from '../../composables/useOrderAlerts';
+import { useAuthStore } from '../../application/stores/auth';
+import { onOrderActivity, onLiveWork } from '../../composables/useOrderAlerts';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TrendChart, { type TrendPoint } from '../../components/charts/TrendChart.vue';
 import BarList from '../../components/charts/BarList.vue';
+import { useLocalized } from '../../composables/useLocalized';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
 import type { DailyRow, Dashboard } from '../../domain/models/Report';
 import { ORDER_STATUSES } from '../../domain/models/Order';
@@ -155,6 +207,7 @@ const dash = ref<Dashboard | null>(null);
 const error = ref('');
 
 const { t } = useI18n();
+const authStore = useAuthStore();
 const RANGES = [7, 14, 30] as const;
 const rangeDays = ref<(typeof RANGES)[number]>(14);
 const days = ref<DailyRow[]>([]);
@@ -175,13 +228,41 @@ const todo = computed(() => {
   if (!d) return [];
   return [
     { key: 'slips', to: '/admin/orders?slipStatus=pending_review', label: t('dashboard.slips_to_check'), count: d.pending.slipsToCheck, tone: 'badge-warning' },
+    // Admin only: errors nobody has looked at yet.
+    ...(authStore.isAdmin ? [{ key: 'errors', to: '/admin/error-logs', label: t('errors.todo'), count: d.pending.errorsOpen ?? 0, tone: 'badge-danger' }] : []),
+    { key: 'cod', to: '/admin/orders?codPending=1', label: t('cod.to_collect'), count: d.pending.codToCollect ?? 0, tone: 'badge-warning' },
     { key: 'to_pack', to: '/admin/orders?status=confirmed', label: t('dashboard.orders_to_pack'), count: d.ordersByStatus.confirmed ?? 0, tone: 'badge-info' },
     { key: 'pack_failed', to: '/admin/orders?status=pack_failed', label: t('dashboard.pack_failed'), count: d.ordersByStatus.pack_failed ?? 0, tone: 'badge-danger' },
     { key: 'imports', to: '/admin/stock-imports?status=pending', label: t('dashboard.imports_to_approve'), count: d.pending.stockImports, tone: 'badge-warning' },
     { key: 'adjustments', to: '/admin/stock-adjustments?status=pending', label: t('dashboard.adjustments_to_approve'), count: d.pending.stockAdjustments, tone: 'badge-warning' },
     { key: 'expenses', to: '/admin/expenses?status=pending', label: t('dashboard.expenses_to_approve'), count: d.pending.expenses, tone: 'badge-warning' },
+    // Only for shops with products that track expiry.
+    ...(d.expiry.tracking
+      ? [{ key: 'expiry', to: '/admin/expiry', label: t('dashboard.expiring', { days: d.expiry.warnDays }), count: d.expiry.expired + d.expiry.soon, tone: d.expiry.expired ? 'badge-danger' : 'badge-warning' }]
+      : []),
   ];
 });
+
+const { pick } = useLocalized();
+
+// This month by category: each one's share of everything sold.
+const categoryTotal = computed(() => (dash.value?.salesByCategory ?? []).reduce((t, c) => t + c.sales, 0));
+const categoryShare = (sales: number) => (categoryTotal.value > 0 ? Math.round((sales / categoryTotal.value) * 100) : 0);
+
+// This month by channel: fixed colours (online = series 1, shop = series 2), shares that add up to 100.
+const CHANNEL_LOOK = { online: 'bg-primary', staff: 'bg-series-2' } as const;
+const channelTotal = computed(() => (dash.value?.salesByChannel ?? []).reduce((t, c) => t + c.netSales, 0));
+const channels = computed(() => {
+  const list = dash.value?.salesByChannel ?? [];
+  const first = channelTotal.value > 0 ? Math.round(((list[0]?.netSales ?? 0) / channelTotal.value) * 100) : 0;
+  return list.map((c, i) => ({
+    ...c,
+    label: t(c.channel === 'online' ? 'order.channel_online' : 'order.channel_staff'),
+    bar: CHANNEL_LOOK[c.channel],
+    share: i === 0 ? first : 100 - first,
+  }));
+});
+const channelSummary = computed(() => channels.value.map((c) => `${c.label} ${c.share}%`).join(', '));
 
 // Share of all orders, for the bar beside each status.
 const statusShare = (s: string) => {
@@ -216,5 +297,8 @@ onMounted(() => {
   timer = setInterval(load, 30_000);
 });
 onBeforeUnmount(() => timer && clearInterval(timer));
+
+// Live: someone else changed this page's data.
+onLiveWork(['stock_import','stock_adjustment','expense','cash_adjustment','product'], () => void load());
 </script>
 

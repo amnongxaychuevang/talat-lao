@@ -1,3 +1,5 @@
+import stockMovementRepository from './StockMovementRepository';
+import type { StockMoveRef } from '../../domain/stockMoves';
 import crypto from 'crypto';
 import prisma, { Tx } from '../database/PrismaClient';
 import { notFound } from '../../domain/errors';
@@ -19,8 +21,9 @@ class StockAdjustmentRepository implements IStockAdjustmentRepository {
     return `AJ${stamp}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
   }
 
-  async list({ search = '', status, reason, page = 1, limit = 20 }: { search?: string; status?: string; reason?: string; page?: number; limit?: number } = {}) {
+  async list({ search = '', status, reason, shopId, page = 1, limit = 20 }: { search?: string; status?: string; reason?: string; shopId?: number; page?: number; limit?: number } = {}) {
     const where: any = {};
+    if (shopId) where.shopId = shopId;
     if (status) where.status = status;
     if (reason) where.reason = reason;
     if (search) {
@@ -47,10 +50,11 @@ class StockAdjustmentRepository implements IStockAdjustmentRepository {
     return prisma.product.count({ where: { productId: { in: productIds } } });
   }
 
-  create({ lines, reason, note, createdBy }: { lines: AdjustmentLine[]; reason: string; note?: string; createdBy: number }) {
+  create({ lines, reason, note, createdBy, shopId }: { lines: AdjustmentLine[]; reason: string; note?: string; createdBy: number; shopId?: number | null }) {
     return prisma.stockAdjustment.create({
       data: {
         adjustmentNo: this.generateNo(),
+        shopId: shopId ?? null,
         reason: reason as any,
         note: note || null,
         createdBy,
@@ -74,10 +78,11 @@ class StockAdjustmentRepository implements IStockAdjustmentRepository {
   }
 
   // Taking off is guarded in the same statement, so stock never goes below zero.
-  async moveShelf(productId: number, qtyChange: number, db: Tx) {
+  async moveShelf(productId: number, qtyChange: number, db: Tx, ref?: StockMoveRef) {
     const moved = qtyChange < 0
       ? await db.product.updateMany({ where: { productId, stockQty: { gte: -qtyChange } }, data: { stockQty: { decrement: -qtyChange } } })
       : await db.product.updateMany({ where: { productId }, data: { stockQty: { increment: qtyChange } } });
+    if (moved.count > 0) await stockMovementRepository.record(productId, qtyChange, ref, db);
     return moved.count > 0;
   }
 

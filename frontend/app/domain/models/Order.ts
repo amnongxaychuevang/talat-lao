@@ -27,10 +27,16 @@ export interface OrderItem {
   productId: number;
   sku: string;
   name: string;
+  nameEn?: string | null;
   imageUrl: string | null;
   qty: number;
   status: OrderItemStatus;
   note: string | null;
+  /** Pieces of this line already brought back. */
+  returnedQty?: number;
+  /** The signed-in customer's own delivered line: they may review it (again = edit). */
+  canReview?: boolean;
+  myReview?: { rating: number; comment: string | null } | null;
   // Not sent to the pack team
   unitPrice?: number;
   lineTotal?: number;
@@ -40,8 +46,18 @@ export interface OrderItem {
 }
 
 /** An order as the API shapes it for the viewer (the pack team gets no money fields). */
+export type PaymentMethod = 'transfer' | 'cod';
+
+/** Paid on delivery and the money is not with the shop yet. */
+export const codAwaitingMoney = (o: Pick<Order, 'paymentMethod' | 'paidAt' | 'status'>) =>
+  o.paymentMethod === 'cod' && !o.paidAt && o.status !== 'cancelled';
+
 export interface Order {
   orderId: number;
+  shopId?: number;
+  shopName?: string | null;
+  shopNameEn?: string | null;
+  shopSlug?: string | null;
   orderNo: string;
   status: OrderStatus;
   channel?: 'online' | 'staff';
@@ -49,11 +65,21 @@ export interface Order {
   contactPhone: string;
   shippingAddress: string;
   courier: Courier | null;
+  /** The courier branch the customer collects at (none for pick-up at the shop). */
+  destinationBranch: string | null;
+  /** transfer: slip first; cod: the courier collects the cash (pack team sees codAmount). */
+  paymentMethod?: PaymentMethod;
+  codAmount?: number | null;
+  /** Staff: where order e-mails go (empty = none). */
+  contactEmail?: string | null;
   trackingNo: string | null;
   totalQty: number;
   items: OrderItem[];
   subtotal?: number;
   discount?: number;
+  /** Loyalty points spent on this bill and what they took off (part of `discount`). */
+  pointsUsed?: number;
+  pointsDiscount?: number;
   shippingCost?: number;
   totalAmount?: number;
   note?: string | null;
@@ -69,6 +95,15 @@ export interface Order {
   packedAt?: string | null;
   shippedAt?: string | null;
   cancelledAt?: string | null;
+  /** A paid bill that was cancelled: what went back to the customer (0 = kept) and when. */
+  refundAmount?: number | null;
+  refundedAt?: string | null;
+  refundNote?: string | null;
+  /** Admin: goods may come back now (delivered, or a paid bill handed over at the shop). */
+  canReturn?: boolean;
+  /** Admin: a delivered COD parcel whose cash the courier still has to hand over. */
+  canCollectCod?: boolean;
+  returns?: OrderReturn[];
   // Staff
   customer?: { userId: number; username: string; fullName: string | null; phone: string | null } | null;
   createdBy?: string | null;
@@ -93,6 +128,13 @@ export interface CheckoutInput {
   contactPhone: string;
   address?: AddressModel;
   shippingAddress?: string;
+  destinationBranch: string;
+  paymentMethod?: PaymentMethod;
+  /** Signed-in customers: points to spend (the server caps them). */
+  usePoints?: number;
+  /** Optional: order e-mails (received, paid, shipped…) go here, in `lang`. */
+  contactEmail?: string;
+  lang?: 'lo' | 'en';
   note?: string;
   /** Checked and counted again by the server when the order is placed. */
   couponCode?: string;
@@ -105,6 +147,8 @@ export interface PosOrderInput {
   recipientName?: string;
   contactPhone?: string;
   shippingAddress?: string;
+  destinationBranch?: string;
+  paymentMethod?: PaymentMethod;
   discount?: number;
   note?: string;
   staffNote?: string;
@@ -125,6 +169,7 @@ export interface BillUpdateInput {
   discount?: number;
   shippingCost?: number;
   courier?: Courier;
+  destinationBranch?: string;
   staffNote?: string;
   recipientName?: string;
   contactPhone?: string;
@@ -162,7 +207,8 @@ export function whatsappNumber(phone: string | null | undefined): string | null 
 
 /** Which ready-made WhatsApp message fits a bill best right now. */
 export type WhatsAppTemplate = 'pay' | 'slip_rejected' | 'paid' | 'shipped' | 'ready_pickup';
-export function suggestedWhatsApp(order: Pick<Order, 'status' | 'slipStatus' | 'courier'>): WhatsAppTemplate | null {
+export function suggestedWhatsApp(order: Pick<Order, 'status' | 'slipStatus' | 'courier' | 'paymentMethod'>): WhatsAppTemplate | null {
+  if (order.status === 'pending_payment' && order.paymentMethod === 'cod') return null; // nothing to pay yet
   if (order.status === 'cancelled') return null;
   if (order.status === 'pending_payment') return order.slipStatus === 'rejected' ? 'slip_rejected' : 'pay';
   if (order.status === 'shipped') return order.courier === 'pickup' ? 'ready_pickup' : 'shipped';
@@ -178,7 +224,24 @@ export function customerMayCancel(order: Pick<Order, 'status' | 'slipStatus'>) {
  * When an unpaid online bill will be cancelled by itself (stock back), or null when it will not:
  * paid, slip waiting, opened by staff, or the shop set 0 hours.
  */
-export function payBy(order: Pick<Order, 'status' | 'slipStatus' | 'channel' | 'createdAt'>, hours: number): Date | null {
-  if (!(hours > 0) || order.channel !== 'online' || !order.createdAt || !customerMayCancel(order)) return null;
+export function payBy(order: Pick<Order, 'status' | 'slipStatus' | 'channel' | 'createdAt' | 'paymentMethod'>, hours: number): Date | null {
+  if (!(hours > 0) || order.paymentMethod === 'cod' || order.channel !== 'online' || !order.createdAt || !customerMayCancel(order)) return null;
   return new Date(new Date(order.createdAt).getTime() + hours * 3_600_000);
+}
+
+/** Goods brought back after delivery; each line went back on the shelf or was written off. */
+export interface OrderReturn {
+  returnId: number;
+  returnNo: string;
+  createdAt: string;
+  refundAmount: number;
+  note: string | null;
+  createdBy?: string | null;
+  items: { orderItemId: number; productId: number; qty: number; restock: boolean }[];
+}
+
+export interface ReturnInput {
+  lines: { itemId: number; qty: number; restock: boolean }[];
+  refundAmount: number;
+  note?: string;
 }

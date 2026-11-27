@@ -26,6 +26,7 @@ class SubmitSlipUseCase {
 
   private async attach(order: any, file: { buffer: Buffer; mimetype: string }) {
     if (order.status !== 'pending_payment') throw fail('This order is not waiting for payment', 409);
+    if (order.paymentMethod === 'cod') throw fail('This order is paid on delivery', 409);
 
     const slipHash = this.storage.sha256(file.buffer);
     if (await this.orderRepository.findOtherWithSlipHash(slipHash, order.orderId)) {
@@ -51,10 +52,7 @@ class SubmitSlipUseCase {
     if (!(Number(reading.amount) + 0.001 >= Number(order.totalAmount))) {
       return reject(`Slip amount ${reading.amount} is less than the order total ${Number(order.totalAmount)}`);
     }
-    const receiver = (process.env.SLIP_RECEIVER_NAME || '').toLowerCase();
-    if (receiver && !(reading.receiverName || '').toLowerCase().includes(receiver)) {
-      return reject('Money was sent to a different account');
-    }
+    if (reading.toShopAccount === false) return reject('Money was sent to a different account');
 
     return this.orderRepository.update(order.orderId, {
       ...data,

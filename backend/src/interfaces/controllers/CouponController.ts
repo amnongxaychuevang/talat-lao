@@ -6,7 +6,7 @@ import { randomInt } from 'crypto';
 import { assertValidCoupon, generateCouponCode, normalizeCode } from '../../domain/coupons';
 import { ROLES } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
-import { audit, idParam } from './http';
+import { audit, idParam, requireShopId, shopIdOf } from './http';
 
 const checkCouponUseCase = new CheckCouponUseCase(orderRepository, pricingRepository, couponRepository);
 
@@ -23,7 +23,7 @@ async function unusedCode() {
 class CouponController {
   async list(req: any, res: any, next: any) {
     try {
-      res.json({ success: true, data: { coupons: (await couponRepository.list()).map(toCouponView) } });
+      res.json({ success: true, data: { coupons: (await couponRepository.list(shopIdOf(req))).map(toCouponView) } });
     } catch (error) {
       next(error);
     }
@@ -31,7 +31,7 @@ class CouponController {
 
   async create(req: any, res: any, next: any) {
     try {
-      const data = { ...req.body, code: normalizeCode(req.body.code) || (await unusedCode()) };
+      const data = { ...req.body, shopId: requireShopId(req), code: normalizeCode(req.body.code) || (await unusedCode()) };
       assertValidCoupon(data);
       if (await couponRepository.findByCode(data.code)) throw fail('This code is already used by another coupon', 409);
       const coupon = await couponRepository.create(data);
@@ -46,7 +46,8 @@ class CouponController {
     try {
       const couponId = idParam(req.params.id);
       const before = await couponRepository.findById(couponId);
-      if (!before) throw notFound('Coupon not found');
+      const sid = shopIdOf(req);
+      if (!before || (sid && before.shopId !== sid)) throw notFound('Coupon not found');
       const data = { ...req.body };
       if (data.code !== undefined) data.code = normalizeCode(data.code);
       // Checked as it will be after the change.
@@ -66,7 +67,7 @@ class CouponController {
   async check(req: any, res: any, next: any) {
     try {
       const customerId = req.user?.role === ROLES.customer ? req.user.userId : null;
-      res.json({ success: true, data: await checkCouponUseCase.execute(customerId, req.body.code, req.body.items) });
+      res.json({ success: true, data: await checkCouponUseCase.execute(customerId, req.body.code, req.body.items, req.body.phone) });
     } catch (error) {
       next(error);
     }

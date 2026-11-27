@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { fail } from '../../../domain/errors';
 import type { IRefreshTokenRepository, IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { signAccessToken, sessionUser } from './tokens';
+import { normalizeLaoPhone } from './RegisterCustomerUseCase';
 
 class LoginUseCase {
   userRepository: IUserRepository; refreshTokenRepository: IRefreshTokenRepository;
@@ -11,7 +12,15 @@ class LoginUseCase {
   }
 
   async execute(username: string, password: string, userAgent?: string) {
-    const user = await this.userRepository.findByUsername(username.trim());
+    const id = username.trim();
+    let user = await this.userRepository.findByUsername(id);
+    if (!user && id.includes('@')) {
+      user = await this.userRepository.findByEmail(id);
+    }
+    if (!user && /^\+?[\d\s-]{8,20}$/.test(id)) {
+      user = (await this.userRepository.findByPhone(normalizeLaoPhone(id)))
+        ?? (await this.userRepository.findByPhone(id));
+    }
     // Same message for unknown user and wrong password, so it does not reveal which accounts exist.
     const isMatch = user ? await bcrypt.compare(password, user.passwordHash) : false;
     if (!user || !isMatch) throw Object.assign(fail('Invalid username or password', 401), { userId: user?.userId ?? null });

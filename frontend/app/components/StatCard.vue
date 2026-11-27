@@ -1,12 +1,12 @@
 <template>
-  <div class="stat-card">
-    <div class="flex items-center justify-between gap-3">
-      <p class="text-xs font-semibold text-ink-muted">{{ label }}</p>
-      <span v-if="icon" :class="['w-7 h-7 rounded flex items-center justify-center', toneClass]">
+  <div class="stat-card min-w-0">
+    <div class="flex items-center justify-between gap-2">
+      <p class="text-xs font-semibold text-ink-muted min-w-0">{{ label }}</p>
+      <span v-if="icon" :class="['w-7 h-7 shrink-0 rounded flex items-center justify-center', toneClass]">
         <AppIcon :name="icon" class="h-4 w-4" />
       </span>
     </div>
-    <p class="text-xl font-bold tnum text-ink leading-tight">{{ value }}</p>
+    <p class="text-base sm:text-xl font-bold tnum text-ink leading-tight break-words min-w-0">{{ value }}</p>
     <p v-if="hint" class="text-xs text-ink-subtle">{{ hint }}</p>
   </div>
 </template>

@@ -1,6 +1,17 @@
 <template>
-  <AppModal :open="!!group" :title="group?.name ?? ''" :subtitle="product?.sku" size="sm" @update:open="close">
-    <form v-if="group && product" id="qty-form" class="flex flex-col gap-4" @submit.prevent="confirm">
+  <AppModal :open="!!group" :title="group ? pick(group.name, group.nameEn) : ''" size="sm" @update:open="close">
+    <form v-if="group && product" id="qty-form" class="flex flex-col gap-3 sm:gap-4" @submit.prevent="confirm">
+      <!-- Selected variant thumbnail & unit price -->
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-lg bg-surface-2 overflow-hidden shrink-0 flex items-center justify-center border border-line">
+          <img v-if="thumb(product.imageUrl)" :src="thumb(product.imageUrl)!" :alt="pick(group.name, group.nameEn)" class="w-full h-full object-cover">
+          <AppIcon v-else name="image" class="h-5 w-5 text-ink-subtle" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="text-base font-bold text-primary-ink tnum">{{ f.money(unit) }}</p>
+          <p class="text-xs text-ink-muted truncate">{{ [product.color ? colorText(product.color) : null, product.size].filter(Boolean).join(' · ') }}</p>
+        </div>
+      </div>
       <!-- Colour, then size: only the sizes that exist in the chosen colour -->
       <fieldset v-if="colors.length > 1" class="flex flex-col gap-1.5">
         <legend class="text-sm font-semibold mb-1.5">{{ $t('shop.color') }}</legend>
@@ -12,7 +23,7 @@
             :class="option(color === c, colorInStock(c))"
             :aria-pressed="color === c"
             @click="pickColor(c)"
-          >{{ c }}</button>
+          >{{ colorText(c) }}</button>
         </div>
       </fieldset>
       <fieldset v-if="sizes.length > 1 || (sizes.length === 1 && group.variants.length > 1 && colors.length <= 1)" class="flex flex-col gap-1.5">
@@ -59,11 +70,11 @@
       <label class="flex flex-col gap-1.5">
         <span class="text-sm font-semibold">{{ $t('shop.quantity') }}</span>
         <div class="flex items-center gap-2">
-          <button type="button" class="btn-secondary w-10 px-0" :aria-label="$t('shop.less')" @click="qty = Math.max(1, qty - 1)">
+          <button type="button" class="btn-secondary h-9 w-9 shrink-0 px-0" :aria-label="$t('shop.less')" @click="qty = Math.max(1, qty - 1)">
             <AppIcon name="minus" class="h-4 w-4" />
           </button>
-          <input ref="qtyInput" v-model.number="qty" type="number" min="1" inputmode="numeric" class="input-field text-center text-lg font-bold tnum" required>
-          <button type="button" class="btn-secondary w-10 px-0" :aria-label="$t('shop.more')" @click="qty += 1">
+          <input ref="qtyInput" v-model.number="qty" type="number" min="1" inputmode="numeric" class="input-field h-9 min-h-0 py-0 text-center text-base font-bold tnum" required>
+          <button type="button" class="btn-secondary h-9 w-9 shrink-0 px-0" :aria-label="$t('shop.more')" @click="qty += 1">
             <AppIcon name="plus" class="h-4 w-4" />
           </button>
         </div>
@@ -91,14 +102,23 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n';
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import type { Product, ProductGroup } from '../../domain/models/Catalog';
-import { percentOff, unitPriceFor } from '../../domain/models/Catalog';
+import { percentOff, unitPriceFor, colorNameOf } from '../../domain/models/Catalog';
 import { useCartStore } from '../../application/stores/cart';
 import { useFormat } from '../../composables/useFormat';
+import { useLocalized } from '../../composables/useLocalized';
+import { useThumbUrl } from '../../composables/useMediaUrl';
 
-const props = defineProps<{ group: ProductGroup | null }>();
+const { pick } = useLocalized();
+const thumb = useThumbUrl();
+const { locale } = useI18n();
+const colorText = (c: string) => colorNameOf(variants.value, c, locale.value === 'en');
+
+// startId: the variant to open on, e.g. the colour picked on the product page.
+const props = defineProps<{ group: ProductGroup | null; startId?: number | null }>();
 const emit = defineEmits<{ (e: 'close'): void }>();
 
 const cart = useCartStore();
@@ -136,10 +156,11 @@ const validQty = computed(() => (Number.isFinite(qty.value) ? Math.max(0, Math.f
 const unit = computed(() => (product.value ? unitPriceFor(product.value.standardPrice, product.value.tiers, Math.max(1, validQty.value), product.value.promoPrice, product.value.memberDiscount) : 0));
 const sortedTiers = computed(() => [...(product.value?.tiers ?? [])].sort((a, b) => a.minQty - b.minQty));
 
-// Opening: start on a variant already in the cart, else the first one in stock.
+// Opening: start on the asked-for variant, else one already in the cart, else the first one in stock.
 watch(() => props.group, async (group) => {
   if (!group) return;
-  const start = group.variants.find((v) => cart.qtyOf(v.productId) > 0) ?? group.variants.find((v) => v.inStock) ?? group.variants[0];
+  const start = group.variants.find((v) => v.productId === props.startId)
+    ?? group.variants.find((v) => cart.qtyOf(v.productId) > 0) ?? group.variants.find((v) => v.inStock) ?? group.variants[0];
   selectedId.value = start?.productId ?? null;
   qty.value = current.value || 1;
   await nextTick();

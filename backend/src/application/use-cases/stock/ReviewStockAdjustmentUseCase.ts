@@ -17,8 +17,9 @@ class ReviewStockAdjustmentUseCase {
     return repo.transaction(async (tx) => {
       if (!(await repo.claimPending(adjustmentId, 'approved', adminId, tx))) throw fail('Stock adjustment is not pending', 409);
       let total = 0;
+      const doc = await repo.getById(adjustmentId, tx);
       for (const item of await repo.items(adjustmentId, tx)) {
-        if (!(await repo.moveShelf(item.productId, item.qtyChange, tx))) {
+        if (!(await repo.moveShelf(item.productId, item.qtyChange, tx, { reason: 'adjustment', docNo: doc?.adjustmentNo ?? null, userId: adminId }))) {
           throw fail(`Not enough stock of ${item.sku} to take ${-item.qtyChange} off`, 409);
         }
         total += item.costPrice * item.qtyChange;

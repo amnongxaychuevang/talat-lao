@@ -5,11 +5,16 @@ import reportRepository from '../../infrastructure/repositories/ReportRepository
 import auditLogRepository from '../../infrastructure/repositories/AuditLogRepository';
 import { presentOrder } from '../../application/presenters/OrderPresenter';
 import { buildWorkbook, sendWorkbook, exportLang, L, type ExportColumn, type ExportLang, type Label } from '../../infrastructure/export/excel';
-import { parseRange } from '../../domain/shopTime';
+import { parseRange, shopDayKey } from '../../domain/shopTime';
 import { ROLES } from '../../domain/roles';
 import { fail } from '../../domain/errors';
 import { formatAddress, profileAddress } from '../../domain/address';
 import { DEFAULT_SHIPPING_RATES } from '../../domain/shipping';
+import productRepository from '../../infrastructure/repositories/ProductRepository';
+import stockMovementRepository from '../../infrastructure/repositories/StockMovementRepository';
+import { expiryRows, rowsWithin } from '../../application/presenters/ExpiryPresenter';
+import { EXPIRY_WARN_DAYS } from '../../domain/expiry';
+import { shopIdOf } from './http';
 
 // Excel exports (admin only: they hold phones, addresses, cost and profit).
 // Each uses the same filters as its screen and writes one audit-log entry.
@@ -34,6 +39,9 @@ const CASH_TYPE: Record<string, Label> = {
   expense: L('ລາຍຈ່າຍ', 'Expense'), opening: L('ຍອດຍົກມາ', 'Opening balance'),
   deposit: L('ເຈົ້າຂອງນຳເງິນເຂົ້າ', 'Owner deposit'), withdraw: L('ເຈົ້າຂອງຖອນເງິນ', 'Owner withdrawal'),
 };
+const EXPIRY_STATE: Record<string, Label> = {
+  expired: L('ໝົດອາຍຸແລ້ວ', 'Expired'), soon: L('ໃກ້ໝົດອາຍຸ', 'Expiring soon'), ok: L('ປົກກະຕິ', 'OK'), unknown: L('ບໍ່ຮູ້ວັນທີ', 'No date'),
+};
 const COURIER: Record<string, string> = Object.fromEntries(DEFAULT_SHIPPING_RATES.map((r) => [r.courier, r.label]));
 
 const label = (map: Record<string, Label>, key: string | null | undefined, lang: ExportLang) => (key ? map[key]?.[lang] ?? key : '');
@@ -44,6 +52,13 @@ const stamp = (d?: Date | string | null) => {
   return `${t.slice(0, 10)} ${t.slice(11, 16)}`;
 };
 const range = (req: any) => parseRange(req.query.from, req.query.to);
+// "Name · colour · size" in the sheet's language: English names where the shop wrote (or the list knows) them.
+type Named = { name: string; nameEn?: string | null; color?: string | null; colorEn?: string | null; size?: string | null };
+const productLabel = (p: Named, lang: ExportLang) => [
+  lang === 'en' ? p.nameEn || p.name : p.name,
+  lang === 'en' ? p.colorEn || p.color : p.color,
+  p.size,
+].filter(Boolean).join(' · ');
 
 async function send(req: any, res: any, opts: { what: string; file: string; sheet: Label; columns: ExportColumn<any>[]; rows: any[]; dated?: boolean }) {
   if (opts.rows.length > MAX_ROWS) throw fail(`Too many rows to export (over ${MAX_ROWS}); narrow the filters`, 413);
@@ -61,6 +76,7 @@ class ExportController {
     try {
       const lang = exportLang(req);
       const { orders } = await orderRepository.list({
+        shopId: shopIdOf(req),
         search: String(req.query.search || '').trim(),
         status: req.query.status || undefined,
         slipStatus: req.query.slipStatus || undefined,
@@ -78,6 +94,8 @@ class ExportController {
           { header: L('ເບີໂທ', 'Phone'), value: (o) => o.contactPhone, width: 14 },
           { header: L('ທີ່ຢູ່', 'Address'), value: (o) => o.shippingAddress, width: 40 },
           { header: L('ຂົນສົ່ງ', 'Courier'), value: (o) => COURIER[o.courier] ?? o.courier, width: 14 },
+          { header: L('ການຊຳລະ', 'Payment'), value: (o) => (o.paymentMethod === 'cod' ? L('ເກັບເງິນປາຍທາງ', 'Cash on delivery') : L('ໂອນເງິນ', 'Transfer')), width: 16 },
+          { header: L('ສາຂາປາຍທາງ', 'Destination branch'), value: (o) => o.destinationBranch ?? '', width: 22 },
           { header: L('ເລກພັດສະດຸ', 'Tracking no.'), value: (o) => o.trackingNo, width: 18 },
           { header: L('ຈຳນວນຊິ້ນ', 'Pieces'), value: (o) => o.totalQty, width: 9 },
           { header: L('ຄ່າສິນຄ້າ', 'Goods'), value: (o) => o.subtotal, width: 11 },
@@ -99,7 +117,7 @@ class ExportController {
   async customers(req: any, res: any, next: any) {
     try {
       const isActive = req.query.status === 'banned' ? false : req.query.status === 'active' ? true : undefined;
-      const { customers } = await userRepository.listCustomers({ search: String(req.query.search || '').trim(), isActive, page: 1, limit: MAX_ROWS + 1 });
+      const { customers } = await userRepository.listCustomers({ search: String(req.query.search || '').trim(), isActive, shopId: shopIdOf(req), page: 1, limit: MAX_ROWS + 1 });
       const lang = exportLang(req);
       await send(req, res, {
         what: 'customers', file: 'customers', sheet: L('ລູກຄ້າ', 'Customers'), rows: customers,
@@ -125,6 +143,7 @@ class ExportController {
     try {
       const lang = exportLang(req);
       const { expenses } = await expenseRepository.list({
+        shopId: shopIdOf(req),
         search: String(req.query.search || '').trim(), status: req.query.status || undefined, category: req.query.category || undefined,
         page: 1, limit: MAX_ROWS + 1,
       });
@@ -152,7 +171,7 @@ class ExportController {
   async summary(req: any, res: any, next: any) {
     try {
       const r = range(req);
-      const s = await reportRepository.summary(r);
+      const s = await reportRepository.summary(r, shopIdOf(req));
       const lang = exportLang(req);
       const rows: [Label, number | string][] = [
         [L('ຊ່ວງວັນທີ', 'Period'), `${r.fromKey} – ${r.toKey}`],
@@ -191,7 +210,7 @@ class ExportController {
     try {
       const r = range(req);
       await send(req, res, {
-        what: 'report_daily', file: `daily-sales-${r.fromKey}-${r.toKey}`, dated: false, sheet: L('ລາຍວັນ', 'By day'), rows: await reportRepository.daily(r),
+        what: 'report_daily', file: `daily-sales-${r.fromKey}-${r.toKey}`, dated: false, sheet: L('ລາຍວັນ', 'By day'), rows: await reportRepository.daily(r, shopIdOf(req)),
         columns: [
           { header: L('ວັນທີ', 'Date'), value: (d) => d.day, width: 12 },
           { header: L('ຈຳນວນບິນ', 'Orders'), value: (d) => d.orders, width: 10 },
@@ -209,13 +228,14 @@ class ExportController {
   async topProducts(req: any, res: any, next: any) {
     try {
       const r = range(req);
+      const lang = exportLang(req);
       await send(req, res, {
         what: 'report_top_products', file: `best-sellers-${r.fromKey}-${r.toKey}`, dated: false, sheet: L('ສິນຄ້າຂາຍດີ', 'Best sellers'),
-        rows: await reportRepository.topProducts(r, 1000),
+        rows: await reportRepository.topProducts(r, 1000, shopIdOf(req)),
         columns: [
           { header: L('ອັນດັບ', 'Rank'), value: (p) => p.rank, width: 7 },
           { header: L('SKU', 'SKU'), value: (p) => p.sku, width: 16 },
-          { header: L('ສິນຄ້າ', 'Product'), value: (p) => p.name, width: 30 },
+          { header: L('ສິນຄ້າ', 'Product'), value: (p) => productLabel(p, lang), width: 34 },
           { header: L('ຈຳນວນ', 'Qty'), value: (p) => p.qty, width: 9 },
           { header: L('ຍອດຂາຍ', 'Sales'), value: (p) => p.sales, width: 13 },
           { header: L('ຕົ້ນທຶນ', 'Cost'), value: (p) => p.cost, width: 13 },
@@ -230,17 +250,75 @@ class ExportController {
   // GET /reports/stock/export?search=
   async stock(req: any, res: any, next: any) {
     try {
-      const { items } = await reportRepository.stock({ search: String(req.query.search || '').trim() });
+      const { items } = await reportRepository.stock({ search: String(req.query.search || '').trim(), shopId: shopIdOf(req) });
+      const lang = exportLang(req);
       await send(req, res, {
         what: 'report_stock', file: 'stock-value', sheet: L('ມູນຄ່າສະຕັອກ', 'Stock value'), rows: items,
         columns: [
           { header: L('SKU', 'SKU'), value: (s) => s.sku, width: 16 },
-          { header: L('ສິນຄ້າ', 'Product'), value: (s) => s.name, width: 30 },
-          { header: L('ໝວດໝູ່', 'Category'), value: (s) => s.category, width: 14 },
+          { header: L('ສິນຄ້າ', 'Product'), value: (s) => productLabel(s, lang), width: 34 },
+          { header: L('ໝວດໝູ່', 'Category'), value: (s) => (lang === 'en' ? s.categoryEn || s.category : s.category), width: 14 },
           { header: L('ຄົງເຫຼືອ', 'In stock'), value: (s) => s.stockQty, width: 10 },
           { header: L('ຕົ້ນທຶນ/ຊິ້ນ', 'Cost each'), value: (s) => s.costPrice, width: 12 },
           { header: L('ລາຄາໜ້າຮ້ານ', 'Shop price'), value: (s) => s.standardPrice, width: 12 },
           { header: L('ມູນຄ່າ', 'Value'), value: (s) => s.stockValue, width: 13 },
+        ],
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /products/:id/stock-card/export?from=&to= — the stock card as shown
+  async stockCard(req: any, res: any, next: any) {
+    try {
+      const lang = exportLang(req);
+      const product = await productRepository.findById(Number(req.params.id));
+      const sid = shopIdOf(req);
+      if (!product || (sid && product.shopId !== sid)) throw fail('Product not found', 404);
+      const from = req.query.from ? new Date(String(req.query.from)) : undefined;
+      const to = req.query.to ? new Date(String(req.query.to)) : undefined;
+      const { movements } = await stockMovementRepository.list(product.productId, { from, to, page: 1, limit: MAX_ROWS });
+      const REASON: Record<string, Label> = {
+        opening: L('ຍອດຍົກມາ', 'Opening'), sale: L('ຂາຍ', 'Sale'), order_edit: L('ແກ້ບິນ', 'Bill edited'), cancel: L('ຍົກເລີກບິນ', 'Bill cancelled'),
+        order_delete: L('ລຶບບິນ', 'Bill deleted'), return: L('ຮັບຄືນ', 'Returned'), import: L('ຮັບເຂົ້າ', 'Received'),
+        adjustment: L('ປັບສະຕັອກ', 'Adjustment'), manual: L('ແກ້ຈຳນວນ', 'Edited by hand'),
+      };
+      await send(req, res, {
+        what: 'stock_card', file: `stock-card-${product.sku}`, sheet: L('ບັດສະຕັອກ', 'Stock card'), rows: movements,
+        columns: [
+          { header: L('ວັນທີ', 'Date'), value: (m) => stamp(m.createdAt), width: 17 },
+          { header: L('ລາຍການ', 'What'), value: (m) => label(REASON, m.reason, lang), width: 16 },
+          { header: L('ເລກທີ່', 'Document'), value: (m) => m.docNo ?? '', width: 22 },
+          { header: L('ເຂົ້າ', 'In'), value: (m) => (m.qtyChange > 0 ? m.qtyChange : ''), width: 8 },
+          { header: L('ອອກ', 'Out'), value: (m) => (m.qtyChange < 0 ? -m.qtyChange : ''), width: 8 },
+          { header: L('ຄົງເຫຼືອ', 'Balance'), value: (m) => m.balanceAfter, width: 10 },
+          { header: L('ຜູ້ເຮັດ', 'By'), value: (m) => m.username ?? '', width: 14 },
+        ],
+      });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  // GET /products/expiry/export?days=&search= — the expiry page as shown
+  async expiry(req: any, res: any, next: any) {
+    try {
+      const lang = exportLang(req);
+      const days = req.query.days === 'all' ? null : Math.min(Math.max(parseInt(String(req.query.days), 10) || EXPIRY_WARN_DAYS, 0), 3650);
+      const products = await productRepository.expiryStock({ search: String(req.query.search || '').trim(), shopId: shopIdOf(req) });
+      const rows = rowsWithin(expiryRows(products, shopDayKey(new Date())), days);
+      await send(req, res, {
+        what: 'expiry', file: 'expiry', sheet: L('ວັນໝົດອາຍຸ', 'Expiry'), rows,
+        columns: [
+          { header: L('SKU', 'SKU'), value: (r) => r.sku, width: 16 },
+          { header: L('ສິນຄ້າ', 'Product'), value: (r) => productLabel(r, lang), width: 34 },
+          { header: L('ແບຣນ', 'Brand'), value: (r) => r.brand ?? '', width: 14 },
+          { header: L('ເລກ Lot', 'Lot no.'), value: (r) => r.lotNo ?? '', width: 14 },
+          { header: L('ວັນໝົດອາຍຸ', 'Expiry date'), value: (r) => r.expiryDate ?? L('ບໍ່ຮູ້', 'Unknown')[lang], width: 13 },
+          { header: L('ເຫຼືອ (ມື້)', 'Days left'), value: (r) => r.daysLeft ?? '', width: 10 },
+          { header: L('ຈຳນວນ', 'Qty'), value: (r) => r.qty, width: 8 },
+          { header: L('ສະຖານະ', 'Status'), value: (r) => label(EXPIRY_STATE, r.state, lang), width: 14 },
         ],
       });
     } catch (error) {
@@ -253,7 +331,7 @@ class ExportController {
     try {
       const r = range(req);
       const lang = exportLang(req);
-      const { byCategory } = await reportRepository.expensesByCategory(r);
+      const { byCategory } = await reportRepository.expensesByCategory(r, shopIdOf(req));
       await send(req, res, {
         what: 'report_expenses', file: `expenses-by-category-${r.fromKey}-${r.toKey}`, dated: false, sheet: L('ລາຍຈ່າຍ', 'Expenses'), rows: byCategory,
         columns: [
@@ -272,7 +350,7 @@ class ExportController {
     try {
       const r = range(req);
       const lang = exportLang(req);
-      const ledger = await reportRepository.cashLedger(r);
+      const ledger = await reportRepository.cashLedger(r, shopIdOf(req));
       const rows = [
         { date: null, type: 'opening_row', ref: null, label: null, amount: null, balance: ledger.openingBalance },
         ...[...ledger.entries].reverse(),

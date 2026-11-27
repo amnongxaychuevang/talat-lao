@@ -1,12 +1,12 @@
 <template>
   <nav
     v-if="(totalPages > 1 || (total !== undefined && total > 0)) && !loading"
-    class="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center gap-3"
+    class="px-4 sm:px-5 py-3 flex flex-row items-center gap-3 whitespace-nowrap overflow-x-auto scrollbar-none"
     :class="total !== undefined ? 'justify-between' : 'justify-center'"
     :aria-label="$t('common.pagination')"
   >
     <!-- Left: Showing X-Y of Z & Per page selector -->
-    <div v-if="total !== undefined" class="text-xs text-ink-muted flex flex-wrap items-center gap-2">
+    <div v-if="total !== undefined" class="text-xs text-ink-muted flex items-center gap-2 shrink-0 whitespace-nowrap">
       <span>
         {{ $t('common.showing_range', { start, end, total }) }}
       </span>
@@ -26,7 +26,7 @@
     </div>
 
     <!-- Right: Page buttons -->
-    <div class="flex items-center gap-1.5 self-center sm:self-auto">
+    <div class="flex items-center gap-1.5 shrink-0">
       <button
         type="button"
         class="w-8 h-8 flex items-center justify-center rounded-lg transition-all shadow-sm"

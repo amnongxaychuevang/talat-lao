@@ -1,70 +1,127 @@
 <template>
-  <div class="flex flex-col gap-6">
-    <NuxtLink to="/" class="btn-ghost self-start px-2 -mb-3"><AppIcon name="back" class="h-4 w-4" />{{ $t('shop.continue_shopping') }}</NuxtLink>
+  <div class="w-full max-w-6xl mx-auto flex flex-col gap-3.5 sm:gap-6">
+    <NuxtLink to="/" class="btn-ghost self-start px-2 -mb-3 hidden md:inline-flex"><AppIcon name="back" class="h-4 w-4" />{{ $t('shop.continue_shopping') }}</NuxtLink>
     <PageHeader :title="$t('checkout.title')" :subtitle="$t('checkout.subtitle')" />
 
     <EmptyState v-if="!cart.items.length" class="panel" icon="cart" :message="$t('checkout.empty')">
-      <NuxtLink to="/" class="btn-primary">{{ $t('shop.back_home') }}</NuxtLink>
+      <NuxtLink to="/" class="btn-primary hidden md:inline-flex">{{ $t('shop.back_home') }}</NuxtLink>
     </EmptyState>
 
-    <form v-else class="grid gap-6 lg:grid-cols-[1fr_22rem] items-start" @submit.prevent="placeOrder">
-      <div class="flex flex-col gap-6 min-w-0">
-        <!-- Cart -->
-        <section class="panel overflow-hidden">
-          <h2 class="px-5 py-3 border-b border-line font-bold">{{ $t('checkout.items', { count: cart.totalQty }) }}</h2>
+    <form v-else class="grid gap-3.5 sm:gap-6 lg:grid-cols-[1fr_22rem] items-start" @submit.prevent="placeOrder">
+      <div class="flex flex-col gap-3.5 sm:gap-6 min-w-0">
+        <div v-if="cart.hasMultipleShops" class="rounded-lg border border-primary/30 bg-primary-soft px-3.5 py-2.5 sm:px-4 sm:py-3 text-sm text-ink">
+          <p class="font-semibold">{{ $t('checkout.multi_shop_title', { count: shopGroups.length }) }}</p>
+          <p class="text-xs text-ink-muted mt-0.5">{{ $t('checkout.multi_shop_hint', { count: shopGroups.length }) }}</p>
+        </div>
+        <!-- Cart (grouped by shop) -->
+        <section v-for="group in shopGroups" :key="group.shopId" class="panel overflow-hidden">
+          <div class="px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-line flex items-center justify-between gap-2">
+            <h2 class="font-bold text-sm sm:text-base flex items-center gap-1.5 min-w-0 truncate">
+              <AppIcon v-if="shopGroups.length > 1" name="store" class="h-4 w-4 text-primary shrink-0" />
+              <span class="truncate">{{ shopGroups.length > 1 ? group.shopName : $t('checkout.items', { count: group.totalQty }) }}</span>
+            </h2>
+            <span v-if="shopGroups.length > 1" class="text-xs text-ink-muted tnum shrink-0">
+              {{ $t('checkout.items', { count: group.totalQty }) }} · {{ f.money(group.subtotal) }}
+            </span>
+          </div>
           <ul>
-            <li v-for="item in cart.items" :key="item.productId" class="flex items-center gap-3 px-5 py-3 border-b border-line last:border-b-0">
-              <div class="w-14 h-14 rounded bg-surface-2 overflow-hidden shrink-0 flex items-center justify-center">
-                <img v-if="media(item.imageUrl)" :src="media(item.imageUrl)!" :alt="item.name" class="w-full h-full object-cover" >
-                <AppIcon v-else name="image" class="h-6 w-6 text-ink-subtle" />
+            <li v-for="item in group.items" :key="item.productId" class="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 px-3.5 sm:px-5 py-3 border-b border-line last:border-b-0">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <div class="w-14 h-14 rounded bg-surface-2 overflow-hidden shrink-0 flex items-center justify-center">
+                  <img v-if="thumb(item.imageUrl)" :src="thumb(item.imageUrl)!" :alt="pick(item.name, item.nameEn)" class="w-full h-full object-cover" >
+                  <AppIcon v-else name="image" class="h-6 w-6 text-ink-subtle" />
+                </div>
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-semibold truncate">{{ pick(item.name, item.nameEn) }}</p>
+                  <p class="text-xs text-ink-subtle break-words">{{ item.sku }} · {{ f.money(unitPriceFor(item.standardPrice, item.tiers, item.qty, item.promoPrice, item.memberDiscount)) }}</p>
+                  <p v-if="soldOut.has(item.productId)" class="text-xs font-semibold text-danger">{{ $t('checkout.unavailable') }}</p>
+                </div>
               </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold truncate">{{ item.name }}</p>
-                <p class="text-xs text-ink-subtle">{{ item.sku }} · {{ f.money(unitPriceFor(item.standardPrice, item.tiers, item.qty, item.promoPrice, item.memberDiscount)) }}</p>
-                <p v-if="soldOut.has(item.productId)" class="text-xs font-semibold text-danger">{{ $t('checkout.unavailable') }}</p>
+              <!-- − / + change the quantity in one tap; the number can still be typed. Removing is the bin. -->
+              <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                <div class="flex items-center shrink-0">
+                  <button
+                    type="button"
+                    class="btn-secondary h-9 w-9 px-0 rounded-r-none"
+                    :aria-label="$t('shop.less')"
+                    :disabled="item.qty <= 1"
+                    @click="cart.updateQty(item.productId, item.qty - 1)"
+                  >
+                    <AppIcon name="minus" class="h-4 w-4" />
+                  </button>
+                  <input
+                    type="number"
+                    min="1"
+                    inputmode="numeric"
+                    class="input-field h-9 min-h-0 w-12 px-1 py-0 text-center tnum rounded-none border-x-0"
+                    :value="item.qty"
+                    :aria-label="$t('shop.quantity')"
+                    @change="cart.updateQty(item.productId, Math.max(1, Number(($event.target as HTMLInputElement).value) || 1))"
+                  >
+                  <button
+                    type="button"
+                    class="btn-secondary h-9 w-9 px-0 rounded-l-none"
+                    :aria-label="$t('shop.more')"
+                    @click="cart.updateQty(item.productId, item.qty + 1)"
+                  >
+                    <AppIcon name="plus" class="h-4 w-4" />
+                  </button>
+                </div>
+                <div class="flex items-center gap-2">
+                  <p class="sm:w-24 text-right font-semibold tnum whitespace-nowrap">{{ f.money(cart.lineTotal(item)) }}</p>
+                  <button type="button" class="btn-ghost px-2 text-danger shrink-0" :aria-label="$t('shop.remove')" @click="cart.remove(item.productId)">
+                    <AppIcon name="trash" class="h-4 w-4" />
+                  </button>
+                </div>
               </div>
-              <input
-                type="number"
-                min="1"
-                class="input-field w-20 text-center tnum"
-                :value="item.qty"
-                :aria-label="$t('shop.quantity')"
-                @change="cart.updateQty(item.productId, Number(($event.target as HTMLInputElement).value))"
-              >
-              <p class="w-24 text-right font-semibold tnum">{{ f.money(cart.lineTotal(item)) }}</p>
-              <button type="button" class="btn-ghost px-2 text-danger" :aria-label="$t('shop.remove')" @click="cart.remove(item.productId)">
-                <AppIcon name="trash" class="h-4 w-4" />
-              </button>
             </li>
           </ul>
         </section>
 
         <!-- Delivery -->
-        <section class="panel p-5 flex flex-col gap-4">
-          <h2 class="font-bold">{{ $t('checkout.delivery') }}</h2>
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('checkout.recipient') }}</span>
-              <input v-model.trim="form.recipientName" class="input-field" required maxlength="150" autocomplete="name" >
+        <section class="panel p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4">
+          <h2 class="font-bold text-sm sm:text-base">{{ $t('checkout.delivery') }}</h2>
+          <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="text-xs sm:text-sm font-semibold">{{ $t('checkout.recipient') }}</span>
+              <input v-model.trim="form.recipientName" class="input-field min-w-0" required maxlength="150" autocomplete="name" >
             </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-              <input v-model.trim="form.contactPhone" class="input-field tnum" required inputmode="tel" maxlength="20" autocomplete="tel" >
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="text-xs sm:text-sm font-semibold">{{ $t('checkout.phone') }}</span>
+              <div class="flex items-center min-w-0">
+                <span class="inline-flex items-center px-2 sm:px-3 h-9 text-xs sm:text-sm font-semibold text-ink-muted bg-surface-2 border border-r-0 border-line-strong rounded-l tnum select-none shrink-0">+85620</span>
+                <input v-model="localPhone" type="tel" class="input-field min-w-0 h-9 min-h-0 rounded-l-none tnum" required inputmode="numeric" maxlength="12" placeholder="55123456" autocomplete="tel-national" >
+              </div>
             </label>
           </div>
 
-          <!-- A customer can send this one bill somewhere other than their saved address -->
-          <div v-if="savedAddress" class="flex flex-col gap-2">
-            <label class="flex items-start gap-2 text-sm">
-              <input v-model="useSaved" type="radio" :value="true" class="mt-1" >
+          <!-- Where to: the main address, one from the address book, or another one typed here -->
+          <div v-if="savedAddress || book.length" class="flex flex-col gap-2">
+            <label v-if="savedAddress" :class="choiceClass('main')">
+              <input v-model="choice" type="radio" value="main" class="mt-1" >
               <span><span class="font-semibold">{{ $t('checkout.use_saved') }}</span><br ><span class="text-ink-muted">{{ savedAddress }}</span></span>
             </label>
-            <label class="flex items-center gap-2 text-sm">
-              <input v-model="useSaved" type="radio" :value="false" >
+            <label v-for="a in book" :key="a.addressId" :class="choiceClass(a.addressId)">
+              <input v-model="choice" type="radio" :value="a.addressId" class="mt-1" >
+              <span>
+                <span class="font-semibold">{{ a.label }}</span>
+                <span class="text-ink-muted"> · {{ a.recipientName }} · <span class="tnum">{{ a.phone }}</span></span><br >
+                <span class="text-ink-muted">{{ formatAddress(a) }}</span>
+              </span>
+            </label>
+            <label :class="choiceClass('other')">
+              <input v-model="choice" type="radio" value="other" class="mt-1" >
               <span class="font-semibold">{{ $t('checkout.use_other') }}</span>
             </label>
           </div>
-          <AddressFields v-if="!savedAddress || !useSaved" :model-value="address" />
+          <template v-if="choice === 'other'">
+            <AddressFields :model-value="address" />
+            <!-- Signed-in customers can keep a new address for next time -->
+            <div v-if="authStore.isCustomer && book.length < MAX_SAVED_ADDRESSES" class="flex flex-wrap items-center gap-2 text-sm">
+              <label class="flex items-center gap-2"><input v-model="keepAddress" type="checkbox">{{ $t('addressBook.keep') }}</label>
+              <input v-if="keepAddress" v-model.trim="keepLabel" class="input-field h-9 py-0 w-48" maxlength="50" :placeholder="$t('addressBook.label_hint')" :aria-label="$t('addressBook.label')">
+            </div>
+          </template>
 
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('checkout.note') }}</span>
@@ -74,7 +131,7 @@
       </div>
 
       <!-- Summary -->
-      <aside class="panel p-5 flex flex-col gap-4 lg:sticky lg:top-24">
+      <aside class="panel p-3.5 sm:p-5 flex flex-col gap-3 sm:gap-4 lg:sticky lg:top-24">
         <fieldset class="flex flex-col gap-2">
           <legend class="text-sm font-semibold mb-1">{{ $t('checkout.courier') }}</legend>
           <label
@@ -86,10 +143,47 @@
               <input v-model="form.courier" type="radio" :value="rate.courier" required >
               <span class="text-sm font-semibold">{{ rate.label }}</span>
             </span>
-            <span class="text-sm tnum">{{ f.money(shippingFee(rate, cart.totalQty)) }}</span>
+            <span class="text-sm tnum">{{ f.money(shippingForRate(rate)) }}</span>
           </label>
           <p v-if="!couriers.length" class="text-sm text-danger">{{ $t('checkout.no_courier') }}</p>
         </fieldset>
+
+        <!-- How to pay: cash on delivery only through couriers that collect it -->
+        <fieldset v-if="couriers.length" class="flex flex-col gap-2">
+          <legend class="text-sm font-semibold mb-1">{{ $t('cod.method_label') }}</legend>
+          <label :class="['flex items-start gap-2 px-3 py-2 rounded border cursor-pointer', form.paymentMethod === 'transfer' ? 'border-primary bg-primary-soft' : 'border-line-strong']">
+            <input v-model="form.paymentMethod" type="radio" value="transfer" class="mt-1" >
+            <span class="flex flex-col">
+              <span class="text-sm font-semibold">{{ $t('cod.transfer') }}</span>
+              <span class="text-xs text-ink-subtle">{{ $t('cod.transfer_hint') }}</span>
+            </span>
+          </label>
+          <label
+            :class="['flex items-start gap-2 px-3 py-2 rounded border', !chosenRate?.codEnabled ? 'opacity-60 cursor-not-allowed border-line' : 'cursor-pointer', form.paymentMethod === 'cod' ? 'border-primary bg-primary-soft' : 'border-line-strong']"
+          >
+            <input v-model="form.paymentMethod" type="radio" value="cod" class="mt-1" :disabled="!chosenRate?.codEnabled" >
+            <span class="flex-1 flex flex-col">
+              <span class="flex items-center justify-between gap-2 text-sm font-semibold">
+                {{ $t('cod.cod') }}
+                <span v-if="chosenRate?.codEnabled && chosenRate.codFee" class="text-xs font-normal tnum text-ink-muted">+{{ f.money(chosenRate.codFee) }}</span>
+              </span>
+              <span class="text-xs text-ink-subtle">{{ chosenRate?.codEnabled ? $t('cod.cod_hint') : $t('cod.not_available', { courier: chosenCourierLabel }) }}</span>
+            </span>
+          </label>
+        </fieldset>
+
+        <!-- Couriers in Laos deliver to their branches: where the customer collects the parcel -->
+        <label v-if="couriers.length" class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('checkout.destination_branch') }}</span>
+          <input
+            v-model.trim="form.destinationBranch"
+            class="input-field"
+            required
+            maxlength="150"
+            :placeholder="$t('checkout.destination_branch_hint', { courier: chosenCourierLabel })"
+          >
+          <span class="text-xs text-ink-subtle">{{ $t('checkout.destination_branch_help') }}</span>
+        </label>
 
         <!-- Coupon: the server works out what it takes off, and checks it again when ordering -->
         <div class="flex flex-col gap-1.5">
@@ -105,16 +199,36 @@
           <p v-if="couponError" class="text-xs font-semibold text-danger">{{ couponError }}</p>
         </div>
 
+        <!-- Loyalty points: spend them as a discount (the server checks the balance and the cap again) -->
+        <label v-if="pointsOffer.points > 0" class="flex items-start gap-2 rounded border border-line-strong px-3 py-2 text-sm cursor-pointer">
+          <input v-model="usePoints" type="checkbox" class="mt-1">
+          <span>
+            <span class="font-semibold">{{ $t('points.use', { count: f.number(pointsOffer.points) }) }}</span>
+            <span class="text-success font-semibold"> −{{ f.money(pointsOffer.discount) }}</span>
+            <span class="block text-xs text-ink-subtle">{{ $t('points.you_have', { count: f.number(pointsBalance) }) }}</span>
+          </span>
+        </label>
+
         <dl class="text-sm space-y-1.5 tnum">
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(cart.subtotal) }}</dd></div>
-          <div v-if="coupon" class="flex justify-between text-success"><dt>{{ $t('coupon.discount', { code: coupon.code }) }}</dt><dd>−{{ f.money(coupon.discount) }}</dd></div>
-          <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(shipping) }}</dd></div>
-          <div class="flex justify-between text-lg font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(Math.max(0, cart.subtotal - (coupon?.discount ?? 0)) + shipping) }}</dd></div>
+          <div v-if="coupon" class="flex justify-between text-success"><dt>{{ $t('coupon.discount', { code: coupon.code }) }}</dt><dd>−{{ f.money(couponDiscount) }}</dd></div>
+          <div v-if="pointsUsedNow" class="flex justify-between text-success"><dt>{{ $t('points.used_on_bill', { count: f.number(pointsOffer.points) }) }}</dt><dd>−{{ f.money(pointsOffer.discount) }}</dd></div>
+          <div class="flex justify-between">
+            <dt class="text-ink-muted">
+              {{ $t('checkout.shipping') }}
+              <span v-if="cart.hasMultipleShops" class="text-xs">{{ $t('checkout.shipping_shops', { count: shopGroups.length }) }}</span>
+            </dt>
+            <dd>{{ f.money(shipping) }}</dd>
+          </div>
+          <div class="flex justify-between text-lg font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(grandTotal) }}</dd></div>
         </dl>
+        <p v-if="cart.hasMultipleShops && (coupon || pointsUsedNow) && firstShopGroup" class="text-xs text-ink-muted">
+          {{ $t('checkout.discount_first_shop', { shop: firstShopGroup.shopName }) }}
+        </p>
         <p class="text-xs text-ink-subtle">{{ $t('checkout.price_note') }}</p>
 
         <FormError :message="error" />
-        <button type="submit" class="btn-primary w-full min-h-11" :disabled="submitting || !couriers.length || soldOut.size > 0">
+        <button type="submit" class="btn-primary w-full" :disabled="submitting || !couriers.length || soldOut.size > 0">
           {{ submitting ? $t('common.saving') : $t('checkout.place_order') }}
         </button>
         <p v-if="!authStore.isAuthenticated" class="text-xs text-ink-subtle text-center">
@@ -130,30 +244,56 @@ import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import AddressFields from '../components/shop/AddressFields.vue';
-import { addressFromProfile, emptyAddress, formatAddress } from '../domain/models/Address';
+import { addressFromProfile, emptyAddress, formatAddress, MAX_SAVED_ADDRESSES, type SavedAddress } from '../domain/models/Address';
 import { useCartStore } from '../application/stores/cart';
 import { useAuthStore } from '../application/stores/auth';
 import { catalogRepository } from '../infrastructure/api/CatalogRepository';
 import { orderRepository } from '../infrastructure/api/OrderRepository';
 import { couponRepository } from '../infrastructure/api/CouponRepository';
-import { shippingFee, unitPriceFor, type ShippingRate } from '../domain/models/Catalog';
-import type { CheckoutInput } from '../domain/models/Order';
+import { shippingFee, shippingFor, unitPriceFor, type ShippingRate } from '../domain/models/Catalog';
+import type { CheckoutInput, PaymentMethod } from '../domain/models/Order';
 import { useFormat } from '../composables/useFormat';
-import { useMediaUrl } from '../composables/useMediaUrl';
+import { useThumbUrl } from '../composables/useMediaUrl';
 import { getErrorMessage, httpStatus } from '../utils/errors';
+import { useLocalized } from '../composables/useLocalized';
+import { addressRepository } from '../infrastructure/api/AddressRepository';
+import { trackBeginCheckout, trackPurchase } from '../composables/useAnalytics';
+import { loyaltyRepository } from '../infrastructure/api/LoyaltyRepository';
+import { redeemPoints, type LoyaltyRules } from '../domain/models/Loyalty';
+
+const { pick } = useLocalized();
 
 const router = useRouter();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 const cart = useCartStore();
 const authStore = useAuthStore();
 const f = useFormat();
-const media = useMediaUrl();
+const thumb = useThumbUrl();
 
 const rates = ref<ShippingRate[]>([]);
 const couriers = computed(() => rates.value.filter((r) => r.courier !== 'pickup'));
-const form = reactive({ recipientName: '', contactPhone: '', courier: '' as CheckoutInput['courier'] | '', note: '' });
+const form = reactive({ recipientName: '', contactPhone: '', courier: '' as CheckoutInput['courier'] | '', destinationBranch: '', note: '', paymentMethod: 'transfer' as PaymentMethod, contactEmail: '' });
+const localPhone = computed({
+  get: () => form.contactPhone.replace(/^\+?85620|^0?20/, ''),
+  set: (val: string) => {
+    const digits = val.replace(/\D/g, '').replace(/^(?:85620|0?20)/, '').slice(0, 8);
+    form.contactPhone = digits ? `+85620${digits}` : '';
+  },
+});
+const chosenRate = computed(() => couriers.value.find((r) => r.courier === form.courier));
+const chosenCourierLabel = computed(() => chosenRate.value?.label ?? '');
+// A courier that does not collect cash: back to paying by transfer.
+watch(chosenRate, (r) => { if (!r?.codEnabled) form.paymentMethod = 'transfer'; });
 const address = reactive(emptyAddress());
-const useSaved = ref(true);
+// 'main' (profile address), an address-book id, or 'other' (typed here).
+const choice = ref<'main' | 'other' | number>('other');
+const book = ref<SavedAddress[]>([]);
+const keepAddress = ref(false);
+const keepLabel = ref('');
+const choiceClass = (value: 'main' | 'other' | number) => [
+  'flex items-start gap-2 rounded border px-3 py-2 text-sm cursor-pointer',
+  choice.value === value ? 'border-primary bg-primary-soft' : 'border-line-strong',
+];
 const soldOut = ref(new Set<number>());
 const submitting = ref(false);
 const error = ref('');
@@ -161,26 +301,72 @@ const error = ref('');
 const user = computed(() => authStore.user);
 const saved = computed(() => (authStore.isCustomer && user.value?.addressDetail && user.value.province ? addressFromProfile(user.value) : null));
 const savedAddress = computed(() => (saved.value ? formatAddress(saved.value) : ''));
+// Picking an address-book entry also fills who receives it; back to the main one restores the profile's.
+watch(choice, (c) => {
+  const entry = typeof c === 'number' ? book.value.find((a) => a.addressId === c) : null;
+  if (entry) Object.assign(form, { recipientName: entry.recipientName, contactPhone: entry.phone });
+  else if (c === 'main' && user.value) Object.assign(form, { recipientName: user.value.fullName || form.recipientName, contactPhone: user.value.phone || form.contactPhone });
+});
+
+const shopGroups = computed(() => {
+  const map = new Map<number, { shopId: number; shopName: string; items: typeof cart.items; totalQty: number; subtotal: number }>();
+  for (const item of cart.items) {
+    const sid = item.shopId ?? 1;
+    let group = map.get(sid);
+    if (!group) {
+      group = { shopId: sid, shopName: item.shopName || t('product_page.shop'), items: [], totalQty: 0, subtotal: 0 };
+      map.set(sid, group);
+    }
+    group.items.push(item);
+    group.totalQty += item.qty;
+    group.subtotal += cart.lineTotal(item);
+  }
+  return [...map.values()];
+});
+const firstShopGroup = computed(() => shopGroups.value[0]);
+
+const shippingForRate = (rate: ShippingRate) => shopGroups.value.reduce((sum, g) => sum + shippingFee(rate, g.totalQty), 0);
 
 const shipping = computed(() => {
-  const rate = couriers.value.find((r) => r.courier === form.courier);
-  return rate ? shippingFee(rate, cart.totalQty) : 0;
+  const rate = chosenRate.value;
+  if (!rate) return 0;
+  return shopGroups.value.reduce((sum, g) => sum + shippingFor(rate, g.totalQty, form.paymentMethod === 'cod'), 0);
+});
+
+const firstShopShipping = computed(() => {
+  const rate = chosenRate.value;
+  const first = firstShopGroup.value;
+  return rate && first ? shippingFor(rate, first.totalQty, form.paymentMethod === 'cod') : 0;
 });
 
 // ── Coupon ──
 const couponInput = ref('');
-const coupon = ref<{ code: string; discount: number } | null>(null);
+const coupon = ref<{ code: string; discount: number; freeShipping?: boolean } | null>(null);
+// Free shipping takes off the first shop order's shipping fee (since coupon applies to the first shop order).
+const couponDiscount = computed(() => (coupon.value?.freeShipping ? firstShopShipping.value : coupon.value?.discount ?? 0));
 const couponError = ref('');
 const checkingCoupon = ref(false);
-const cartLines = () => cart.items.map((i) => ({ productId: i.productId, qty: i.qty }));
+// Loyalty points: what the customer may spend on the first shop order (same rule as the server).
+const loyaltyRules = ref<LoyaltyRules | null>(null);
+const pointsBalance = ref(0);
+const usePoints = ref(false);
+const pointsOffer = computed(() => {
+  if (!loyaltyRules.value || !authStore.isCustomer) return { points: 0, discount: 0 };
+  const baseSubtotal = firstShopGroup.value?.subtotal ?? cart.subtotal;
+  const goods = Math.max(0, baseSubtotal - (coupon.value && !coupon.value.freeShipping ? coupon.value.discount : 0));
+  return redeemPoints(pointsBalance.value, goods, loyaltyRules.value);
+});
+const pointsUsedNow = computed(() => usePoints.value && pointsOffer.value.points > 0);
+const grandTotal = computed(() => Math.max(0, cart.subtotal - couponDiscount.value - (pointsUsedNow.value ? pointsOffer.value.discount : 0) + shipping.value));
+const cartLines = () => (firstShopGroup.value?.items ?? cart.items).map((i) => ({ productId: i.productId, qty: i.qty }));
 
 const checkCode = async (code: string) => {
   checkingCoupon.value = true;
   couponError.value = '';
   try {
-    const res = await couponRepository.checkCoupon(code, cartLines());
+    const res = await couponRepository.checkCoupon(code, cartLines(), form.contactPhone);
     if (res.ok) {
-      coupon.value = { code: res.code, discount: res.discount };
+      coupon.value = { code: res.code, discount: res.discount, freeShipping: res.freeShipping };
       couponInput.value = '';
     } else {
       coupon.value = null;
@@ -199,22 +385,49 @@ watch(() => cart.items.map((i) => `${i.productId}:${i.qty}`).join(','), () => {
   if (coupon.value && cart.items.length) void checkCode(coupon.value.code);
 });
 
+const cartItems = () => cart.items.map((i) => ({ productId: i.productId, name: i.name, price: i.standardPrice, qty: i.qty }));
 onMounted(async () => {
   cart.load();
+  if (!cart.items.length) return;
+  trackBeginCheckout(cartItems());
   // A session restored from the refresh cookie carries no saved address yet.
   if (authStore.isCustomer && user.value?.addressDetail === undefined) await authStore.fetchUser();
   if (authStore.isCustomer && user.value) {
     form.recipientName = user.value.fullName || '';
     form.contactPhone = user.value.phone || '';
+    form.contactEmail = user.value.email || '';
+    choice.value = saved.value ? 'main' : 'other';
+    book.value = await addressRepository.list().catch(() => []);
+    // Points: only when the shop has them on and the customer holds some.
+    const rules = await loyaltyRepository.getRules().catch(() => null);
+    if (rules?.enabled) {
+      loyaltyRules.value = rules;
+      pointsBalance.value = (await loyaltyRepository.getMine({ limit: 1 }).catch(() => null))?.balance ?? 0;
+    }
+    if (!saved.value && book.value[0]) choice.value = book.value[0].addressId;
   }
   try {
     const [loadedRates] = await Promise.all([catalogRepository.getShippingRates(), refreshCart()]);
     rates.value = loadedRates;
     form.courier = (couriers.value[0]?.courier as CheckoutInput['courier']) ?? '';
+    await rememberLastBranch();
   } catch (err) {
     error.value = getErrorMessage(err);
   }
 });
+
+// A returning customer: same courier and branch as their latest order (they can still change both).
+async function rememberLastBranch() {
+  if (!authStore.isCustomer) return;
+  try {
+    const last = (await orderRepository.getMyOrders({ page: 1, limit: 1 })).orders[0];
+    if (!last?.destinationBranch) return;
+    if (last.courier && couriers.value.some((r) => r.courier === last.courier)) form.courier = last.courier as CheckoutInput['courier'];
+    form.destinationBranch = last.destinationBranch;
+  } catch {
+    // Only a convenience: the box stays empty.
+  }
+}
 
 // Prices and stock may have changed since the items went into the cart.
 async function refreshCart() {
@@ -233,21 +446,65 @@ const placeOrder = async () => {
   error.value = '';
   submitting.value = true;
   try {
-    const input: CheckoutInput = {
-      items: cart.items.map((i) => ({ productId: i.productId, qty: i.qty })),
-      courier: form.courier,
-      recipientName: form.recipientName,
-      contactPhone: form.contactPhone,
-      note: form.note || undefined,
-      couponCode: coupon.value?.code,
-    };
-    // Sent as parts either way, so the server writes the parcel line.
-    input.address = saved.value && useSaved.value ? { ...saved.value } : { ...address };
+    const entry = typeof choice.value === 'number' ? book.value.find((a) => a.addressId === choice.value) : null;
+    const resolvedAddress = entry
+      ? { detail: entry.detail, province: entry.province, district: entry.district, village: entry.village }
+      : choice.value === 'main' && saved.value ? { ...saved.value } : { ...address };
 
-    const order = await orderRepository.checkout(input);
-    cart.clear();
-    // The order page shows how to pay and takes the slip.
-    await router.push({ path: '/track', query: { orderNo: order.orderNo, phone: form.contactPhone, placed: '1' } });
+    // Group items by shopId so multi-shop carts automatically split into one order per shop.
+    const byShop = new Map<number, typeof cart.items>();
+    for (const item of cart.items) {
+      const sid = item.shopId ?? 1;
+      const list = byShop.get(sid) ?? [];
+      list.push(item);
+      byShop.set(sid, list);
+    }
+
+    const shopGroups = [...byShop.values()];
+    const createdOrders: Array<{ orderNo: string; totalAmount?: number }> = [];
+
+    for (let idx = 0; idx < shopGroups.length; idx++) {
+      const groupItems = shopGroups[idx]!;
+      const input: CheckoutInput = {
+        items: groupItems.map((i) => ({ productId: i.productId, qty: i.qty })),
+        courier: form.courier,
+        destinationBranch: form.destinationBranch,
+        paymentMethod: form.paymentMethod,
+        recipientName: form.recipientName,
+        contactPhone: form.contactPhone,
+        contactEmail: form.contactEmail || undefined,
+        lang: locale.value === 'en' ? 'en' : 'lo',
+        note: form.note || undefined,
+        ...(idx === 0 ? { couponCode: coupon.value?.code, usePoints: pointsUsedNow.value ? pointsOffer.value.points : undefined } : {}),
+        address: resolvedAddress,
+      };
+      const order = await orderRepository.checkout(input);
+      createdOrders.push(order);
+      trackPurchase(
+        order.orderNo,
+        groupItems.map((i) => ({ productId: i.productId, name: i.name, price: i.standardPrice, qty: i.qty })),
+        order.totalAmount ?? 0,
+      );
+      for (const item of groupItems) cart.remove(item.productId);
+    }
+
+    // Keep the typed address for next time (the order is placed either way).
+    if (keepAddress.value && choice.value === 'other' && authStore.isCustomer) {
+      await addressRepository.create({
+        label: keepLabel.value || t('addressBook.default_label'), recipientName: form.recipientName, phone: form.contactPhone, ...address,
+      }).catch(() => undefined);
+    }
+
+    const first = createdOrders[0]!;
+    if (createdOrders.length > 1 && authStore.isCustomer) {
+      await router.push('/account/orders');
+    } else {
+      const extra = createdOrders.slice(1).map((o) => o.orderNo).join(',');
+      await router.push({
+        path: '/track',
+        query: { orderNo: first.orderNo, phone: form.contactPhone, placed: '1', ...(extra ? { extra } : {}) },
+      });
+    }
   } catch (err) {
     error.value = getErrorMessage(err);
     void refreshCart();

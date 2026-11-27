@@ -5,7 +5,6 @@ export interface PaymentSettingInput {
   bankName?: string | null;
   accountName?: string | null;
   accountNo?: string | null;
-  promptPayId?: string | null;
   qrImageUrl?: string | null;
   instructions?: string | null;
   shopPhone?: string | null;
@@ -14,18 +13,24 @@ export interface PaymentSettingInput {
 
 const SETTING_ID = 1;
 
-// The shop's one set of payment details (bank account, PromptPay, QR picture).
+const emptySetting = (id: number) => ({
+  id, bankName: null, accountName: null, accountNo: null, qrImageUrl: null, instructions: null,
+  shopPhone: null, unpaidCancelHours: DEFAULT_UNPAID_CANCEL_HOURS, updatedAt: null,
+});
+
+// Each shop has its own payment details (id = shopId), with fallback to shop #1 when unset.
 class PaymentSettingRepository {
-  async get() {
-    return (await prisma.paymentSetting.findUnique({ where: { id: SETTING_ID } }))
-      ?? {
-        id: SETTING_ID, bankName: null, accountName: null, accountNo: null, promptPayId: null, qrImageUrl: null, instructions: null,
-        shopPhone: null, unpaidCancelHours: DEFAULT_UNPAID_CANCEL_HOURS, updatedAt: null,
-      };
+  async get(shopId = SETTING_ID, fallbackToDefault = true) {
+    const row = await prisma.paymentSetting.findUnique({ where: { id: shopId } });
+    if (row && (row.qrImageUrl || row.accountNo || row.bankName || !fallbackToDefault)) return row;
+    if (fallbackToDefault && shopId !== SETTING_ID) {
+      return (await prisma.paymentSetting.findUnique({ where: { id: SETTING_ID } })) ?? emptySetting(SETTING_ID);
+    }
+    return row ?? emptySetting(shopId);
   }
 
-  save(data: PaymentSettingInput) {
-    return prisma.paymentSetting.upsert({ where: { id: SETTING_ID }, update: data, create: { id: SETTING_ID, ...data } });
+  save(data: PaymentSettingInput, shopId = SETTING_ID) {
+    return prisma.paymentSetting.upsert({ where: { id: shopId }, update: data, create: { id: shopId, ...data } });
   }
 }
 

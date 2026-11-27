@@ -1,8 +1,57 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
+    <!-- Offline & Pending Sync Banners -->
+    <div
+      v-if="!isOnline"
+      class="panel px-4 py-3 border-warning bg-warning/10 flex flex-wrap items-center justify-between gap-2 text-sm"
+      role="status"
+    >
+      <div class="flex items-center gap-2 font-semibold text-warning">
+        <span class="w-2.5 h-2.5 rounded-full bg-warning animate-pulse" aria-hidden="true" />
+        <span>{{ $t('pos.offline_banner') }}</span>
+      </div>
+      <span class="text-xs text-ink-muted">{{ $t('pos.offline_hint') }}</span>
+    </div>
+
+    <div
+      v-if="pendingOrders.length"
+      class="panel px-4 py-3 border-primary bg-primary/5 flex flex-wrap items-center justify-between gap-3 text-sm"
+      role="status"
+    >
+      <div class="flex flex-col gap-0.5">
+        <span class="font-semibold text-primary-ink">
+          {{ $t('pos.pending_sync_count', { count: pendingOrders.length }) }}
+        </span>
+        <span class="text-xs text-ink-muted">
+          {{ isOnline ? $t('pos.pending_sync_ready') : $t('pos.pending_sync_waiting') }}
+        </span>
+      </div>
+      <button
+        type="button"
+        class="btn-primary h-9 px-3 text-xs"
+        :disabled="!isOnline || syncing"
+        @click="syncPendingOrders"
+      >
+        {{ syncing ? $t('pos.syncing') : $t('pos.sync_now') }}
+      </button>
+    </div>
+
+    <div
+      v-if="syncNotice"
+      :class="[
+        'panel px-4 py-3 text-sm font-semibold flex items-center justify-between gap-2',
+        syncNotice.ok ? 'border-success bg-success/10 text-success' : 'border-danger bg-danger/10 text-danger',
+      ]"
+      role="status"
+    >
+      <span>{{ syncNotice.text }}</span>
+      <button type="button" class="btn-ghost px-2 py-0.5 text-xs" @click="syncNotice = null">✕</button>
+    </div>
+
     <form class="grid gap-5 xl:grid-cols-[1fr_24rem] items-start" @submit.prevent="submit">
       <section class="panel overflow-hidden">
-        <div class="px-5 py-4 border-b border-line flex flex-col gap-3">
+        <!-- Customer and product side by side on wide screens (one long box each was too wide) -->
+        <div class="px-5 py-4 border-b border-line grid gap-3 lg:grid-cols-2 items-start">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('pos.customer') }}</span>
             <CustomerPicker v-model="customer" />
@@ -13,6 +62,20 @@
           <div class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('pos.products') }}</span>
             <ProductPicker :placeholder="$t('bill.add_product')" @pick="add" />
+            <!-- Barcode scanner (or typing a code): Enter adds one piece, the box stays ready for the next -->
+            <span class="flex items-center gap-2">
+              <input
+                ref="scanBox"
+                v-model.trim="scanCode"
+                class="input-field font-mono placeholder:font-sans"
+                :placeholder="$t('pos.scan_placeholder')"
+                :aria-label="$t('pos.scan_placeholder')"
+                autocomplete="off"
+                :disabled="scanning"
+                @keydown.enter.prevent="scan"
+              >
+            </span>
+            <span v-if="scanMessage" :class="['text-xs font-semibold', scanMessage.ok ? 'text-success' : 'text-danger']" role="status">{{ scanMessage.text }}</span>
           </div>
         </div>
 
@@ -55,6 +118,7 @@
         <template v-if="form.courier !== 'pickup'">
           <input v-model.trim="form.recipientName" class="input-field" :placeholder="$t('checkout.recipient')" :aria-label="$t('checkout.recipient')" maxlength="150" >
           <input v-model.trim="form.contactPhone" class="input-field tnum" :placeholder="$t('checkout.phone')" :aria-label="$t('checkout.phone')" maxlength="20" >
+          <input v-model.trim="form.destinationBranch" class="input-field" :placeholder="$t('checkout.destination_branch')" :aria-label="$t('checkout.destination_branch')" maxlength="150" >
           <textarea v-model.trim="form.shippingAddress" rows="3" class="input-field" :placeholder="customer ? $t('pos.address_default') : $t('order.ship_to')" :aria-label="$t('order.ship_to')" maxlength="1000" />
         </template>
         <label class="flex items-center justify-between gap-2">
@@ -63,34 +127,55 @@
         </label>
         <textarea v-model.trim="form.staffNote" rows="2" class="input-field" :placeholder="$t('bill.staff_note')" :aria-label="$t('bill.staff_note')" maxlength="1000" />
         <label class="flex items-center gap-2 text-sm">
-          <input v-model="form.paid" type="checkbox" >
+          <input v-model="form.paid" type="checkbox" @change="form.paid && (form.cod = false)" >
           <span>{{ $t('pos.paid_now') }}</span>
+        </label>
+        <label v-if="chosenRate?.codEnabled" class="flex items-center gap-2 text-sm">
+          <input v-model="form.cod" type="checkbox" @change="form.cod && (form.paid = false)" >
+          <span>{{ $t('cod.cod') }}<template v-if="chosenRate.codFee"> (+{{ f.money(chosenRate.codFee) }})</template></span>
         </label>
 
         <dl class="text-sm space-y-1 tnum border-t border-line pt-3">
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(subtotal) }}</dd></div>
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(shipping) }}</dd></div>
-          <div class="flex justify-between text-lg font-bold"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(Math.max(0, subtotal - (form.discount || 0)) + shipping) }}</dd></div>
+          <div class="flex justify-between text-lg font-bold"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(grandTotal) }}</dd></div>
         </dl>
         <FormError :message="error" />
-        <button type="submit" class="btn-primary min-h-11" :disabled="busy || !lines.length">{{ busy ? $t('common.saving') : $t('pos.create') }}</button>
+        <button type="submit" class="btn-primary min-h-11" :disabled="busy || !lines.length">
+          {{ busy ? $t('common.saving') : isOnline ? $t('pos.create') : $t('pos.save_offline') }}
+        </button>
       </aside>
     </form>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import CustomerPicker from '../../components/admin/CustomerPicker.vue';
 import ProductPicker from '../../components/admin/ProductPicker.vue';
 import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
 import { orderRepository } from '../../infrastructure/api/OrderRepository';
 import { customerRepository } from '../../infrastructure/api/CustomerRepository';
-import { shippingFee, unitPriceFor, type Courier, type PriceTier, type Product, type ShippingRate } from '../../domain/models/Catalog';
+import { shippingFee, unitPriceFor, type Courier, type PriceTier, type Product, type ShippingRate, shippingFor } from '../../domain/models/Catalog';
 import type { Customer } from '../../domain/models/User';
 import { useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
+import {
+  cachePosProducts,
+  cachePosRates,
+  clearPosDraft,
+  enqueueOfflinePosOrder,
+  listOfflinePosOrders,
+  loadCachedPosRates,
+  loadPosDraft,
+  lookupCachedPosProduct,
+  removeOfflinePosOrder,
+  savePosDraft,
+  type OfflinePosOrder,
+  type OfflinePosOrderPayload,
+} from '../../composables/usePosOffline';
 
 definePageMeta({ layout: 'admin' });
 
@@ -102,9 +187,18 @@ const tiers = ref(new Map<number, PriceTier[]>());
 // The picked customer's percent off everything (regular customer), same as the server applies.
 const memberDiscount = ref<number | null>(null);
 const lines = ref<{ product: Product; qty: number }[]>([]);
-const form = reactive({ courier: 'pickup' as Courier, recipientName: '', contactPhone: '', shippingAddress: '', discount: 0, staffNote: '', paid: false });
+const form = reactive({ courier: 'pickup' as Courier, recipientName: '', contactPhone: '', shippingAddress: '', destinationBranch: '', discount: 0, staffNote: '', paid: false, cod: false });
+const chosenRate = computed(() => (form.courier === 'pickup' ? undefined : rates.value.find((r) => r.courier === form.courier)));
+watch(chosenRate, (r) => { if (!r?.codEnabled) form.cod = false; });
 const busy = ref(false);
 const error = ref('');
+
+// Offline-first state (IndexedDB draft + queued offline bills)
+const isOnline = ref(true);
+const pendingOrders = ref<OfflinePosOrder[]>([]);
+const syncing = ref(false);
+const syncNotice = ref<{ ok: boolean; text: string } | null>(null);
+let draftTimer: ReturnType<typeof setTimeout> | null = null;
 
 const pieces = computed(() => lines.value.reduce((t, l) => t + (l.qty || 0), 0));
 // Preview only: the server prices each line with this customer's steps.
@@ -112,8 +206,45 @@ const unit = (line: { product: Product; qty: number }) => unitPriceFor(line.prod
 const subtotal = computed(() => lines.value.reduce((t, l) => t + unit(l) * (l.qty || 0), 0));
 const shipping = computed(() => {
   const rate = rates.value.find((r) => r.courier === form.courier);
-  return rate ? shippingFee(rate, pieces.value) : 0;
+  return rate ? shippingFor(rate, pieces.value, form.cod) : 0;
 });
+const grandTotal = computed(() => Math.max(0, subtotal.value - (form.discount || 0)) + shipping.value);
+
+const { t } = useI18n();
+// Scanner input: barcode or SKU, one piece per scan.
+const scanBox = ref<HTMLInputElement | null>(null);
+const scanCode = ref('');
+const scanning = ref(false);
+const scanMessage = ref<{ ok: boolean; text: string } | null>(null);
+const scan = async () => {
+  const code = scanCode.value;
+  if (!code) return;
+  scanning.value = true;
+  try {
+    let product: Product | null = null;
+    if (isOnline.value) {
+      try {
+        product = await catalogRepository.lookupProduct(code);
+        void cachePosProducts([product]);
+      } catch (err) {
+        product = await lookupCachedPosProduct(code);
+        if (!product) throw err;
+      }
+    } else {
+      product = await lookupCachedPosProduct(code);
+      if (!product) throw new Error(t('pos.not_found_offline'));
+    }
+    add(product);
+    scanMessage.value = { ok: true, text: t('pos.scan_added', { name: product.name }) };
+  } catch (err) {
+    scanMessage.value = { ok: false, text: `${code}: ${getErrorMessage(err)}` };
+  } finally {
+    scanCode.value = '';
+    scanning.value = false;
+    await nextTick();
+    scanBox.value?.focus();
+  }
+};
 
 const add = (product: Product) => {
   const line = lines.value.find((l) => l.product.productId === product.productId);
@@ -121,39 +252,191 @@ const add = (product: Product) => {
   else lines.value.push({ product, qty: 1 });
 };
 
+const resetBill = async () => {
+  lines.value = [];
+  customer.value = null;
+  form.courier = 'pickup';
+  form.recipientName = '';
+  form.contactPhone = '';
+  form.shippingAddress = '';
+  form.destinationBranch = '';
+  form.discount = 0;
+  form.staffNote = '';
+  form.paid = false;
+  form.cod = false;
+  await clearPosDraft();
+};
+
+const scheduleDraftSave = () => {
+  if (draftTimer) clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    if (!lines.value.length) {
+      void clearPosDraft();
+      return;
+    }
+    void savePosDraft({
+      lines: lines.value,
+      form: { ...form },
+      updatedAt: Date.now(),
+    });
+  }, 350);
+};
+
+watch([lines, form], scheduleDraftSave, { deep: true });
+
 watch(customer, async (c) => {
   tiers.value = new Map();
   memberDiscount.value = null;
   form.recipientName = c?.fullName || '';
   form.contactPhone = c?.phone || '';
-  if (!c) return;
-  const pricing = await customerRepository.getCustomerPricing(c.userId);
-  tiers.value = new Map(pricing.products.filter((p) => p.tiers.length).map((p) => [p.productId, p.tiers]));
-  memberDiscount.value = pricing.discountPercent;
+  if (!c || !isOnline.value) return;
+  try {
+    const pricing = await customerRepository.getCustomerPricing(c.userId);
+    tiers.value = new Map(pricing.products.filter((p) => p.tiers.length).map((p) => [p.productId, p.tiers]));
+    memberDiscount.value = pricing.discountPercent;
+  } catch {
+    // Offline fallback: use standard price when customer pricing API is unreachable.
+  }
 });
 
+const syncPendingOrders = async () => {
+  if (!isOnline.value || syncing.value) return;
+  const queue = await listOfflinePosOrders();
+  pendingOrders.value = queue;
+  if (!queue.length) return;
+
+  syncing.value = true;
+  let syncedCount = 0;
+  try {
+    for (const item of queue) {
+      await orderRepository.createPosOrder(item.payload);
+      await removeOfflinePosOrder(item.id);
+      syncedCount += 1;
+    }
+    pendingOrders.value = await listOfflinePosOrders();
+    if (syncedCount > 0) {
+      syncNotice.value = { ok: true, text: t('pos.sync_success', { count: syncedCount }) };
+    }
+  } catch (err) {
+    pendingOrders.value = await listOfflinePosOrders();
+    syncNotice.value = { ok: false, text: `${t('pos.sync_failed')}: ${getErrorMessage(err)}` };
+  } finally {
+    syncing.value = false;
+  }
+};
+
+const handleOnline = () => {
+  isOnline.value = true;
+  void syncPendingOrders();
+};
+
+const handleOffline = () => {
+  isOnline.value = false;
+};
+
 onMounted(async () => {
-  rates.value = await catalogRepository.getShippingRates();
+  isOnline.value = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  window.addEventListener('online', handleOnline);
+  window.addEventListener('offline', handleOffline);
+
+  // Restore saved draft and pending queue from IndexedDB
+  const [draft, queued, cachedRates] = await Promise.all([
+    loadPosDraft(),
+    listOfflinePosOrders(),
+    loadCachedPosRates(),
+  ]);
+  pendingOrders.value = queued;
+  if (cachedRates.length) rates.value = cachedRates;
+  if (draft?.lines?.length) {
+    lines.value = draft.lines;
+    Object.assign(form, draft.form);
+  }
+
+  scanBox.value?.focus();
+
+  if (isOnline.value) {
+    try {
+      const freshRates = await catalogRepository.getShippingRates();
+      rates.value = freshRates;
+      void cachePosRates(freshRates);
+    } catch {
+      // Fallback to cached rates already loaded above
+    }
+    // Pre-cache active shop products in IndexedDB for offline barcode scanning & searching
+    void catalogRepository
+      .getProducts({ limit: 200 })
+      .then((res) => cachePosProducts(res.products))
+      .catch(() => {});
+
+    if (queued.length) {
+      void syncPendingOrders();
+    }
+  }
 });
+
+onBeforeUnmount(() => {
+  if (draftTimer) clearTimeout(draftTimer);
+  window.removeEventListener('online', handleOnline);
+  window.removeEventListener('offline', handleOffline);
+});
+
+const queueOrderOffline = async (payload: OfflinePosOrderPayload) => {
+  const entry: OfflinePosOrder = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    createdAt: new Date().toISOString(),
+    total: grandTotal.value,
+    pieces: pieces.value,
+    recipientName: form.recipientName || undefined,
+    payload,
+  };
+  await enqueueOfflinePosOrder(entry);
+  pendingOrders.value = await listOfflinePosOrders();
+  await resetBill();
+  syncNotice.value = { ok: true, text: t('pos.saved_offline_notice') };
+  await nextTick();
+  scanBox.value?.focus();
+};
 
 const submit = async () => {
   busy.value = true;
   error.value = '';
+  const payload: OfflinePosOrderPayload = {
+    customerId: customer.value?.userId,
+    items: lines.value.map((l) => ({ productId: l.product.productId, qty: l.qty })),
+    courier: form.courier,
+    recipientName: form.recipientName || undefined,
+    contactPhone: form.contactPhone || undefined,
+    shippingAddress: form.shippingAddress || undefined,
+    destinationBranch: form.destinationBranch || undefined,
+    discount: Number(form.discount) || 0,
+    staffNote: form.staffNote || undefined,
+    paid: form.paid,
+    paymentMethod: form.cod ? 'cod' : 'transfer',
+  };
+
+  if (!isOnline.value) {
+    try {
+      await queueOrderOffline(payload);
+    } finally {
+      busy.value = false;
+    }
+    return;
+  }
+
   try {
-    const order = await orderRepository.createPosOrder({
-      customerId: customer.value?.userId,
-      items: lines.value.map((l) => ({ productId: l.product.productId, qty: l.qty })),
-      courier: form.courier,
-      recipientName: form.recipientName || undefined,
-      contactPhone: form.contactPhone || undefined,
-      shippingAddress: form.shippingAddress || undefined,
-      discount: Number(form.discount) || 0,
-      staffNote: form.staffNote || undefined,
-      paid: form.paid,
-    });
+    const order = await orderRepository.createPosOrder(payload);
+    await clearPosDraft();
     await router.push(`/admin/orders/${order.orderId}`);
-  } catch (err) {
-    error.value = getErrorMessage(err);
+  } catch (err: unknown) {
+    // If the network dropped mid-request (no HTTP status code from server), save offline automatically
+    const httpErr = err as { response?: unknown; statusCode?: number; status?: number } | null;
+    const isNetworkDrop = !navigator.onLine || (!httpErr?.response && !httpErr?.statusCode && !httpErr?.status);
+    if (isNetworkDrop) {
+      isOnline.value = false;
+      await queueOrderOffline(payload);
+    } else {
+      error.value = getErrorMessage(err);
+    }
   } finally {
     busy.value = false;
   }

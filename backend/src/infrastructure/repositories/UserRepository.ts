@@ -6,7 +6,7 @@ const STAFF_ROLE_LIST = [ROLES.admin, ROLES.employee, ROLES.packTeam];
 
 // Fields safe to send to the browser (never the password hash).
 const publicUser = {
-  userId: true, username: true, role: true, isActive: true, fullName: true, phone: true,
+  userId: true, username: true, role: true, isActive: true, fullName: true, phone: true, email: true, employeeId: true,
   addressDetail: true, province: true, district: true, village: true,
   lastLogin: true, createdAt: true,
 } as const;
@@ -32,7 +32,23 @@ class UserRepository implements IUserRepository {
     return prisma.user.findUnique({ where: { username } });
   }
 
-  create(data: { username: string; passwordHash: string; role: any } & ProfileInput) {
+  findByEmail(email: string) {
+    return prisma.user.findFirst({ where: { email } });
+  }
+
+  findByPhone(phone: string) {
+    return prisma.user.findFirst({ where: { phone } });
+  }
+
+  findByGoogleId(googleId: string) {
+    return prisma.user.findUnique({ where: { googleId } });
+  }
+
+  findByFacebookId(facebookId: string) {
+    return prisma.user.findUnique({ where: { facebookId } });
+  }
+
+  create(data: { username: string; passwordHash: string; role: any; googleId?: string; facebookId?: string; email?: string; employeeId?: number | null } & ProfileInput) {
     return prisma.user.create({ data, select: publicUser });
   }
 
@@ -51,12 +67,13 @@ class UserRepository implements IUserRepository {
 
   // ─── Customers ───────────────────────────────────────────
   // Paid orders only, so unpaid or cancelled bills do not inflate the ranking.
-  private async purchaseStats(customerIds?: number[]) {
+  private async purchaseStats(customerIds?: number[], shopId?: number) {
     const rows = await prisma.order.groupBy({
       by: ['customerId'],
       where: {
         customerId: customerIds ? { in: customerIds } : { not: null },
         status: { in: PAID_STATUSES as any },
+        ...(shopId ? { shopId } : {}),
       },
       _count: { _all: true },
       _sum: { totalAmount: true },
@@ -70,9 +87,10 @@ class UserRepository implements IUserRepository {
   }
 
   // Sorted by total purchase, highest first.
-  async listCustomers({ search = '', isActive, page = 1, limit = 20 }: { search?: string; isActive?: boolean; page?: number; limit?: number } = {}) {
+  async listCustomers({ search = '', isActive, shopId, page = 1, limit = 20 }: { search?: string; isActive?: boolean; shopId?: number; page?: number; limit?: number } = {}) {
     const where: any = { role: ROLES.customer };
     if (isActive !== undefined) where.isActive = isActive;
+    if (shopId) where.orders = { some: { shopId } };
     if (search) {
       where.OR = [
         { username: { contains: search } },
@@ -83,7 +101,7 @@ class UserRepository implements IUserRepository {
 
     const [customers, stats] = await Promise.all([
       prisma.user.findMany({ where, select: customerUser }),
-      this.purchaseStats(),
+      this.purchaseStats(undefined, shopId),
     ]);
     const empty = { totalOrders: 0, totalSpent: 0, lastOrderAt: null };
     const ranked = customers
@@ -94,10 +112,13 @@ class UserRepository implements IUserRepository {
     return { customers: ranked.slice((page - 1) * limit, page * limit), total, page, limit };
   }
 
-  async getCustomer(userId: number) {
-    const customer = await prisma.user.findFirst({ where: { userId, role: ROLES.customer }, select: customerUser });
+  async getCustomer(userId: number, shopId?: number) {
+    const customer = await prisma.user.findFirst({
+      where: { userId, role: ROLES.customer, ...(shopId ? { orders: { some: { shopId } } } : {}) },
+      select: customerUser,
+    });
     if (!customer) return null;
-    const stats = (await this.purchaseStats([userId])).get(userId);
+    const stats = (await this.purchaseStats([userId], shopId)).get(userId);
     return { ...withPercent(customer), totalOrders: stats?.totalOrders ?? 0, totalSpent: stats?.totalSpent ?? 0, lastOrderAt: stats?.lastOrderAt ?? null };
   }
 

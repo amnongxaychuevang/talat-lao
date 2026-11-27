@@ -53,6 +53,7 @@ import type { AuditLog } from '../../domain/models/AuditLog';
 import { useFormat } from '../../composables/useFormat';
 import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
+import { onLiveWork, onOrderActivity } from '../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -88,4 +89,8 @@ const goTo = (p: number) => { page.value = p; void load(); };
 const setLimit = (n: number) => { limit.value = n; };
 
 onMounted(load);
+
+// Live: someone else changed this page's data.
+onLiveWork(['stock_import','stock_adjustment','expense','cash_adjustment','product','product_image','category','coupon','customer','customer_price','staff','shipping_rate','payment_setting'], () => void load());
+onOrderActivity(() => void load());
 </script>

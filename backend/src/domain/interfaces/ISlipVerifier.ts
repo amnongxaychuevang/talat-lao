@@ -3,6 +3,8 @@ export interface SlipReading {
   transRef?: string;
   amount?: number;
   receiverName?: string;
+  /** false when the money went to an account that is not the shop's (the provider knows the shop's account). */
+  toShopAccount?: boolean;
   message: string;
 }
 

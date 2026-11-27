@@ -1,22 +1,25 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <!-- Search, status filter (with live counts) and Excel on the left; new bill on the right -->
+    <!-- Search, status filter and Excel on the left; new bill on the right -->
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-1">
         <SearchInput v-model="input" :placeholder="$t('order.search_placeholder')" @input="onInput" @clear="clear" />
-        <select
-          :value="slipStatus ? `slip:${slipStatus}` : status"
-          class="input-field w-auto"
-          :aria-label="$t('product.status')"
-          @change="onFilterChange"
-        >
-          <option value="">{{ $t('common.all') }}</option>
-          <option value="slip:pending_review">{{ $t('dashboard.slips_to_check') }}</option>
-          <option v-for="s in ORDER_STATUSES" :key="s" :value="s">{{ $t(`orderStatus.${s}`) }} ({{ counts[s] ?? 0 }})</option>
-        </select>
-        <ExportButtons path="/orders/export" :filters="{ search, status, slipStatus }" :file-name="`orders-${shopToday()}`" />
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
+          <select
+            :value="codPending ? 'cod' : slipStatus ? `slip:${slipStatus}` : status"
+            class="input-field w-auto shrink-0"
+            :aria-label="$t('product.status')"
+            @change="onFilterChange"
+          >
+            <option value="">{{ $t('common.all') }}</option>
+            <option value="slip:pending_review">{{ $t('dashboard.slips_to_check') }}</option>
+            <option value="cod">{{ $t('cod.to_collect') }}</option>
+            <option v-for="s in ORDER_STATUSES" :key="s" :value="s">{{ $t(`orderStatus.${s}`) }}</option>
+          </select>
+          <ExportButtons class="shrink-0" path="/orders/export" :filters="{ search, status, slipStatus }" :file-name="`orders-${shopToday()}`" />
+          <NuxtLink to="/admin/pos" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto"><AppIcon name="plus" class="h-4 w-4" />{{ $t('nav.pos') }}</NuxtLink>
+        </div>
       </div>
-      <NuxtLink to="/admin/pos" class="btn-primary self-start sm:self-auto"><AppIcon name="plus" class="h-4 w-4" />{{ $t('nav.pos') }}</NuxtLink>
     </div>
 
     <section class="panel overflow-hidden">
@@ -55,7 +58,10 @@
               <td class="text-right tnum">{{ o.totalQty }}</td>
               <td class="text-right tnum font-semibold">{{ f.money(o.totalAmount) }}</td>
               <td v-if="authStore.isAdmin" :class="['text-right tnum', (o.profit ?? 0) < 0 ? 'text-danger' : 'text-success']">{{ f.money(o.profit) }}</td>
-              <td><StatusBadge v-if="o.slipStatus && o.slipStatus !== 'none'" :status="o.slipStatus" group="slipStatus" /></td>
+              <td>
+                <span v-if="o.paymentMethod === 'cod'" :class="o.paidAt ? 'badge-success' : 'badge-warning'">{{ o.paidAt ? $t('cod.badge_paid') : $t('cod.badge') }}</span>
+                <StatusBadge v-else-if="o.slipStatus && o.slipStatus !== 'none'" :status="o.slipStatus" group="slipStatus" />
+              </td>
               <td><StatusBadge :status="o.status" /></td>
             </tr>
           </tbody>
@@ -89,12 +95,13 @@ const authStore = useAuthStore();
 const f = useFormat();
 
 const orders = ref<Order[]>([]);
-const counts = ref<Partial<Record<OrderStatus, number>>>({});
 const total = ref(0);
 const page = ref(1);
 const limit = ref(20);
 const status = ref<OrderStatus | ''>((route.query.status as OrderStatus) || '');
 const slipStatus = ref(String(route.query.slipStatus ?? ''));
+// Cash on delivery not handed over by the courier yet.
+const codPending = ref(route.query.codPending === '1');
 const loading = ref(false);
 const error = ref('');
 
@@ -102,13 +109,11 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const [res, c] = await Promise.all([
-      orderRepository.getOrders({ search: search.value, status: status.value || undefined, slipStatus: slipStatus.value || undefined, page: page.value, limit: limit.value }),
-      orderRepository.getStatusCounts(),
+    const [res] = await Promise.all([
+      orderRepository.getOrders({ search: search.value, status: status.value || undefined, slipStatus: slipStatus.value || undefined, codPending: codPending.value ? '1' : undefined, page: page.value, limit: limit.value }),
     ]);
     orders.value = res.orders;
     total.value = res.total;
-    counts.value = c;
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {
@@ -117,17 +122,21 @@ const load = async () => {
 };
 
 const { input, search, onInput, clear } = useSearch(() => { page.value = 1; void load(); });
-const setFilter = (s: OrderStatus | '', slip: string) => {
+// Opened with ?search= (e.g. a bill number from the stock card): start with that search.
+if (route.query.search) input.value = search.value = String(route.query.search);
+const setFilter = (s: OrderStatus | '', slip: string, cod = false) => {
   status.value = s;
   slipStatus.value = slip;
+  codPending.value = cod;
   page.value = 1;
-  router.replace({ query: { status: s || undefined, slipStatus: slip || undefined } });
+  router.replace({ query: { status: s || undefined, slipStatus: slip || undefined, codPending: cod ? '1' : undefined } });
   void load();
 };
 // "slip:<status>" filters by slip, anything else is an order status.
 const onFilterChange = (event: Event) => {
   const value = (event.target as HTMLSelectElement).value;
-  if (value.startsWith('slip:')) setFilter('', value.slice(5));
+  if (value === 'cod') setFilter('', '', true);
+  else if (value.startsWith('slip:')) setFilter('', value.slice(5));
   else setFilter(value as OrderStatus | '', '');
 };
 const goTo = (p: number) => { page.value = p; void load(); };

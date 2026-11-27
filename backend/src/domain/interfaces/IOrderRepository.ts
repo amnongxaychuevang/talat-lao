@@ -1,3 +1,4 @@
+import type { StockMoveRef } from '../stockMoves';
 import type { ITransactional, Tx } from './Transaction';
 
 export interface OrderLineInput {
@@ -16,7 +17,7 @@ export interface IOrderRepository extends ITransactional {
   /** Active and inactive products by id, for pricing a bill. */
   productsForSale(productIds: number[], tx: Tx): Promise<Map<number, any>>;
   /** Minus takes pieces off the shelf (refused when there are not enough), plus puts them back. */
-  moveStock(deltas: Map<number, number>, tx: Tx): Promise<void>;
+  moveStock(deltas: Map<number, number>, tx: Tx, ref?: StockMoveRef): Promise<void>;
   create(data: any, lines: OrderLineInput[], tx: Tx): Promise<any>;
   update(orderId: number, data: any, tx?: Tx): Promise<any>;
   replaceItems(orderId: number, lines: OrderLineInput[], tx: Tx): Promise<void>;

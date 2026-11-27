@@ -1,0 +1,7 @@
+{
+  // Typechecks the tests too (the build config leaves them out): `npx tsc -p tsconfig.test.json`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["src/**/*", "prisma/**/*", "test/**/*"],
+  "exclude": ["node_modules", "dist"]
+}

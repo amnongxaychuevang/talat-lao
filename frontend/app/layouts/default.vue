@@ -1,23 +1,21 @@
 <template>
-  <div class="min-h-screen bg-canvas text-ink flex flex-col">
-    <header class="sticky top-0 z-40 bg-surface border-b border-line">
-      <div class="max-w-6xl mx-auto h-16 px-4 flex items-center gap-3">
-        <!-- The logo is the way back to the shop front (icon only on phones) -->
-        <NuxtLink to="/" class="shrink-0" :aria-label="$t('shop.back_home')">
-          <BrandLogo class="md:hidden" mark-only />
-          <BrandLogo class="hidden md:inline-flex" />
+  <div :class="['min-h-screen bg-canvas text-ink flex flex-col', { 'pb-16 md:pb-0': !onFocusedMobilePage }]">
+    <header v-if="!onAuthPage" :class="['sticky top-0 z-40 bg-surface border-b border-line', { 'hidden md:block': !showMobileHeader }]">
+      <div class="max-w-screen-2xl mx-auto h-14 sm:h-16 px-3 sm:px-6 lg:px-8 flex items-center gap-2 sm:gap-3">
+        <!-- The logo is the way back to the shop front (desktop only; mobile uses BottomNav Home) -->
+        <NuxtLink to="/" class="hidden md:inline-flex shrink-0 items-center" :aria-label="$t('shop.back_home')">
+          <BrandLogo />
         </NuxtLink>
 
         <!-- Search the shop from any page -->
         <form class="flex-1 min-w-0" role="search" @submit.prevent="submitSearch">
-          <div class="relative max-w-md mx-auto">
-            <AppIcon name="search" class="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
-            <input v-model="searchText" type="search" class="search-bar" :placeholder="$t('shop.search_placeholder')" :aria-label="$t('shop.search_placeholder')" >
+          <div class="max-w-md mx-auto">
+            <SearchInput v-model="searchText" block :placeholder="$t('shop.search_placeholder')" />
           </div>
         </form>
 
         <!-- Staff get a visible way back to their own screens -->
-        <NuxtLink v-if="authStore.isStaff" :to="homeFor(authStore.role)" class="btn-ghost px-2 shrink-0" :aria-label="$t('layout.back_office')">
+        <NuxtLink v-if="authStore.isStaff" :to="homeFor(authStore.effectiveRole)" class="btn-ghost px-2 shrink-0" :aria-label="$t('layout.back_office')">
           <AppIcon name="dashboard" class="h-4 w-4" />
           <span class="hidden lg:inline">{{ $t('layout.back_office') }}</span>
         </NuxtLink>
@@ -27,10 +25,10 @@
           <ThemeSwitch />
         </div>
 
-        <!-- Cart: count on a badge, total on one line (icon only while empty) -->
+        <!-- Cart: count on a badge, total on one line (hidden on mobile where BottomNav shows it) -->
         <NuxtLink
           to="/checkout"
-          class="btn-secondary shrink-0 px-3"
+          class="btn-secondary shrink-0 px-3 hidden md:inline-flex"
           :aria-label="`${$t('shop.cart')} · ${$t('shop.cart_pieces', { count: cart.totalQty })} · ${f.money(cart.subtotal)}`"
         >
           <span class="relative">
@@ -43,22 +41,27 @@
           <span v-if="cart.totalQty" class="hidden sm:inline text-sm font-bold tnum">{{ f.money(cart.subtotal) }}</span>
         </NuxtLink>
 
-        <div ref="accountEl" class="relative shrink-0">
-          <NuxtLink v-if="!authStore.isAuthenticated" to="/login" class="btn-primary px-3">
-            <AppIcon name="user" class="h-4 w-4" />
-            <span class="hidden sm:inline">{{ $t('auth.login') }}</span>
-          </NuxtLink>
+        <div ref="accountEl" class="relative shrink-0 hidden md:block">
+          <template v-if="!authStore.isAuthenticated">
+            <!-- Not on the sign-in pages themselves -->
+            <!-- Quiet account icon like the cart: hidden on mobile where BottomNav has My Account -->
+            <NuxtLink v-if="!onAuthPage" to="/login" class="btn-secondary shrink-0 px-3 hidden md:inline-flex" :aria-label="$t('auth.login')" :title="$t('auth.login')">
+              <AppIcon name="user" class="h-5 w-5" />
+            </NuxtLink>
+          </template>
           <template v-else>
             <button type="button" class="flex items-center gap-2 h-10 px-1.5 rounded hover:bg-surface-2" :aria-expanded="menuOpen" :aria-label="$t('layout.account')" @click="menuOpen = !menuOpen">
               <span class="avatar-sm bg-primary-soft text-primary-ink">{{ initial }}</span>
             </button>
             <div v-if="menuOpen" class="panel-float absolute right-0 top-full mt-2 w-56 p-1.5 z-50">
               <p class="px-3 py-2 text-sm font-semibold truncate border-b border-line mb-1">{{ authStore.user?.fullName || authStore.user?.username }}</p>
-              <NuxtLink v-if="authStore.isStaff" :to="homeFor(authStore.role)" class="menu-link">
+              <NuxtLink v-if="authStore.isStaff" :to="homeFor(authStore.effectiveRole)" class="menu-link">
                 <AppIcon name="dashboard" class="h-4 w-4" />{{ $t('layout.back_office') }}
               </NuxtLink>
               <template v-else>
                 <NuxtLink to="/account/orders" class="menu-link"><AppIcon name="receipt" class="h-4 w-4" />{{ $t('shop.my_orders') }}</NuxtLink>
+                <NuxtLink to="/account/points" class="menu-link"><AppIcon name="star" class="h-4 w-4" />{{ $t('points.title') }}</NuxtLink>
+                <NuxtLink to="/account/wishlist" class="menu-link"><AppIcon name="heart" class="h-4 w-4" />{{ $t('wishlist.title') }}</NuxtLink>
                 <NuxtLink to="/account/profile" class="menu-link"><AppIcon name="user" class="h-4 w-4" />{{ $t('shop.my_profile') }}</NuxtLink>
               </template>
               <div class="sm:hidden flex items-center gap-2 px-3 py-2"><LangSwitch /><ThemeSwitch /></div>
@@ -71,16 +74,22 @@
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-6xl mx-auto px-4 py-6 flex flex-col">
+    <main :class="['flex-1 w-full max-w-screen-2xl mx-auto flex flex-col', onChatPage ? 'p-0 md:px-6 lg:px-8 md:py-6' : 'px-3.5 sm:px-6 lg:px-8 py-3.5 sm:py-6']">
       <slot />
     </main>
 
-    <footer class="border-t border-line bg-surface">
-      <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle">
-        <span>© {{ new Date().getFullYear() }} {{ $t('layout.brand') }}</span>
-        <NuxtLink to="/track" class="hover:text-ink">{{ $t('shop.track_order') }}</NuxtLink>
+    <footer v-if="!onAuthPage" class="hidden md:block border-t border-line bg-surface">
+      <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle">
+        <span>© {{ new Date().getFullYear() }} {{ shop.name.value }}</span>
+        <nav class="flex flex-wrap items-center gap-x-4 gap-y-1" :aria-label="$t('infoPage.footer_nav')">
+          <NuxtLink v-for="p in pageLinks" :key="p.slug" :to="`/info/${p.slug}`" class="hover:text-ink">{{ pick(p.title, p.titleEn) }}</NuxtLink>
+          <NuxtLink to="/track" class="hover:text-ink">{{ $t('shop.track_order') }}</NuxtLink>
+        </nav>
       </div>
     </footer>
+
+    <LiveChatWidget v-if="!onChatPage && !onAuthPage" />
+    <BottomNav v-if="!onAuthPage" />
   </div>
 </template>
 
@@ -90,9 +99,23 @@ import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore, homeFor } from '../application/stores/auth';
 import { useCartStore } from '../application/stores/cart';
 import { useFormat } from '../composables/useFormat';
+import LiveChatWidget from '../components/shop/LiveChatWidget.vue';
+import BottomNav from '../components/layout/BottomNav.vue';
+import { useInfoPageLinks, useShop } from '../composables/useShop';
+import { useLocalized } from '../composables/useLocalized';
 
+const shop = useShop();
+const pageLinks = useInfoPageLinks();
+const { pick } = useLocalized();
 const route = useRoute();
 const router = useRouter();
+const onAuthPage = computed(() => ['/login', '/register', '/forgot-password', '/reset-password'].includes(route.path));
+const onChatPage = computed(() => route.path === '/chat');
+const showMobileHeader = computed(() => route.path === '/' || route.path.startsWith('/shop/'));
+const sellCreating = useState('sell-creating', () => false);
+const onFocusedMobilePage = computed(
+  () => route.path.startsWith('/product/') || onChatPage.value || onAuthPage.value || (route.path === '/sell' && sellCreating.value),
+);
 const authStore = useAuthStore();
 const cart = useCartStore();
 const f = useFormat();
@@ -129,6 +152,8 @@ onMounted(() => {
   cart.load();
   document.addEventListener('click', onDocumentClick);
 });
+// Signed in as a customer (now or later on this page): the cart follows them across devices.
+watch(() => authStore.isCustomer, (isCustomer) => { if (isCustomer) void cart.followCustomer(); }, { immediate: import.meta.client });
 onBeforeUnmount(() => document.removeEventListener('click', onDocumentClick));
 
 const logout = () => {

@@ -1,12 +1,11 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
-    <!-- Search and status filter (with live counts) side by side, same as the orders page -->
+    <!-- Search and status filter side by side, same as the orders page -->
     <div class="flex flex-wrap items-center gap-2">
       <SearchInput v-model="input" :placeholder="$t('pack.search_placeholder')" @input="onInput" @clear="clear" />
       <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
-        <option v-for="s in PACK_STATUSES" :key="s" :value="s">{{ $t(`orderStatus.${s}`) }} ({{ counts[s] ?? 0 }})</option>
+        <option v-for="s in PACK_STATUSES" :key="s" :value="s">{{ $t(`orderStatus.${s}`) }}</option>
       </select>
-      <button type="button" class="btn-secondary" :disabled="loading" :aria-label="$t('common.refresh')" @click="load"><AppIcon name="refresh" class="h-4 w-4" /></button>
     </div>
 
     <LoadingSpinner v-if="loading && !orders.length" />
@@ -21,7 +20,7 @@
         <p class="text-sm"><span class="font-semibold">{{ o.recipientName }}</span> · {{ o.contactPhone }}</p>
         <p class="text-xs text-ink-muted line-clamp-2">{{ o.shippingAddress }}</p>
         <div class="flex items-center justify-between text-sm border-t border-line pt-2">
-          <span>{{ o.courier ? $t(`courier.${o.courier}`) : '—' }}</span>
+          <span>{{ o.courier ? $t(`courier.${o.courier}`) : '—' }}<template v-if="o.destinationBranch"> · {{ o.destinationBranch }}</template></span>
           <span class="font-bold tnum">{{ $t('order.pieces', { count: o.totalQty }) }}</span>
         </div>
       </NuxtLink>
@@ -44,7 +43,6 @@ definePageMeta({ layout: 'admin' });
 onOrderActivity(() => void load());
 
 const orders = ref<Order[]>([]);
-const counts = ref<Partial<Record<OrderStatus, number>>>({});
 const total = ref(0);
 const page = ref(1);
 const limit = ref(20);
@@ -56,13 +54,11 @@ const load = async () => {
   loading.value = true;
   error.value = '';
   try {
-    const [res, c] = await Promise.all([
+    const [res] = await Promise.all([
       orderRepository.getOrders({ search: search.value, status: status.value, page: page.value, limit: limit.value }),
-      orderRepository.getStatusCounts(),
     ]);
     orders.value = res.orders;
     total.value = res.total;
-    counts.value = c;
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {

@@ -1,6 +1,25 @@
 <template>
   <AppShell :sections="sections" portal-key="layout.portal_admin" :badges="badges">
     <template #topbar>
+      <div v-if="authStore.shops.length" class="flex items-center gap-2">
+        <select
+          v-if="authStore.shops.length > 1"
+          :value="authStore.activeShopId ?? ''"
+          aria-label="Active shop"
+          class="h-9 rounded border border-line bg-surface px-2.5 text-xs font-medium text-ink focus:outline-none focus:border-primary"
+          @change="onSwitchShop"
+        >
+          <option v-for="s in authStore.shops" :key="s.shopId" :value="s.shopId">
+            {{ s.name }}
+          </option>
+        </select>
+        <span
+          v-else-if="authStore.activeShop"
+          class="hidden sm:inline-flex items-center px-2.5 h-8 rounded bg-surface-2 border border-line text-xs font-medium text-ink-muted"
+        >
+          {{ authStore.activeShop.name }}
+        </span>
+      </div>
       <button
         type="button"
         class="w-9 h-9 rounded flex items-center justify-center border border-line text-ink-muted hover:text-ink hover:bg-surface-2"
@@ -22,9 +41,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppShell from '../components/layout/AppShell.vue';
 import OrderAlerts from '../components/admin/OrderAlerts.vue';
-import { useOrderAlerts, type OrderAlert } from '../composables/useOrderAlerts';
+import { onOrderActivity, useOrderAlerts, type OrderAlert } from '../composables/useOrderAlerts';
+import { useChatSocket } from '../composables/useChatSocket';
 import { useFormat } from '../composables/useFormat';
-import { ADMIN_NAV, canOpen } from '../components/layout/adminNav';
+import { ADMIN_NAV, canOpen, type AdminFeature } from '../components/layout/adminNav';
 import type { ShellNavSection } from '../components/layout/types';
 import { useAuthStore } from '../application/stores/auth';
 import { reportRepository } from '../infrastructure/api/ReportRepository';
@@ -32,11 +52,22 @@ import { orderRepository } from '../infrastructure/api/OrderRepository';
 
 const authStore = useAuthStore();
 
-// Only the entries this role may open; empty sections drop out.
+// Options this shop uses (from the dashboard); their menu entries show only then.
+const features = ref(new Set<AdminFeature>());
+
+// Only the entries this role may open, and of options only those in use; empty sections drop out.
 const sections = computed<ShellNavSection[]>(() =>
-  ADMIN_NAV.map((s) => ({ ...s, items: s.items.filter((i) => canOpen(authStore.role, i.roles)) }))
+  ADMIN_NAV.map((s) => ({ ...s, items: s.items.filter((i) => canOpen(authStore.effectiveRole, i.roles) && (!i.feature || features.value.has(i.feature)) && (!i.platformOnly || authStore.isPlatformAdmin)) }))
     .filter((s) => s.items.length),
 );
+
+const onSwitchShop = (e: Event) => {
+  const id = Number((e.target as HTMLSelectElement).value);
+  if (id > 0) {
+    authStore.setActiveShop(id);
+    window.location.reload();
+  }
+};
 
 // Work waiting for someone, shown as red counts in the sidebar.
 const badges = ref<Record<string, number>>({});
@@ -50,12 +81,15 @@ const loadBadges = async () => {
     const dash = await reportRepository.getDashboard();
     badges.value = {
       '/admin/orders': dash.pending.slipsToCheck,
+      '/admin/chat': dash.pending.unreadChats ?? 0,
       '/admin/products': dash.lowStockCount,
       '/admin/stock-imports': authStore.isAdmin ? dash.pending.stockImports : 0,
       '/admin/stock-adjustments': authStore.isAdmin ? dash.pending.stockAdjustments : 0,
       '/admin/expenses': authStore.isAdmin ? dash.pending.expenses : 0,
       '/admin/pack': dash.ordersByStatus.confirmed ?? 0,
+      '/admin/expiry': dash.expiry.expired + dash.expiry.soon,
     };
+    features.value = new Set(dash.expiry.tracking ? ['expiry'] : []);
   } catch {
     // Counts are a convenience; the pages still work without them.
   }
@@ -69,9 +103,16 @@ const describe = (a: OrderAlert) => ({
   body: [a.orderNo, a.recipientName, a.totalAmount !== undefined ? f.money(a.totalAmount) : null].filter(Boolean).join(" · "),
 });
 const { alerts, soundOn, toggleSound, dismiss } = useOrderAlerts(() => void loadBadges(), describe);
+onOrderActivity(() => void loadBadges());
+const { connect: connectChat } = useChatSocket({
+  onMessage() {
+    void loadBadges();
+  },
+});
 
 let timer: ReturnType<typeof setInterval> | null = null;
 onMounted(() => {
+  connectChat();
   void loadBadges();
   timer = setInterval(loadBadges, 60_000);
 });

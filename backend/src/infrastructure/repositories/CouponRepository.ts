@@ -10,6 +10,9 @@ export interface CouponInput {
   startsAt?: Date | null;
   endsAt?: Date | null;
   maxUses?: number | null;
+  maxUsesPerCustomer?: number | null;
+  firstOrderOnly?: boolean;
+  categoryId?: number | null;
   isActive?: boolean;
   note?: string | null;
 }
@@ -25,6 +28,9 @@ export const toCouponView = (c: any) => ({
   startsAt: c.startsAt,
   endsAt: c.endsAt,
   maxUses: c.maxUses,
+  maxUsesPerCustomer: c.maxUsesPerCustomer ?? null,
+  firstOrderOnly: !!c.firstOrderOnly,
+  categoryId: c.categoryId ?? null,
   usedCount: c.usedCount,
   isActive: c.isActive,
   note: c.note,
@@ -44,8 +50,22 @@ class CouponRepository implements ICouponRepository {
     return updated === 1;
   }
 
-  list() {
-    return prisma.coupon.findMany({ orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }] });
+  async buyerHistory(couponId: number, buyer: { customerId: number | null; phone?: string | null }, db: Tx = prisma) {
+    const who = buyer.customerId ? { customerId: buyer.customerId } : buyer.phone ? { contactPhone: buyer.phone.trim() } : null;
+    if (!who) return { uses: 0, orders: 0 };
+    const notCancelled = { status: { not: 'cancelled' as const } };
+    const [uses, orders] = await Promise.all([
+      db.order.count({ where: { ...who, ...notCancelled, couponId } }),
+      db.order.count({ where: { ...who, ...notCancelled } }),
+    ]);
+    return { uses, orders };
+  }
+
+  list(shopId?: number) {
+    return prisma.coupon.findMany({
+      where: shopId ? { shopId } : undefined,
+      orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }],
+    });
   }
 
   findById(couponId: number) {

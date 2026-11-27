@@ -34,7 +34,7 @@ describe('couponDiscount', () => {
 
 describe('coupon codes', () => {
   it('ignores case and spaces', () => {
-    expect(normalizeCode(' KhaiDee10 ')).toBe('KHAIDEE10');
+    expect(normalizeCode(' TalatLao10 ')).toBe('TALATLAO10');
   });
 
   it('refuses bad coupons', () => {
@@ -51,5 +51,27 @@ describe('coupon codes', () => {
     expect(code).not.toMatch(/[01OI]/);
     expect(() => assertValidCoupon({ code, type: 'percent', value: 10 })).not.toThrow();
     expect(generateCouponCode(() => 0)).toBe('AAAAAAAA');
+  });
+});
+
+describe('advanced coupon limits', () => {
+  const base = { type: 'percent' as const, value: 10, maxDiscount: null, minSubtotal: 0, startsAt: null, endsAt: null, maxUses: null, usedCount: 0, isActive: true };
+  it('free shipping takes off the shipping (unknown while previewing)', () => {
+    const c = { ...base, type: 'free_shipping' as const, value: 0 };
+    expect(couponDiscount(c, { subtotal: 100000, shipping: 25000 })).toEqual({ ok: true, discount: 25000, freeShipping: true });
+    expect(couponDiscount(c, 100000)).toEqual({ ok: true, discount: 0, freeShipping: true });
+  });
+  it('counts only the goods of its category, also for the minimum', () => {
+    const c = { ...base, categoryId: 3, minSubtotal: 50000 };
+    const byCategory = new Map<number | null, number>([[3, 80000], [4, 200000]]);
+    expect(couponDiscount(c, { subtotal: 280000, byCategory })).toEqual({ ok: true, discount: 8000 });
+    expect(couponDiscount({ ...c, categoryId: 9 }, { subtotal: 280000, byCategory })).toMatchObject({ ok: false, reason: 'no_eligible_items' });
+    expect(couponDiscount({ ...c, minSubtotal: 100000 }, { subtotal: 280000, byCategory })).toMatchObject({ ok: false, reason: 'below_minimum' });
+  });
+  it('limits uses per buyer and first orders', () => {
+    expect(couponDiscount({ ...base, maxUsesPerCustomer: 1 }, { subtotal: 100000, buyerUses: 1 })).toMatchObject({ ok: false, reason: 'per_customer_used' });
+    expect(couponDiscount({ ...base, maxUsesPerCustomer: 2 }, { subtotal: 100000, buyerUses: 1 })).toMatchObject({ ok: true });
+    expect(couponDiscount({ ...base, firstOrderOnly: true }, { subtotal: 100000, buyerHasOrders: true })).toMatchObject({ ok: false, reason: 'first_order_only' });
+    expect(couponDiscount({ ...base, firstOrderOnly: true }, { subtotal: 100000, buyerHasOrders: false })).toMatchObject({ ok: true });
   });
 });

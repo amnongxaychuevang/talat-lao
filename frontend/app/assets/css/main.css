@@ -78,6 +78,7 @@
 
   html {
     scroll-behavior: smooth;
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -158,7 +159,7 @@
 
   /* ── Buttons ─────────────────────────────────────────── */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 min-h-9 px-4 text-sm font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 h-9 px-4 text-sm font-semibold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
     border: 1px solid transparent;
     border-radius: 0.25rem;
   }
@@ -254,11 +255,14 @@
 
   /* ── Inputs ──────────────────────────────────────────── */
   .input-field {
-    @apply w-full min-h-9 px-3 py-1.5 text-sm font-sans outline-none transition-shadow duration-150;
+    @apply w-full h-9 px-3 py-0 text-sm font-sans outline-none transition-shadow duration-150;
     background-color: rgb(var(--surface));
     border: 1px solid rgb(var(--line-strong));
     border-radius: 0.25rem;
     color: rgb(var(--ink));
+  }
+  textarea.input-field {
+    @apply h-auto min-h-[4.5rem] py-2;
   }
   .input-field::placeholder {
     color: rgb(var(--ink-subtle));
@@ -267,6 +271,18 @@
     border-color: rgb(var(--primary));
     box-shadow: var(--focus-ring);
   }
+  /* No browser ▲▼ on number boxes: they take room on the right (a centred "1" sits off-centre)
+     and quantities have their own − / + buttons. Typing and arrow keys still work. */
+  input.input-field[type='number'] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input.input-field[type='number']::-webkit-inner-spin-button,
+  input.input-field[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
   /* The native arrow ignores padding and hugs the edge; draw our own, inset 12px. */
   select.input-field {
     @apply pr-10;
@@ -282,9 +298,81 @@
     background-image: none;
   }
 
+  /* The open list: browsers that can style it (Chrome 135+) get the shop's own list instead of
+     the grey system one; others keep the native list. Still a real <select> (v-model, keyboard, a11y). */
+  @supports (appearance: base-select) {
+    select.input-field:not([multiple]),
+    select.input-field:not([multiple])::picker(select) {
+      appearance: base-select;
+    }
+    select.input-field:not([multiple]) {
+      @apply flex items-center gap-2 pr-2.5 cursor-pointer;
+      background-image: none;
+    }
+    select.input-field:not([multiple]):disabled {
+      @apply cursor-not-allowed opacity-60;
+    }
+    /* Our chevron, turning over while the list is open */
+    select.input-field:not([multiple])::picker-icon {
+      content: '';
+      width: 1.125rem;
+      height: 1.125rem;
+      margin-left: auto;
+      background-color: rgb(var(--ink-subtle));
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+      transition: rotate 150ms ease;
+    }
+    select.input-field:not([multiple]):open::picker-icon {
+      rotate: 180deg;
+    }
+    select.input-field:not([multiple])::picker(select) {
+      @apply p-1 mt-1;
+      min-width: anchor-size(width);
+      max-height: min(20rem, 60vh);
+      overflow-y: auto;
+      background-color: rgb(var(--surface));
+      border: 1px solid rgb(var(--line));
+      border-radius: 0.5rem;
+      box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.06);
+      color: rgb(var(--ink));
+    }
+    select.input-field:not([multiple]) option {
+      @apply flex items-center gap-2 px-3 py-2 text-sm rounded cursor-pointer;
+      color: rgb(var(--ink));
+      background: transparent;
+    }
+    /* A placeholder ("choose a province") stays in the box, not in the list */
+    select.input-field:not([multiple]) option[hidden] {
+      display: none;
+    }
+    select.input-field:not([multiple]) option:hover,
+    select.input-field:not([multiple]) option:focus-visible {
+      background-color: rgb(var(--surface-2));
+      outline: none;
+    }
+    select.input-field:not([multiple]) option:checked {
+      @apply font-semibold;
+      background-color: rgb(var(--primary-soft));
+      color: rgb(var(--primary-ink));
+    }
+    select.input-field:not([multiple]) option:disabled {
+      @apply cursor-not-allowed;
+      color: rgb(var(--ink-subtle));
+    }
+    /* The tick sits on the right, in the shop colour */
+    select.input-field:not([multiple]) option::checkmark {
+      order: 1;
+      margin-left: auto;
+      color: rgb(var(--primary));
+    }
+  }
+
   .search-bar {
     @apply input-field pl-9 pr-9;
-    border-radius: 0.5rem;
+  }
+  /* SearchInput draws its own ✕; hide the browser's so there is only one */
+  .search-bar::-webkit-search-cancel-button {
+    -webkit-appearance: none;
   }
 
   /* ── Stat card (KPI tile) ────────────────────────────── */
@@ -384,6 +472,13 @@
 
   /* ── Page fade in ────────────────────────────────────── */
   .page-enter { animation: fadeSlideUp 0.25s ease both; }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgb(var(--surface-2)) 25%, rgb(var(--line)) 50%, rgb(var(--surface-2)) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 0.25rem;
+  }
 }
 
 @layer utilities {
@@ -398,6 +493,17 @@
   .scrollbar-thin {
     scrollbar-width: thin;
     scrollbar-color: rgb(var(--line-strong)) transparent;
+  }
+
+  /* Sliders that move by swipe and dots: no scrollbar under the pictures. */
+  .scrollbar-none,
+  .overflow-x-auto {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar,
+  .overflow-x-auto::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -414,13 +520,6 @@
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
-}
-
-.skeleton {
-  background: linear-gradient(90deg, rgb(var(--surface-2)) 25%, rgb(var(--line)) 50%, rgb(var(--surface-2)) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 0.25rem;
 }
 
 /* ── Printing a document page (receipt, invoice) ──

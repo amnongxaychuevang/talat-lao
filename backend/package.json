@@ -15,7 +15,11 @@
     "db:seed:demo": "ts-node -T prisma/seed-demo.ts",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "db:seed:prod": "node dist/prisma/seed.js"
+    "db:seed:prod": "node dist/prisma/seed.js",
+    "images:optimize": "ts-node -T prisma/optimize-images.ts",
+    "test:api": "vitest run --config vitest.api.config.mts",
+    "test:all": "vitest run && vitest run --config vitest.api.config.mts",
+    "check:env": "ts-node -T prisma/check-env.ts"
   },
   "keywords": [],
   "author": "",
@@ -34,8 +38,12 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.5.0",
+    "nodemailer": "^10.3.1",
     "prisma": "^5.22.0",
+    "sharp": "^0.34.5",
+    "socket.io": "^4.8.4",
     "typescript": "^6.0.3",
+    "web-push": "^3.6.7",
     "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
@@ -43,6 +51,12 @@
     "@types/bcryptjs": "^2.4.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.3.0",
+    "@types/nodemailer": "^6.4.17",
+    "@types/qrcode": "^1.5.6",
+    "@types/supertest": "^6.0.3",
+    "@types/web-push": "^3.6.4",
+    "qrcode": "^1.5.4",
+    "supertest": "^7.3.1",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "vitest": "^5.0.5"

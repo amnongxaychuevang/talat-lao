@@ -8,6 +8,10 @@ const toView = (r: any) => ({
   label: r.label,
   baseFee: Number(r.baseFee),
   extraPerItem: Number(r.extraPerItem),
+  originBranch: r.originBranch ?? null,
+  codEnabled: !!r.codEnabled,
+  codFee: Number(r.codFee ?? 0),
+  trackingUrl: r.trackingUrl ?? null,
   isActive: r.isActive,
   sortOrder: r.sortOrder,
 });
@@ -34,7 +38,7 @@ class ShippingRepository implements IShippingRepository {
     return rate ? toView(rate) : null;
   }
 
-  async update(courier: string, data: Partial<{ label: string; baseFee: number; extraPerItem: number; isActive: boolean; sortOrder: number }>) {
+  async update(courier: string, data: Partial<{ label: string; baseFee: number; extraPerItem: number; originBranch: string | null; codEnabled: boolean; codFee: number; trackingUrl: string | null; isActive: boolean; sortOrder: number }>) {
     if (!isCourier(courier)) throw notFound('Courier not found');
     return toView(await prisma.shippingRate.update({ where: { courier: courier as any }, data }));
   }

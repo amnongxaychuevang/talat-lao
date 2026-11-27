@@ -4,9 +4,9 @@ import type { IOrderRepository } from '../../../domain/interfaces/IOrderReposito
 import type { Tx } from '../../../domain/interfaces/Transaction';
 
 /** Puts every piece of the bill back on the shelf (cancelling gives the stock back). */
-export async function returnStock(orderRepository: IOrderRepository, order: { items: { productId: number; qty: number }[] }, tx: Tx) {
+export async function returnStock(orderRepository: IOrderRepository, order: { orderNo?: string; items: { productId: number; qty: number }[] }, tx: Tx) {
   const back = new Map([...qtyByProduct(order.items)].map(([id, qty]) => [id, -qty]));
-  await orderRepository.moveStock(back, tx);
+  await orderRepository.moveStock(back, tx, { reason: 'cancel', docNo: order.orderNo ?? null });
 }
 
 const cancel = async (orderRepository: IOrderRepository, order: any, tx: Tx) => {

@@ -6,7 +6,7 @@ import { API_ENDPOINTS } from './endpoints';
 import type { ApiResponse } from './types';
 
 /** The API address for this side: private on the server (SSR) when configured, public in the browser. */
-function apiBaseUrl() {
+export function apiBaseUrl() {
   const config = useRuntimeConfig();
   return (import.meta.server && (config.apiBaseUrlServer as string)) || config.public.apiBaseUrl;
 }
@@ -18,7 +18,7 @@ let refreshPromise: Promise<string | null> | null = null;
 let sessionExpiring = false;
 
 /** Returns the new access token, or null if the refresh token is gone or rejected. */
-async function silentRefresh(): Promise<string | null> {
+export async function silentRefresh(): Promise<string | null> {
   const refreshCookie = useCookie<string>('refresh_token');
   const rawRefreshToken = refreshCookie.value;
   if (!rawRefreshToken) return null;
@@ -79,6 +79,10 @@ export const useApiClient = () => {
       if (!headers.has('Authorization')) {
         const token = useCookie('auth_token').value;
         if (token) headers.set('Authorization', `Bearer ${token}`);
+      }
+      if (!headers.has('X-Shop-Id')) {
+        const shopId = useCookie('active_shop_id').value;
+        if (shopId) headers.set('X-Shop-Id', String(shopId));
       }
       options.headers = headers;
     },

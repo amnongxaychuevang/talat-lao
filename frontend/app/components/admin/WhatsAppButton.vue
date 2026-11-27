@@ -27,6 +27,8 @@
 </template>
 
 <script setup lang="ts">
+import { useTrackingLink } from '../../composables/useTrackingLink';
+import { useShop } from '../../composables/useShop';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { suggestedWhatsApp, whatsappNumber, type Order, type WhatsAppTemplate } from '../../domain/models/Order';
@@ -39,6 +41,8 @@ const f = useFormat();
 const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 
+const courierLink = useTrackingLink();
+const { name: shopName } = useShop();
 const phone = computed(() => whatsappNumber(props.order.contactPhone));
 const suggested = computed(() => suggestedWhatsApp(props.order));
 
@@ -51,11 +55,11 @@ const trackLink = computed(() => {
 
 const message = (key: WhatsAppTemplate) => t(`whatsapp.text_${key}`, {
   name: props.order.recipientName,
-  shop: t('layout.brand'),
+  shop: shopName.value,
   orderNo: props.order.orderNo,
   total: f.money(props.order.totalAmount ?? 0),
   courier: props.order.courier ? t(`courier.${props.order.courier}`) : '—',
-  trackingNo: props.order.trackingNo || '—',
+  trackingNo: [props.order.trackingNo || '—', courierLink(props.order)].filter(Boolean).join('\n'),
   reason: props.order.slipMessage ? `: ${props.order.slipMessage}` : '',
   link: trackLink.value,
 });

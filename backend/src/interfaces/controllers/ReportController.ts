@@ -1,10 +1,13 @@
 import reportRepository from '../../infrastructure/repositories/ReportRepository';
 import orderRepository from '../../infrastructure/repositories/OrderRepository';
+import productRepository from '../../infrastructure/repositories/ProductRepository';
+import chatRepository from '../../infrastructure/repositories/ChatRepository';
+import { expiryRows, expirySummary } from '../../application/presenters/ExpiryPresenter';
 import auditLogRepository from '../../infrastructure/repositories/AuditLogRepository';
 import { parseRange, shopDayKey } from '../../domain/shopTime';
 import { isAdmin } from '../../domain/roles';
 import { LOW_STOCK_AT } from '../../domain/stockCost';
-import { audit, idParam, pageParams } from './http';
+import { audit, idParam, pageParams, shopIdOf } from './http';
 
 const range = (req: any) => parseRange(req.query.from, req.query.to);
 
@@ -13,23 +16,39 @@ const range = (req: any) => parseRange(req.query.from, req.query.to);
 class ReportController {
   async dashboard(req: any, res: any, next: any) {
     try {
-      const [ordersByStatus, low, pending] = await Promise.all([
-        orderRepository.countByStatus(),
-        reportRepository.lowStock(LOW_STOCK_AT),
-        reportRepository.pendingApprovals(),
+      const shopId = shopIdOf(req);
+      const [ordersByStatus, low, pending, tracking, expiryStock, unreadChats] = await Promise.all([
+        orderRepository.countByStatus(shopId),
+        reportRepository.lowStock(LOW_STOCK_AT, 10, shopId),
+        reportRepository.pendingApprovals(shopId),
+        productRepository.anyTracksExpiry(),
+        productRepository.expiryStock(),
+        chatRepository.unreadStaffCount(shopId).catch(() => 0),
       ]);
-      const data: any = { ordersByStatus, lowStock: low.items, lowStockCount: low.count, lowStockAt: LOW_STOCK_AT, pending, generatedAt: new Date() };
+      // Shops that track no expiry dates get tracking: false, and the screens leave expiry out.
+      const expiry = { tracking, ...expirySummary(expiryRows(expiryStock, shopDayKey(new Date()))) };
+      const data: any = {
+        ordersByStatus,
+        lowStock: low.items,
+        lowStockCount: low.count,
+        lowStockAt: LOW_STOCK_AT,
+        pending: { ...pending, unreadChats },
+        expiry,
+        generatedAt: new Date(),
+      };
 
-      if (isAdmin(req.user.role)) {
+      if (isAdmin(req.user)) {
         const today = shopDayKey(new Date());
         const todayRange = parseRange(today, today);
         const monthRange = parseRange(`${today.slice(0, 7)}-01`, today);
-        const [todaySummary, monthSummary, topProducts] = await Promise.all([
-          reportRepository.summary(todayRange),
-          reportRepository.summary(monthRange),
-          reportRepository.topProducts(monthRange, 5),
+        const [todaySummary, monthSummary, topProducts, salesByCategory, salesByChannel] = await Promise.all([
+          reportRepository.summary(todayRange, shopId),
+          reportRepository.summary(monthRange, shopId),
+          reportRepository.topProducts(monthRange, 5, shopId),
+          reportRepository.salesByCategory(monthRange, shopId),
+          reportRepository.salesByChannel(monthRange, shopId),
         ]);
-        Object.assign(data, { today: todaySummary, month: monthSummary, topProducts });
+        Object.assign(data, { today: todaySummary, month: monthSummary, topProducts, salesByCategory, salesByChannel });
       }
       res.json({ success: true, data });
     } catch (error) {
@@ -40,7 +59,7 @@ class ReportController {
   async summary(req: any, res: any, next: any) {
     try {
       const r = range(req);
-      res.json({ success: true, data: { from: r.fromKey, to: r.toKey, summary: await reportRepository.summary(r) } });
+      res.json({ success: true, data: { from: r.fromKey, to: r.toKey, summary: await reportRepository.summary(r, shopIdOf(req)) } });
     } catch (error) {
       next(error);
     }
@@ -48,7 +67,7 @@ class ReportController {
 
   async daily(req: any, res: any, next: any) {
     try {
-      res.json({ success: true, data: { days: await reportRepository.daily(range(req)) } });
+      res.json({ success: true, data: { days: await reportRepository.daily(range(req), shopIdOf(req)) } });
     } catch (error) {
       next(error);
     }
@@ -56,7 +75,7 @@ class ReportController {
 
   async topProducts(req: any, res: any, next: any) {
     try {
-      res.json({ success: true, data: { products: await reportRepository.topProducts(range(req)) } });
+      res.json({ success: true, data: { products: await reportRepository.topProducts(range(req), 20, shopIdOf(req)) } });
     } catch (error) {
       next(error);
     }
@@ -64,7 +83,7 @@ class ReportController {
 
   async stock(req: any, res: any, next: any) {
     try {
-      res.json({ success: true, data: await reportRepository.stock({ search: String(req.query.search || '').trim() }) });
+      res.json({ success: true, data: await reportRepository.stock({ search: String(req.query.search || '').trim(), shopId: shopIdOf(req) }) });
     } catch (error) {
       next(error);
     }
@@ -72,7 +91,7 @@ class ReportController {
 
   async expenses(req: any, res: any, next: any) {
     try {
-      res.json({ success: true, data: await reportRepository.expensesByCategory(range(req)) });
+      res.json({ success: true, data: await reportRepository.expensesByCategory(range(req), shopIdOf(req)) });
     } catch (error) {
       next(error);
     }
@@ -81,7 +100,7 @@ class ReportController {
   async cashLedger(req: any, res: any, next: any) {
     try {
       const r = range(req);
-      res.json({ success: true, data: { from: r.fromKey, to: r.toKey, ...(await reportRepository.cashLedger(r)) } });
+      res.json({ success: true, data: { from: r.fromKey, to: r.toKey, ...(await reportRepository.cashLedger(r, shopIdOf(req))) } });
     } catch (error) {
       next(error);
     }

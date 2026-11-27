@@ -10,10 +10,7 @@
       </button>
     </div>
     <template v-else>
-      <div class="relative">
-        <AppIcon name="search" class="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
-        <input v-model="input" type="search" class="search-bar" :placeholder="$t('picker.customer_placeholder')" :aria-label="$t('picker.customer_placeholder')" @input="onInput" @focus="open = true" >
-      </div>
+      <SearchInput v-model="input" block :placeholder="$t('picker.customer_placeholder')" @input="onInput" @clear="clear" @focus="open = true" />
       <ul v-if="open && results.length" class="panel-float absolute left-0 right-0 top-full mt-1 z-50 max-h-72 overflow-y-auto">
         <li v-for="c in results" :key="c.userId">
           <button type="button" class="w-full px-3 py-2 flex items-center gap-3 text-left text-sm hover:bg-surface-2" :disabled="!c.isActive" @click="pick(c)">

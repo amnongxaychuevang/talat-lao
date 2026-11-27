@@ -3,12 +3,14 @@
     <!-- Title only on paper; on screen search, dates and Excel sit on the left, add on the right -->
     <PageHeader class="hidden print:flex" :title="$t('nav.cash')" :subtitle="$t('cash.subtitle')" />
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:hidden">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-1">
         <SearchInput v-model="search" :placeholder="$t('cash.search_placeholder')" @clear="search = ''" />
-        <DateRangeBar :from="range.from" :to="range.to" @change="setRange" />
-        <ExportButtons path="/reports/cash/export" :filters="{ from: range.from, to: range.to }" :file-name="`cash-ledger-${range.from}-${range.to}`" printable />
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
+          <DateRangeBar class="shrink-0" :from="range.from" :to="range.to" @change="setRange" />
+          <ExportButtons class="shrink-0" path="/reports/cash/export" :filters="{ from: range.from, to: range.to }" :file-name="`cash-ledger-${range.from}-${range.to}`" printable />
+          <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto" @click="openAdjust"><AppIcon name="plus" class="h-4 w-4" />{{ $t('cash.add') }}</button>
+        </div>
       </div>
-      <button type="button" class="btn-primary self-start sm:self-auto shrink-0 whitespace-nowrap" @click="openAdjust"><AppIcon name="plus" class="h-4 w-4" />{{ $t('cash.add') }}</button>
     </div>
 
     <LoadingSpinner v-if="loading && !ledger" />
@@ -40,8 +42,8 @@
               </tr>
             </thead>
             <tbody>
-              <tr v-for="(e, i) in filtered" :key="`${e.type}-${e.refId}`">
-                <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
+              <tr v-for="(e, i) in shown" :key="`${e.type}-${e.refId}`">
+                <td class="tnum text-ink-subtle">{{ firstIndex + i + 1 }}</td>
                 <td class="text-xs text-ink-muted tnum whitespace-nowrap">{{ f.dateTime(e.date) }}</td>
                 <td><span :class="e.amount >= 0 ? 'badge-success' : 'badge-danger'">{{ $t(`cashType.${e.type}`) }}</span></td>
                 <td>
@@ -62,6 +64,17 @@
             </tbody>
           </table>
         </div>
+        <!-- Pages on screen only: printing shows every line of the range -->
+        <PaginationBar
+          v-if="filtered.length"
+          class="print:hidden"
+          :current-page="page"
+          :total-pages="Math.ceil(filtered.length / limit)"
+          :total="filtered.length"
+          :page-size="limit"
+          @update:page="page = $event"
+          @update:page-size="limit = $event; page = 1"
+        />
       </section>
     </template>
 
@@ -97,7 +110,7 @@
 
 <script setup lang="ts">
 import ExportButtons from '../../components/admin/ExportButtons.vue';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DateRangeBar from '../../components/admin/DateRangeBar.vue';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
@@ -105,6 +118,7 @@ import type { CashEntryType, CashLedger } from '../../domain/models/Report';
 import { useDialog } from '../../composables/useDialog';
 import { shopToday, useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
+import { onLiveWork, onOrderActivity } from '../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -124,6 +138,25 @@ const filtered = computed(() => {
   const q = search.value.trim().toLowerCase();
   const rows = ledger.value?.entries ?? [];
   return q ? rows.filter((e) => `${e.ref ?? ''} ${e.label ?? ''} ${t(`cashType.${e.type}`)}`.toLowerCase().includes(q)) : rows;
+});
+
+// The whole range comes at once (each line's running balance is worked out on the server);
+// the screen shows it a page at a time, a print shows all of it.
+const page = ref(1);
+const limit = ref(20);
+const printing = ref(false);
+const firstIndex = computed(() => (printing.value ? 0 : (page.value - 1) * limit.value));
+const shown = computed(() => (printing.value ? filtered.value : filtered.value.slice(firstIndex.value, firstIndex.value + limit.value)));
+watch([search, () => range.from, () => range.to], () => { page.value = 1; });
+const beforePrint = () => { printing.value = true; };
+const afterPrint = () => { printing.value = false; };
+onMounted(() => {
+  window.addEventListener('beforeprint', beforePrint);
+  window.addEventListener('afterprint', afterPrint);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeprint', beforePrint);
+  window.removeEventListener('afterprint', afterPrint);
 });
 
 const load = async () => {
@@ -176,4 +209,8 @@ const removeAdjustment = async (id: number) => {
 };
 
 onMounted(load);
+
+// Live: someone else changed this page's data.
+onLiveWork(['cash_adjustment','expense'], () => void load());
+onOrderActivity(() => void load());
 </script>

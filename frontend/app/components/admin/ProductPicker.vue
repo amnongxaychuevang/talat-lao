@@ -1,18 +1,14 @@
 <template>
   <div ref="root" class="relative">
-    <div class="relative">
-      <AppIcon name="search" class="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-subtle pointer-events-none" />
-      <input
-        v-model="input"
-        type="search"
-        class="search-bar"
-        :placeholder="placeholder || $t('picker.product_placeholder')"
-        :aria-label="placeholder || $t('picker.product_placeholder')"
-        @input="onInput"
-        @focus="open = true"
-        @keydown.enter.prevent="pickFirst"
-      >
-    </div>
+    <SearchInput
+      v-model="input"
+      block
+      :placeholder="placeholder || $t('picker.product_placeholder')"
+      @input="onInput"
+      @clear="clear"
+      @focus="open = true"
+      @keydown.enter.prevent="pickFirst"
+    />
     <ul v-if="open && (results.length || loading)" class="panel-float absolute left-0 right-0 top-full mt-1 z-50 max-h-72 overflow-y-auto">
       <li v-if="loading" class="px-3 py-2 text-sm text-ink-subtle">{{ $t('common.loading') }}</li>
       <li v-for="p in results" :key="p.productId">
@@ -35,6 +31,7 @@ import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
 import type { Product } from '../../domain/models/Catalog';
 import { useFormat } from '../../composables/useFormat';
 import { useSearch } from '../../composables/useSearch';
+import { cachePosProducts, searchCachedPosProducts } from '../../composables/usePosOffline';
 
 defineProps<{ placeholder?: string }>();
 const emit = defineEmits<{ (e: 'pick', product: Product): void }>();
@@ -52,7 +49,12 @@ const { input, onInput, clear } = useSearch(async (search) => {
   }
   loading.value = true;
   try {
-    results.value = (await catalogRepository.getProducts({ search, limit: 15 })).products;
+    const fetched = (await catalogRepository.getProducts({ search, limit: 15 })).products;
+    results.value = fetched;
+    void cachePosProducts(fetched);
+    open.value = true;
+  } catch {
+    results.value = await searchCachedPosProducts(search, 15);
     open.value = true;
   } finally {
     loading.value = false;

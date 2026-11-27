@@ -12,6 +12,9 @@ Online shop and back office, selling in Lao kip to customers in Laos. Built in t
 * **Addresses** are Lao only, like security-guard: province → district from the lists (`provinces` /
   `districts`, 18 / 148, copied as-is from security-guard into `prisma/data/lao-addresses.json`), village typed in.
   `domain/address.ts` writes the parcel line (the frontend copy in `domain/models/Address.ts` must stay the same).
+* **Options any shop may leave off**: product `brand` (shop filter appears only when some product has one) and
+  `tracksExpiry` per product (receiving lines then need an expiry date; the shelf by lot is derived FEFO in
+  `domain/expiry.ts`, so sales/cancels/edits never touch lots; the menu entry shows only when some product tracks it).
 * **Couriers** (enum): Anousith, HAL, Mixay, pickup (pickup only from the back office POS).
 
 ## 2. Roles
@@ -19,7 +22,7 @@ Online shop and back office, selling in Lao kip to customers in Laos. Built in t
 | Role | Sees / does |
 | :--- | :--- |
 | guest | shop, cart, checkout without an account, track an order by number + phone |
-| `customer` | the same with saved address, own step prices, own order history; never stock numbers or cost |
+| `customer` | the same with saved address, own step prices, own order history; never cost. Stock numbers only on the product page (pieces left per variant, also for guests) |
 | `employee` | sales desk: bills, POS, customers + their prices, stock in / adjustments and expenses (wait for admin); no cost, no money reports |
 | `pack_team` | only bills an admin sent to packing, no money; marks packed / shipped / pack failed |
 | `admin` | everything: cost, approvals, confirming bills to packing, deleting, banning anyone, reports, exports |
@@ -41,7 +44,11 @@ backend/src/
 ├── infrastructure/
 │   ├── repositories/       # every Prisma query; default-exported singletons implementing I*Repository
 │   ├── web/ExpressRouter.ts   # all routes + role guards in one place
-│   ├── storage/, payments/ (EasySlip), export/ (xlsx), database/
+│   ├── realtime/           # live order stream (SSE) + orderNotifier: call orderChanged() after every bill change
+│   │                       #   audit() also sends a "work" event (area = entity type) to other sales-desk pages;
+│   │                       #   pages follow with onLiveWork([areas], load) / onOrderActivity(load)
+│   ├── push/               # Web Push to customers' phones (VAPID keys in .env; off without them)
+│   ├── storage/ (photos resized to WebP), payments/ (slip check: staff), export/ (xlsx), database/
 └── interfaces/
     ├── controllers/        # parse request → use-case or repository → presenter → response; audit log
     ├── middlewares/        # auth, validation, upload, error handler
@@ -67,9 +74,11 @@ frontend/app/
    or a use-case; a repository may still guard a write atomically (e.g. "only if still pending", "only if enough stock").
 4. **Controllers stay thin**: `try { … res.json({ success, data }) } catch (e) { next(e) }`, plus an explicit
    `audit(req, …)` for every change. Errors are `fail(message, status)` from `domain/errors`.
-5. **Role visibility goes through presenters.** Cost and profit only for admin; stock numbers never for customers;
+5. **Role visibility goes through presenters.** Cost and profit only for admin; stock numbers for customers/guests only on the product page (`presentShelfStock`);
    no money at all for the pack team.
 6. **Frontend pages never call the API directly** — always through `infrastructure/api/*Repository`.
+   Shared UI is a component, never re-typed per page: every search box is `<SearchInput>` (`block` for full width;
+   @focus / @keydown pass through to the input), back arrows are `<BackButton>`, passwords `<PasswordInput>`.
 7. **No hardcoded text.** Every UI string is an i18n key present in both `i18n/locales/lo.json` and `en.json`.
    Excel exports take column headers in both languages (`L('ລາວ', 'English')`).
 8. **Exports** are built by the backend: `GET /<resource>/export`, admin only, written to the audit log.
@@ -82,8 +91,8 @@ frontend/app/
 * Cost is the weighted average of shelf stock and each approved receiving bill; each order line keeps the cost it sold at.
 * Shipping = base fee + extra per piece × (pieces − 1), per courier, editable by admin.
 * Profit per bill excludes shipping. Freebie / claim lines are not charged.
-* Slips: duplicates are always refused (image hash + bank reference). Fake-slip checking and automatic "paid"
-  need `SLIP_PROVIDER=easyslip` + `SLIP_API_KEY`; otherwise staff accept or reject each slip.
+* Slips: duplicates are always refused (image hash). Lao banks have no public slip-checking service, so staff
+  accept or reject each slip; a future provider plugs in through `ISlipVerifier`.
 
 ## 6. Commands
 
@@ -91,6 +100,9 @@ frontend/app/
 # backend/
 npm run dev              # API on :4000 with reload
 npm test                 # Vitest (domain rules)
+npm run test:api         # API tests (test/api): real app + MySQL database "<DATABASE_URL name>_test",
+                         # created, migrated, emptied and filled with test/api/fixtures.ts on each run
+npx tsc -p tsconfig.test.json  # types of app + tests (CI runs all of this: .github/workflows/ci.yml)
 npm run db:migrate:dev   # new migration from schema.prisma changes
 npm run db:seed          # admin, couriers, Lao address lists (safe to re-run)
 npm run db:seed:demo     # demo shop data (password demo1234)

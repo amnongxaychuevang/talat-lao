@@ -16,10 +16,11 @@ class ReviewStockImportUseCase {
     const repo = this.stockImportRepository;
     return repo.transaction(async (tx) => {
       if (!(await repo.claimPending(importId, 'approved', adminId, tx))) throw fail('Stock import is not pending', 409);
+      const doc = await repo.getById(importId, tx);
       for (const item of await repo.items(importId, tx)) {
         // Read per line: the same product may appear twice on one bill.
         const shelf = await repo.shelf(item.productId, tx);
-        await repo.receive(item.productId, item.qty, weightedAverageCost(shelf.stockQty, shelf.costPrice, item.qty, item.costPerUnit), tx);
+        await repo.receive(item.productId, item.qty, weightedAverageCost(shelf.stockQty, shelf.costPrice, item.qty, item.costPerUnit), tx, { reason: 'import', docNo: doc?.importNo ?? null, userId: adminId });
       }
       return repo.getById(importId, tx);
     });

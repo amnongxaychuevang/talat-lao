@@ -73,6 +73,7 @@ import { useDialog } from '../../../composables/useDialog';
 import { shopToday, useFormat } from '../../../composables/useFormat';
 import { useSearch } from '../../../composables/useSearch';
 import { getErrorMessage } from '../../../utils/errors';
+import { onLiveWork, onOrderActivity } from '../../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -115,4 +116,8 @@ const toggleBan = async (c: Customer) => {
 };
 
 onMounted(load);
+
+// Live: someone else changed this page's data.
+onLiveWork(['customer','customer_price'], () => void load());
+onOrderActivity(() => void load());
 </script>

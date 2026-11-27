@@ -11,5 +11,17 @@ export const STAFF_ROLES: Role[] = [ROLES.admin, ROLES.employee, ROLES.packTeam]
 // Sales desk: may see bills, prices and stock (never cost).
 export const SALES_ROLES: Role[] = [ROLES.admin, ROLES.employee];
 
-export const isAdmin = (role?: string | null) => role === ROLES.admin;
-export const isSalesDesk = (role?: string | null) => SALES_ROLES.includes(role as Role);
+export type RoleInput = string | null | undefined | { role?: string | null; shopRole?: string | null };
+
+export const effectiveRole = (input?: RoleInput): string | null | undefined => {
+  if (!input) return undefined;
+  if (typeof input === 'string') return input;
+  if (input.role === ROLES.admin) return ROLES.admin;
+  if (input.shopRole === 'owner' || input.shopRole === 'manager') return ROLES.admin;
+  if (input.shopRole === 'staff') return ROLES.employee;
+  if (input.shopRole === 'pack_team') return ROLES.packTeam;
+  return input.role;
+};
+
+export const isAdmin = (input?: RoleInput) => effectiveRole(input) === ROLES.admin;
+export const isSalesDesk = (input?: RoleInput) => SALES_ROLES.includes(effectiveRole(input) as Role);

@@ -10,6 +10,8 @@ export function presentStockImport(row: any, role: string) {
     importNo: row.importNo,
     status: row.status,
     note: row.note,
+    supplier: row.supplier ? { supplierId: row.supplier.supplierId, name: row.supplier.name } : null,
+    purchaseOrder: row.purchaseOrder ? { poId: row.purchaseOrder.poId, poNo: row.purchaseOrder.poNo } : null,
     createdBy: row.creator?.username ?? null,
     approvedBy: row.approver?.username ?? null,
     approvedAt: row.approvedAt,
@@ -22,6 +24,9 @@ export function presentStockImport(row: any, role: string) {
       sku: i.product.sku,
       name: i.product.name,
       qty: i.qty,
+      tracksExpiry: !!i.product.tracksExpiry,
+      lotNo: i.lotNo ?? null,
+      expiryDate: i.expiryDate ? new Date(i.expiryDate).toISOString().slice(0, 10) : null,
       ...(admin ? { costPerUnit: Number(i.costPerUnit), currentCost: Number(i.product.costPrice) } : {}),
     })),
   };

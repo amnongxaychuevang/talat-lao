@@ -1,11 +1,9 @@
 <template>
   <div class="flex flex-col gap-5 page-enter">
     <!-- Search on the left; add on the right (same layout as the orders page) -->
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
-        <SearchInput v-model="search" :placeholder="$t('coupon.search_placeholder')" @clear="search = ''" />
-      </div>
-      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('coupon.add') }}</button>
+    <div class="flex items-center justify-between gap-2">
+      <SearchInput v-model="search" class="min-w-0 flex-1 sm:max-w-xs" :placeholder="$t('coupon.search_placeholder')" @clear="search = ''" />
+      <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('coupon.add') }}</button>
     </div>
 
     <section class="panel overflow-hidden">
@@ -30,7 +28,10 @@
           <tbody>
             <tr v-for="(c, i) in filtered" :key="c.couponId">
               <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
-              <td class="font-mono font-semibold">{{ c.code }}</td>
+              <td>
+                <span class="font-mono font-semibold">{{ c.code }}</span>
+                <span v-if="limitsLabel(c)" class="block text-[11px] text-ink-subtle">{{ limitsLabel(c) }}</span>
+              </td>
               <td class="text-right tnum font-semibold">{{ valueLabel(c) }}</td>
               <td class="text-right tnum" :class="c.minSubtotal ? '' : 'text-ink-subtle'">{{ c.minSubtotal ? f.money(c.minSubtotal) : '—' }}</td>
               <td class="text-xs tnum whitespace-nowrap text-ink-muted">{{ periodLabel(c) }}</td>
@@ -71,10 +72,11 @@
               <option v-for="tp in COUPON_TYPES" :key="tp" :value="tp">{{ $t(`coupon.type_${tp}`) }}</option>
             </select>
           </label>
-          <label class="flex flex-col gap-1.5">
+          <label v-if="form.type !== 'free_shipping'" class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ form.type === 'percent' ? $t('coupon.value_percent') : $t('coupon.value_amount') }}</span>
             <input v-model.number="form.value" type="number" min="0.01" :max="form.type === 'percent' ? 100 : undefined" step="0.01" class="input-field tnum" required >
           </label>
+          <p v-else class="self-end pb-2 text-sm text-ink-muted">{{ $t('coupon.free_shipping_hint') }}</p>
         </div>
         <div class="grid grid-cols-2 gap-3">
           <label v-if="form.type === 'percent'" class="flex flex-col gap-1.5">
@@ -96,10 +98,24 @@
             <input v-model="form.endsAt" type="datetime-local" class="input-field tnum" >
           </label>
         </div>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('coupon.max_uses') }}</span>
+            <input v-model="form.maxUses" type="number" min="1" step="1" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('coupon.per_customer') }}</span>
+            <input v-model="form.maxUsesPerCustomer" type="number" min="1" step="1" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
+          </label>
+        </div>
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('coupon.max_uses') }}</span>
-          <input v-model="form.maxUses" type="number" min="1" step="1" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
+          <span class="text-sm font-semibold">{{ $t('coupon.category_only') }}</span>
+          <select v-model="form.categoryId" class="input-field">
+            <option :value="null">{{ $t('coupon.all_goods') }}</option>
+            <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
+          </select>
         </label>
+        <label class="flex items-center gap-2 text-sm"><input v-model="form.firstOrderOnly" type="checkbox" >{{ $t('coupon.first_order_only') }}</label>
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
           <input v-model.trim="form.note" class="input-field" maxlength="255" :placeholder="$t('coupon.note_hint')" >
@@ -120,11 +136,14 @@
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { couponRepository } from '../../infrastructure/api/CouponRepository';
+import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
+import type { Category } from '../../domain/models/Catalog';
 import { COUPON_TYPES, type Coupon, type CouponInput, type CouponType } from '../../domain/models/Coupon';
 import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
 import { fromLocalInput, toLocalInput } from '../../utils/datetimeLocal';
+import { onLiveWork, onOrderActivity } from '../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -156,6 +175,7 @@ const load = async () => {
 };
 
 const valueLabel = (c: Coupon) => {
+  if (c.type === 'free_shipping') return t('coupon.type_free_shipping');
   if (c.type === 'amount') return `−${f.money(c.value)}`;
   return c.maxDiscount ? `−${c.value}% (${t('coupon.up_to', { amount: f.money(c.maxDiscount) })})` : `−${c.value}%`;
 };
@@ -163,6 +183,14 @@ const periodLabel = (c: Coupon) => {
   if (!c.startsAt && !c.endsAt) return t('coupon.always');
   return `${c.startsAt ? f.dateTime(c.startsAt) : '…'} → ${c.endsAt ? f.dateTime(c.endsAt) : '…'}`;
 };
+// The extra limits in one short line under the code.
+const categories = ref<Category[]>([]);
+const limitsLabel = (c: Coupon) => [
+  c.categoryId ? categories.value.find((x) => x.categoryId === c.categoryId)?.name : null,
+  c.maxUsesPerCustomer ? t('coupon.per_customer_short', { count: c.maxUsesPerCustomer }) : null,
+  c.firstOrderOnly ? t('coupon.first_order_short') : null,
+].filter(Boolean).join(' · ');
+
 // Same order as the server's checks: switched off, not yet, ended, used up, otherwise usable.
 const state = (c: Coupon) => {
   const now = Date.now();
@@ -181,6 +209,7 @@ const formError = ref('');
 const empty = () => ({
   code: '', type: 'percent' as CouponType, value: 10, maxDiscount: '' as number | string, minSubtotal: 0,
   startsAt: '', endsAt: '', maxUses: '' as number | string, note: '', isActive: true,
+  maxUsesPerCustomer: '' as number | string, firstOrderOnly: false, categoryId: null as number | null,
 });
 const form = reactive(empty());
 
@@ -189,6 +218,7 @@ const openEditor = (c: Coupon | null) => {
   Object.assign(form, c ? {
     code: c.code, type: c.type, value: c.value, maxDiscount: c.maxDiscount ?? '', minSubtotal: c.minSubtotal,
     startsAt: toLocalInput(c.startsAt), endsAt: toLocalInput(c.endsAt), maxUses: c.maxUses ?? '', note: c.note ?? '', isActive: c.isActive,
+    maxUsesPerCustomer: c.maxUsesPerCustomer ?? '', firstOrderOnly: c.firstOrderOnly, categoryId: c.categoryId,
   } : empty());
   formError.value = '';
   editorOpen.value = true;
@@ -200,11 +230,12 @@ const save = async () => {
   try {
     const optional = (v: number | string) => (v === '' || v === null ? null : Number(v));
     const input: CouponInput = {
-      code: form.code, type: form.type, value: Number(form.value),
+      code: form.code, type: form.type, value: form.type === 'free_shipping' ? 0 : Number(form.value),
       maxDiscount: form.type === 'percent' ? optional(form.maxDiscount) : null,
       minSubtotal: Number(form.minSubtotal) || 0,
       startsAt: fromLocalInput(form.startsAt), endsAt: fromLocalInput(form.endsAt),
       maxUses: optional(form.maxUses), note: form.note || null, isActive: form.isActive,
+      maxUsesPerCustomer: optional(form.maxUsesPerCustomer), firstOrderOnly: form.firstOrderOnly, categoryId: form.categoryId,
     };
     if (editing.value) await couponRepository.updateCoupon(editing.value.couponId, input);
     else await couponRepository.createCoupon(input);
@@ -226,5 +257,12 @@ const toggle = async (c: Coupon) => {
   }
 };
 
-onMounted(load);
+onMounted(() => {
+  void load();
+  catalogRepository.getCategories(true).then((list) => { categories.value = list; }).catch(() => undefined);
+});
+
+// Live: someone else changed this page's data.
+onLiveWork(['coupon'], () => void load());
+onOrderActivity(() => void load());
 </script>

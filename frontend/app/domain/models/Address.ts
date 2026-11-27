@@ -44,3 +44,13 @@ export function formatAddress(a: AddressModel) {
     province && (province.startsWith('ນະຄອນຫຼວງ') ? province : `ແຂວງ${province}`),
   ].filter(Boolean).join(' ');
 }
+
+/** One of a customer's extra addresses (the main one is on the profile). Same limit as the server. */
+export const MAX_SAVED_ADDRESSES = 10;
+export interface SavedAddress extends AddressModel {
+  addressId: number;
+  label: string;
+  recipientName: string;
+  phone: string;
+}
+export type SavedAddressInput = Omit<SavedAddress, 'addressId'>;

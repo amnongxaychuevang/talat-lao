@@ -3,24 +3,21 @@
     <LoadingSpinner v-if="loading" />
     <div v-else class="grid gap-5 lg:grid-cols-[1fr_18rem] items-start">
       <form class="panel p-5 flex flex-col gap-3" @submit.prevent="save">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('payment.bank') }}</span>
-          <input v-model.trim="form.bankName" class="input-field" maxlength="100" :placeholder="$t('payment.bank_hint')">
-        </label>
+        <!-- Bank | account no., then the account name -->
         <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('payment.bank') }}</span>
+            <input v-model.trim="form.bankName" class="input-field" maxlength="100" :placeholder="$t('payment.bank_hint')">
+          </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('payment.account_no') }}</span>
             <input v-model.trim="form.accountNo" class="input-field font-mono tnum" maxlength="50">
           </label>
-          <label class="flex flex-col gap-1.5">
+          <label class="flex flex-col gap-1.5 sm:col-span-2">
             <span class="text-sm font-semibold">{{ $t('payment.account_name') }}</span>
             <input v-model.trim="form.accountName" class="input-field" maxlength="150">
           </label>
         </div>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('payment.promptpay') }}</span>
-          <input v-model.trim="form.promptPayId" class="input-field font-mono tnum" maxlength="20" inputmode="numeric" :placeholder="$t('payment.promptpay_hint')">
-        </label>
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('payment.instructions') }}</span>
           <textarea v-model.trim="form.instructions" rows="3" class="input-field" maxlength="1000" :placeholder="$t('payment.instructions_hint')" />
@@ -28,7 +25,11 @@
         <div class="grid gap-3 sm:grid-cols-2 border-t border-line pt-3">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('payment.shop_phone') }}</span>
-            <input v-model.trim="form.shopPhone" class="input-field tnum" maxlength="20" inputmode="tel" placeholder="020 XXXX XXXX">
+            <!-- Laos country code shown in front; the number is saved as +856… -->
+            <span class="flex">
+              <span class="inline-flex items-center px-3 rounded-l border border-r-0 border-line-strong bg-surface-2 text-sm text-ink-muted tnum">+856</span>
+              <input v-model.trim="form.shopPhone" class="input-field tnum rounded-l-none" maxlength="15" type="tel" inputmode="tel" placeholder="20 XXXX XXXX">
+            </span>
             <span class="text-xs text-ink-subtle">{{ $t('payment.shop_phone_hint') }}</span>
           </label>
           <label class="flex flex-col gap-1.5">
@@ -47,11 +48,14 @@
         <div v-else class="w-48 h-48 rounded border border-dashed border-line-strong flex items-center justify-center text-ink-subtle">
           <AppIcon name="image" class="h-10 w-10" />
         </div>
-        <label class="btn-secondary cursor-pointer">
-          <AppIcon name="upload" class="h-4 w-4" />{{ qr ? $t('payment.qr_change') : $t('payment.qr_upload') }}
-          <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="saving" @change="uploadQr">
-        </label>
-        <button v-if="qr" type="button" class="btn-ghost text-danger" :disabled="saving" @click="removeQr">{{ $t('common.delete') }}</button>
+        <!-- Change and delete side by side -->
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <label class="btn-secondary cursor-pointer">
+            <AppIcon name="upload" class="h-4 w-4" />{{ qr ? $t('payment.qr_change') : $t('payment.qr_upload') }}
+            <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="saving" @change="uploadQr">
+          </label>
+          <button v-if="qr" type="button" class="btn-secondary text-danger" :disabled="saving" @click="removeQr"><AppIcon name="trash" class="h-4 w-4" />{{ $t('common.delete') }}</button>
+        </div>
         <p class="text-xs text-ink-subtle">{{ $t('payment.qr_hint') }}</p>
       </section>
     </div>
@@ -59,7 +63,7 @@
     <!-- What customers will see on their order page -->
     <section v-if="!loading" class="flex flex-col gap-2">
       <h2 class="text-sm font-bold text-ink-muted">{{ $t('payment.preview') }}</h2>
-      <PaymentInfo :key="previewKey" />
+      <PaymentInfo :key="previewKey" :shop-id="authStore.activeShopId ?? undefined" :own="true" />
       <p v-if="!hasPaymentDetails(saved)" class="text-sm text-warning">{{ $t('payment.empty_warning') }}</p>
     </section>
   </div>
@@ -70,6 +74,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import PaymentInfo from '../../../components/shop/PaymentInfo.vue';
 import { settingsRepository } from '../../../infrastructure/api/SettingsRepository';
+import { useAuthStore } from '../../../application/stores/auth';
 import { hasPaymentDetails, type PaymentSetting } from '../../../domain/models/Settings';
 import { useDialog } from '../../../composables/useDialog';
 import { useMediaUrl } from '../../../composables/useMediaUrl';
@@ -78,10 +83,11 @@ import { getErrorMessage } from '../../../utils/errors';
 definePageMeta({ layout: 'admin' });
 
 const { t } = useI18n();
+const authStore = useAuthStore();
 const dialog = useDialog();
 const media = useMediaUrl();
 const saved = ref<PaymentSetting | null>(null);
-const form = reactive({ bankName: '', accountName: '', accountNo: '', promptPayId: '', instructions: '', shopPhone: '', unpaidCancelHours: 24 });
+const form = reactive({ bankName: '', accountName: '', accountNo: '', instructions: '', shopPhone: '', unpaidCancelHours: 24 });
 const loading = ref(true);
 const saving = ref(false);
 const error = ref('');
@@ -93,8 +99,8 @@ const fill = (p: PaymentSetting) => {
   saved.value = p;
   Object.assign(form, {
     bankName: p.bankName ?? '', accountName: p.accountName ?? '', accountNo: p.accountNo ?? '',
-    promptPayId: p.promptPayId ?? '', instructions: p.instructions ?? '',
-    shopPhone: p.shopPhone ?? '', unpaidCancelHours: p.unpaidCancelHours ?? 24,
+    instructions: p.instructions ?? '',
+    shopPhone: localPart(p.shopPhone), unpaidCancelHours: p.unpaidCancelHours ?? 24,
   });
   previewKey.value += 1;
 };
@@ -112,7 +118,11 @@ const run = async (action: () => Promise<PaymentSetting>, message?: string) => {
   }
 };
 
-const save = () => run(() => settingsRepository.updatePayment({ ...form }), t('common.saved'));
+// The box holds the number after +856 ("20 1234 5678"); older saves may be "020…" or "856…".
+const localPart = (phone?: string | null) => (phone ?? '').replace(/\D/g, '').replace(/^856/, '').replace(/^0/, '');
+const fullPhone = (box: string) => (localPart(box) ? `+856${localPart(box)}` : '');
+
+const save = () => run(() => settingsRepository.updatePayment({ ...form, shopPhone: fullPhone(form.shopPhone) }), t('common.saved'));
 
 const uploadQr = (e: Event) => {
   const input = e.target as HTMLInputElement;
@@ -125,7 +135,7 @@ const removeQr = () => run(() => settingsRepository.removePaymentQr());
 
 onMounted(async () => {
   try {
-    fill(await settingsRepository.getPayment());
+    fill(await settingsRepository.getPayment({ own: true }));
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {

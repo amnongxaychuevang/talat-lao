@@ -2,8 +2,32 @@ import { ROLES, Role } from './roles';
 import { round2 } from './money';
 import { digitsOnly } from './address';
 
+/**
+ * Cancelling a bill the shop was already paid for: how much goes back. By default all the customer paid;
+ * less (a fee kept) or 0 (kept as credit) when the shop says so, never more than was paid.
+ */
+export function refundFor(paidTotal: number, requested?: number | null) {
+  const amount = requested == null ? paidTotal : Math.round(requested * 100) / 100;
+  if (amount < 0 || amount > paidTotal) throw Object.assign(new Error('Refund must be between 0 and the amount paid'), { statusCode: 400 });
+  return amount;
+}
+
 export type OrderStatus = 'pending_payment' | 'paid' | 'confirmed' | 'packed' | 'shipped' | 'pack_failed' | 'cancelled';
 export type OrderItemStatus = 'normal' | 'freebie' | 'claim' | 'other';
+
+/** How the customer pays: transfer first (slip), or cash on delivery collected by the courier. */
+export type PaymentMethod = 'transfer' | 'cod';
+
+/** What the status rules need to know about a bill besides its status. */
+export interface PaymentFacts { paymentMethod?: string | null; paidAt?: unknown }
+
+/** A cash-on-delivery bill whose money has not reached the shop yet. */
+export const codAwaitingMoney = (o: PaymentFacts & { status: OrderStatus }) =>
+  o.paymentMethod === 'cod' && !o.paidAt && o.status !== 'cancelled';
+
+/** The courier handed over the money of a delivered COD parcel: the shop records it once. */
+export const mayCollectCod = (o: PaymentFacts & { status: OrderStatus }) =>
+  o.paymentMethod === 'cod' && !o.paidAt && o.status === 'shipped';
 
 // Money has been received for these (reports, cash ledger, customer ranking).
 export const PAID_STATUSES: OrderStatus[] = ['paid', 'confirmed', 'packed', 'shipped', 'pack_failed'];
@@ -53,10 +77,23 @@ export const guestOwnsOrder = (order: { contactPhone: string | null }, phone: st
   return !!given && digitsOnly(order.contactPhone) === given;
 };
 
-export const canMove = (from: OrderStatus, to: OrderStatus) => TRANSITIONS[from].includes(to);
+// Cash on delivery adds two steps: sent to packing without payment first, and cancelled after
+// shipping when the customer refused the parcel (money never came, the goods come back).
+const extraMoves = (from: OrderStatus, o?: PaymentFacts): OrderStatus[] => {
+  if (o?.paymentMethod !== 'cod') return [];
+  if (from === 'pending_payment') return ['confirmed'];
+  if (from === 'shipped' && !o.paidAt) return ['cancelled'];
+  return [];
+};
+// A COD bill is never marked paid by hand: its money is recorded when the courier hands it over.
+const movesFrom = (from: OrderStatus, o?: PaymentFacts): OrderStatus[] => [
+  ...TRANSITIONS[from].filter((to) => !(o?.paymentMethod === 'cod' && to === 'paid')),
+  ...extraMoves(from, o),
+];
+export const canMove = (from: OrderStatus, to: OrderStatus, o?: PaymentFacts) => movesFrom(from, o).includes(to);
 export const mayMoveTo = (role: string, to: OrderStatus) => ROLES_FOR_TARGET[to].includes(role as Role);
-export const nextStatuses = (from: OrderStatus, role: string) =>
-  TRANSITIONS[from].filter((to) => mayMoveTo(role, to));
+export const nextStatuses = (from: OrderStatus, role: string, o?: PaymentFacts) =>
+  movesFrom(from, o).filter((to) => mayMoveTo(role, to));
 
 export interface BillLine {
   qty: number;
@@ -112,7 +149,7 @@ export const stockDeltas = (before: { productId: number; qty: number }[], after:
 // Stock is taken when the order is placed, so an unpaid online bill must give it back in time.
 export const DEFAULT_UNPAID_CANCEL_HOURS = 24;
 
-interface UnpaidCheck { status: OrderStatus; channel: string; slipStatus?: string | null; createdAt: Date }
+interface UnpaidCheck { status: OrderStatus; channel: string; slipStatus?: string | null; createdAt: Date; paymentMethod?: string | null }
 
 /** No slip waiting to be checked (none sent, or the one sent was rejected). */
 const noSlipWaiting = (o: { slipStatus?: string | null }) => !o.slipStatus || o.slipStatus === 'none' || o.slipStatus === 'rejected';
@@ -125,6 +162,7 @@ export const isOverdueUnpaid = (order: UnpaidCheck, hours: number, now: Date = n
   hours > 0
   && order.status === 'pending_payment'
   && order.channel === 'online'
+  && order.paymentMethod !== 'cod' // paid on delivery: nothing to wait for
   && noSlipWaiting(order)
   && now.getTime() - new Date(order.createdAt).getTime() >= hours * 3_600_000;
 

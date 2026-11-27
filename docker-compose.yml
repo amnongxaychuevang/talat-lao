@@ -40,9 +40,17 @@ services:
       TRUST_PROXY: "1"
       ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
-      SLIP_PROVIDER: ${SLIP_PROVIDER:-none}
-      SLIP_API_KEY: ${SLIP_API_KEY:-}
-      SLIP_RECEIVER_NAME: ${SLIP_RECEIVER_NAME:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
+      PUBLIC_URL: ${PUBLIC_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     volumes:
       - storage:/app/storage
     ports:
@@ -55,6 +63,8 @@ services:
       - backend
     environment:
       NUXT_PUBLIC_API_BASE_URL: ${PUBLIC_URL}/api
+      NUXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      NUXT_PUBLIC_SITE_URL: ${PUBLIC_URL}
       # Page rendering on the server talks to the API inside Docker, not over the internet.
       NUXT_API_BASE_URL_SERVER: http://backend:4000/api
     ports:

@@ -2,14 +2,16 @@
   <div class="flex flex-col gap-5 page-enter">
     <!-- Search and status filter on the left; add on the right (same layout as the orders page) -->
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-1">
         <SearchInput v-model="input" :placeholder="$t('stockImport.search_placeholder')" @input="onInput" @clear="clear" />
-        <select v-model="status" class="input-field w-auto" :aria-label="$t('product.status')" @change="reload">
-          <option value="">{{ $t('common.all') }}</option>
-          <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
-        </select>
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
+          <select v-model="status" class="input-field w-auto shrink-0" :aria-label="$t('product.status')" @change="reload">
+            <option value="">{{ $t('common.all') }}</option>
+            <option v-for="s in ['pending', 'approved', 'rejected']" :key="s" :value="s">{{ $t(`approval.${s}`) }}</option>
+          </select>
+          <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('stockImport.add_short') }}</button>
+        </div>
       </div>
-      <button type="button" class="btn-primary self-start sm:self-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('stockImport.add_short') }}</button>
     </div>
 
     <section class="panel overflow-hidden">
@@ -42,7 +44,9 @@
               <td class="max-w-[240px] truncate" :title="row.items.map((i) => `${i.sku} ×${i.qty}`).join(', ')">
                 <span v-for="(i, n) in row.items" :key="i.itemId">{{ n ? ', ' : '' }}{{ i.sku }} ×{{ i.qty }}</span>
               </td>
-              <td class="max-w-[200px] truncate" :class="row.note ? '' : 'text-ink-subtle'" :title="row.note || undefined">{{ row.note || '—' }}</td>
+              <td class="max-w-[200px] truncate" :class="row.note || row.supplier ? '' : 'text-ink-subtle'" :title="row.note || undefined">
+                <span v-if="row.supplier" class="font-semibold">{{ row.supplier.name }}</span><span v-if="row.supplier && row.note"> · </span>{{ row.note || (row.supplier ? '' : '—') }}
+              </td>
               <td class="text-right tnum">{{ f.number(row.totalQty) }}</td>
               <td v-if="authStore.isAdmin" class="text-right tnum">{{ f.money(row.totalCost) }}</td>
               <td>{{ row.createdBy }}</td>
@@ -66,7 +70,8 @@
 
     <AppModal v-model:open="editorOpen" :title="editing ? editing.importNo : $t('stockImport.add')" size="xl">
       <form id="import-form" class="flex flex-col gap-4" @submit.prevent="save">
-        <ProductPicker @pick="addLine" />
+        <!-- Shorter than the note box below: a search, not a form field -->
+        <ProductPicker class="w-full sm:max-w-md" @pick="addLine" />
         <EmptyState v-if="!lines.length" :message="$t('stockImport.empty')" icon="list" compact />
         <table v-else class="data-table w-full">
           <thead>
@@ -74,26 +79,48 @@
               <th>{{ $t('product.sku') }}</th>
               <th>{{ $t('product.name') }}</th>
               <th class="w-28 text-right">{{ $t('order.qty') }}</th>
+              <template v-if="anyExpiry">
+                <th class="w-40">{{ $t('expiry.date') }}</th>
+                <th class="w-32">{{ $t('expiry.lot') }}</th>
+              </template>
               <th v-if="authStore.isAdmin" class="w-32 text-right">{{ $t('stockImport.cost_per_unit') }}</th>
               <th v-if="authStore.isAdmin" class="text-right">{{ $t('bill.line_total') }}</th>
               <th class="w-12" />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="(line, i) in lines" :key="line.productId">
+            <tr v-for="(line, i) in lines" :key="line.key">
               <td class="font-mono text-xs">{{ line.sku }}</td>
               <td>{{ line.name }}</td>
               <td class="text-right"><input v-model.number="line.qty" type="number" min="1" class="input-field w-24 text-right tnum" required ></td>
+              <!-- Only products that track expiry: the date is required, the lot optional -->
+              <template v-if="anyExpiry">
+                <template v-if="line.tracksExpiry">
+                  <td><DateInput v-model="line.expiryDate" input-class="w-36 tnum" required :aria-label="$t('expiry.date')" /></td>
+                  <td><input v-model.trim="line.lotNo" class="input-field w-28 font-mono text-xs" maxlength="60" :aria-label="$t('expiry.lot')" ></td>
+                </template>
+                <td v-else colspan="2" class="text-ink-subtle">—</td>
+              </template>
               <td v-if="authStore.isAdmin" class="text-right"><input v-model.number="line.costPerUnit" type="number" min="0" step="0.01" class="input-field w-28 text-right tnum" required ></td>
               <td v-if="authStore.isAdmin" class="text-right tnum">{{ f.money((line.costPerUnit || 0) * (line.qty || 0)) }}</td>
               <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
             </tr>
           </tbody>
         </table>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
-          <input v-model.trim="note" class="input-field" maxlength="1000" >
-        </label>
+        <div class="grid gap-3 sm:grid-cols-[18rem_1fr]">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('po.supplier') }}</span>
+            <select v-model="supplierId" class="input-field">
+              <option :value="null">{{ $t('po.no_supplier') }}</option>
+              <option v-for="s in suppliers.filter((x) => x.isActive || x.supplierId === supplierId)" :key="s.supplierId" :value="s.supplierId">{{ s.name }}</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
+            <input v-model.trim="note" class="input-field" maxlength="1000" >
+          </label>
+        </div>
+        <p v-if="anyExpiry" class="text-xs text-ink-subtle">{{ $t('expiry.import_hint') }}</p>
         <label v-if="authStore.isAdmin && !editing" class="flex items-center gap-2 text-sm"><input v-model="approveNow" type="checkbox" >{{ $t('stockImport.approve_now') }}</label>
         <p v-if="!authStore.isAdmin" class="text-xs text-ink-subtle">{{ $t('stockImport.employee_hint') }}</p>
         <FormError :message="formError" />
@@ -107,7 +134,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import ProductPicker from '../../components/admin/ProductPicker.vue';
@@ -119,6 +146,9 @@ import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
 import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
+import { onLiveWork } from '../../composables/useOrderAlerts';
+import { purchasingRepository } from '../../infrastructure/api/PurchasingRepository';
+import type { Supplier } from '../../domain/models/Purchasing';
 
 definePageMeta({ layout: 'admin' });
 
@@ -155,37 +185,61 @@ const goTo = (p: number) => { page.value = p; void load(); };
 const setLimit = (n: number) => { limit.value = n; };
 
 // ── Editor ──
-interface Line { productId: number; sku: string; name: string; qty: number; costPerUnit: number }
+// A product that tracks expiry may come in several lots on one bill, one line each.
+interface Line {
+  key: number; productId: number; sku: string; name: string; qty: number; costPerUnit: number;
+  tracksExpiry: boolean; expiryDate: string; lotNo: string;
+}
+let nextKey = 1;
 const editorOpen = ref(false);
 const editing = ref<StockImport | null>(null);
 const lines = ref<Line[]>([]);
+const anyExpiry = computed(() => lines.value.some((l) => l.tracksExpiry));
 const note = ref('');
+const supplierId = ref<number | null>(null);
+const suppliers = ref<Supplier[]>([]);
 const approveNow = ref(false);
 const saving = ref(false);
 const formError = ref('');
 
 const openEditor = (row: StockImport | null) => {
   editing.value = row;
-  lines.value = row ? row.items.map((i) => ({ productId: i.productId, sku: i.sku, name: i.name, qty: i.qty, costPerUnit: i.costPerUnit ?? i.currentCost ?? 0 })) : [];
+  lines.value = row
+    ? row.items.map((i) => ({
+      key: nextKey++, productId: i.productId, sku: i.sku, name: i.name, qty: i.qty, costPerUnit: i.costPerUnit ?? i.currentCost ?? 0,
+      tracksExpiry: i.tracksExpiry, expiryDate: i.expiryDate ?? '', lotNo: i.lotNo ?? '',
+    }))
+    : [];
   note.value = row?.note ?? '';
+  supplierId.value = row?.supplier?.supplierId ?? null;
   approveNow.value = false;
+  if (!suppliers.value.length) void purchasingRepository.getSuppliers({ all: true }).then((list) => { suppliers.value = list; }).catch(() => undefined);
   formError.value = '';
   editorOpen.value = true;
 };
 
+// Picking the same product again adds a piece, except for expiry products: that is another lot.
 const addLine = (p: Product) => {
-  const line = lines.value.find((l) => l.productId === p.productId);
+  const line = !p.tracksExpiry && lines.value.find((l) => l.productId === p.productId);
   if (line) line.qty += 1;
-  else lines.value.push({ productId: p.productId, sku: p.sku, name: p.name, qty: 1, costPerUnit: p.costPrice ?? 0 });
+  else lines.value.push({
+    key: nextKey++, productId: p.productId, sku: p.sku, name: p.name, qty: 1, costPerUnit: p.costPrice ?? 0,
+    tracksExpiry: !!p.tracksExpiry, expiryDate: '', lotNo: '',
+  });
 };
 
 const save = async () => {
   saving.value = true;
   formError.value = '';
   try {
-    const items = lines.value.map((l) => ({ productId: l.productId, qty: l.qty, ...(authStore.isAdmin ? { costPerUnit: Number(l.costPerUnit) || 0 } : {}) }));
-    if (editing.value) await stockRepository.updateStockImport(editing.value.importId, { items, note: note.value || undefined });
-    else await stockRepository.createStockImport({ items, note: note.value || undefined, approveNow: approveNow.value || undefined });
+    const items = lines.value.map((l) => ({
+      productId: l.productId,
+      qty: l.qty,
+      ...(authStore.isAdmin ? { costPerUnit: Number(l.costPerUnit) || 0 } : {}),
+      ...(l.tracksExpiry ? { expiryDate: l.expiryDate || null, lotNo: l.lotNo || null } : {}),
+    }));
+    if (editing.value) await stockRepository.updateStockImport(editing.value.importId, { items, note: note.value || undefined, supplierId: supplierId.value });
+    else await stockRepository.createStockImport({ items, note: note.value || undefined, supplierId: supplierId.value, approveNow: approveNow.value || undefined });
     editorOpen.value = false;
     void load();
   } catch (err) {
@@ -205,4 +259,7 @@ const decide = async (row: StockImport, decision: 'approve' | 'reject') => {
 };
 
 onMounted(load);
+
+// Live: someone else changed this page's data.
+onLiveWork(['stock_import'], () => void load());
 </script>

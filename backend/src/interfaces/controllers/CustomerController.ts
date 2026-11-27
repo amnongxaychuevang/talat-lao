@@ -2,10 +2,10 @@ import bcrypt from 'bcryptjs';
 import userRepository from '../../infrastructure/repositories/UserRepository';
 import refreshTokenRepository from '../../infrastructure/repositories/RefreshTokenRepository';
 import { notFound } from '../../domain/errors';
-import { audit, idParam, pageParams } from './http';
+import { audit, idParam, pageParams, shopIdOf } from './http';
 
-const requireCustomer = async (userId: number) => {
-  const customer = await userRepository.getCustomer(userId);
+const requireCustomer = async (userId: number, shopId?: number) => {
+  const customer = await userRepository.getCustomer(userId, shopId);
   if (!customer) throw notFound('Customer not found');
   return customer;
 };
@@ -16,7 +16,7 @@ class CustomerController {
     try {
       const { search, page, limit } = pageParams(req.query);
       const isActive = req.query.status === 'banned' ? false : req.query.status === 'active' ? true : undefined;
-      res.json({ success: true, data: await userRepository.listCustomers({ search, page, limit, isActive }) });
+      res.json({ success: true, data: await userRepository.listCustomers({ search, page, limit, isActive, shopId: shopIdOf(req) }) });
     } catch (error) {
       next(error);
     }
@@ -24,7 +24,7 @@ class CustomerController {
 
   async get(req: any, res: any, next: any) {
     try {
-      res.json({ success: true, data: { customer: await requireCustomer(idParam(req.params.id)) } });
+      res.json({ success: true, data: { customer: await requireCustomer(idParam(req.params.id), shopIdOf(req)) } });
     } catch (error) {
       next(error);
     }

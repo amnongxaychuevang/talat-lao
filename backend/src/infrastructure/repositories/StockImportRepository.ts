@@ -1,12 +1,16 @@
+import stockMovementRepository from './StockMovementRepository';
+import type { StockMoveRef } from '../../domain/stockMoves';
 import crypto from 'crypto';
 import prisma, { Tx } from '../database/PrismaClient';
 import { notFound } from '../../domain/errors';
 import type { IStockImportRepository, ImportLine, ReviewDecision } from '../../domain/interfaces/IStockRepository';
 
 const include = {
-  items: { include: { product: { select: { productId: true, sku: true, name: true, costPrice: true } } }, orderBy: { itemId: 'asc' } },
+  items: { include: { product: { select: { productId: true, sku: true, name: true, costPrice: true, tracksExpiry: true } } }, orderBy: { itemId: 'asc' } },
   creator: { select: { userId: true, username: true } },
   approver: { select: { userId: true, username: true } },
+  supplier: { select: { supplierId: true, name: true } },
+  purchaseOrder: { select: { poId: true, poNo: true } },
 } as const;
 
 class StockImportRepository implements IStockImportRepository {
@@ -19,8 +23,9 @@ class StockImportRepository implements IStockImportRepository {
     return `IM${stamp}${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
   }
 
-  async list({ search = '', status, page = 1, limit = 20 }: { search?: string; status?: string; page?: number; limit?: number } = {}) {
+  async list({ search = '', status, shopId, page = 1, limit = 20 }: { search?: string; status?: string; shopId?: number; page?: number; limit?: number } = {}) {
     const where: any = {};
+    if (shopId) where.shopId = shopId;
     if (status) where.status = status;
     if (search) {
       where.OR = [
@@ -47,16 +52,22 @@ class StockImportRepository implements IStockImportRepository {
     return new Map(products.map((p) => [p.productId, Number(p.costPrice)]));
   }
 
-  create({ items, note, createdBy, totalCost }: { items: ImportLine[]; note?: string; createdBy: number; totalCost: number }) {
+  async trackingExpiry(productIds: number[]) {
+    const products = await prisma.product.findMany({ where: { productId: { in: productIds }, tracksExpiry: true }, select: { productId: true } });
+    return new Set(products.map((p) => p.productId));
+  }
+
+  create({ items, note, createdBy, totalCost, supplierId, poId, shopId }: { items: ImportLine[]; note?: string; createdBy: number; totalCost: number; supplierId?: number | null; poId?: number | null; shopId?: number | null }) {
     return prisma.stockImport.create({
-      data: { importNo: this.generateImportNo(), note: note || null, createdBy, totalCost, items: { create: items } },
+      data: { importNo: this.generateImportNo(), note: note || null, createdBy, totalCost, supplierId: supplierId ?? null, poId: poId ?? null, shopId: shopId ?? null, items: { create: items } },
       include,
     });
   }
 
-  update(importId: number, { items, note, totalCost }: { items?: ImportLine[]; note?: string; totalCost?: number }) {
+  update(importId: number, { items, note, totalCost, supplierId }: { items?: ImportLine[]; note?: string; totalCost?: number; supplierId?: number | null }) {
     const data: any = {};
     if (note !== undefined) data.note = note || null;
+    if (supplierId !== undefined) data.supplierId = supplierId;
     if (items) Object.assign(data, { totalCost, items: { deleteMany: {}, create: items } });
     return prisma.stockImport.update({ where: { importId }, data, include });
   }
@@ -79,8 +90,9 @@ class StockImportRepository implements IStockImportRepository {
     return { stockQty: product.stockQty, costPrice: Number(product.costPrice) };
   }
 
-  async receive(productId: number, qty: number, newCost: number, db: Tx) {
+  async receive(productId: number, qty: number, newCost: number, db: Tx, ref?: StockMoveRef) {
     await db.product.update({ where: { productId }, data: { stockQty: { increment: qty }, costPrice: newCost } });
+    await stockMovementRepository.record(productId, qty, ref, db);
   }
 }
 

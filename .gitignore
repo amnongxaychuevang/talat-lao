@@ -1,9 +1,32 @@
+# Dependencies
 node_modules/
+*/node_modules/
+
+# Environment files
 .env
+.env.*
+!.env.example
+*.env
+
+# Build outputs
 .nuxt/
 .output/
+.data/
+.nitro/
+.cache/
 dist/
+build/
+backend/dist/
+
+# Storage & Uploads
 backend/uploads/
 backend/backups/
-backend/storage
+backend/storage/
 backups/
+uploads/
+
+# Logs & OS files
+logs/
+*.log
+.DS_Store
+Thumbs.db

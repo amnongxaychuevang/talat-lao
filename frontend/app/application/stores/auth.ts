@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia';
-import type { Account, RegisterInput, Role, SessionUser } from '../../domain/models/User';
+import type { Account, RegisterInput, Role, SessionUser, ShopSummary } from '../../domain/models/User';
 import { isStaff } from '../../domain/models/User';
 import { authRepository, type Session } from '../../infrastructure/api/AuthRepository';
+import { shopRepository, type RegisterShopInput } from '../../infrastructure/api/ShopRepository';
 import { getErrorMessage } from '../../utils/errors';
 
 // Cookie lifetimes outlive the 15-min JWT on purpose: the server decides validity,
@@ -12,6 +13,8 @@ const REFRESH_MAX_AGE = 60 * 60 * 24 * 30;
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as (SessionUser & Partial<Account>) | null,
+    shops: [] as ShopSummary[],
+    activeShopId: null as number | null,
     token: null as string | null,
     loading: false,
     error: null as string | null,
@@ -22,8 +25,25 @@ export const useAuthStore = defineStore('auth', {
   getters: {
     isAuthenticated: (state) => !!state.token,
     role: (state): Role | null => state.user?.role ?? null,
-    isStaff: (state) => isStaff(state.user?.role),
-    isAdmin: (state) => state.user?.role === 'admin',
+    activeShop: (state): ShopSummary | null => {
+      if (!state.shops.length) return null;
+      return state.shops.find((s) => s.shopId === state.activeShopId) ?? state.shops[0] ?? null;
+    },
+    effectiveRole(): Role | null {
+      if (this.user?.role === 'admin') return 'admin';
+      const shopRole = this.activeShop?.memberRole;
+      if (shopRole === 'owner' || shopRole === 'manager') return 'admin';
+      if (shopRole === 'staff') return 'employee';
+      if (shopRole === 'pack_team') return 'pack_team';
+      return this.user?.role ?? null;
+    },
+    isStaff(): boolean {
+      return isStaff(this.effectiveRole);
+    },
+    isAdmin(): boolean {
+      return this.effectiveRole === 'admin';
+    },
+    isPlatformAdmin: (state) => state.user?.role === 'admin',
     isCustomer: (state) => state.user?.role === 'customer',
   },
 
@@ -45,19 +65,53 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    applySession({ token, refreshToken, user }: Session) {
+    applySession({ token, refreshToken, user }: Session, rememberMe = true) {
       this.token = token;
       this.user = user;
       this.initialized = true;
-      useCookie('auth_token', { maxAge: ACCESS_MAX_AGE }).value = token;
-      useCookie('refresh_token', { maxAge: REFRESH_MAX_AGE }).value = refreshToken;
+      useCookie('auth_token', rememberMe ? { maxAge: ACCESS_MAX_AGE } : undefined).value = token;
+      useCookie('refresh_token', rememberMe ? { maxAge: REFRESH_MAX_AGE } : undefined).value = refreshToken;
     },
 
-    async login(username: string, password: string) {
+    async login(username: string, password: string, rememberMe = true) {
       this.loading = true;
       this.error = null;
       try {
         const session = await authRepository.login(username, password);
+        this.applySession(session, rememberMe);
+        await this.fetchUser();
+        return session.user;
+      } catch (err) {
+        this.error = getErrorMessage(err);
+        throw err;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    /** Continue with Google: an existing customer signs in, a new one is created on the spot. */
+    async googleSignIn(credential: string) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const session = await authRepository.google(credential);
+        this.applySession(session);
+        await this.fetchUser();
+        return session.user;
+      } catch (err) {
+        this.error = getErrorMessage(err);
+        throw err;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    /** Continue with Facebook: an existing customer signs in, a new one is created on the spot. */
+    async facebookSignIn(accessToken: string) {
+      this.loading = true;
+      this.error = null;
+      try {
+        const session = await authRepository.facebook(accessToken);
         this.applySession(session);
         await this.fetchUser();
         return session.user;
@@ -92,6 +146,7 @@ export const useAuthStore = defineStore('auth', {
       // Take the cookie refs before awaiting: during SSR the Nuxt context is gone after an await.
       const authCookie = useCookie<string | null>('auth_token', { maxAge: ACCESS_MAX_AGE });
       const refreshCookie = useCookie<string | null>('refresh_token', { maxAge: REFRESH_MAX_AGE });
+      const activeShopCookie = useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE });
       if (!refreshCookie.value) return false;
 
       try {
@@ -100,6 +155,14 @@ export const useAuthStore = defineStore('auth', {
         this.user = user;
         authCookie.value = token;
         refreshCookie.value = refreshToken;
+        // Restore shop memberships & effectiveRole too (refresh payload only carries basic user).
+        try {
+          const me = await authRepository.getMe(token);
+          this.user = me.user;
+          this.applyShops(me.shops, activeShopCookie);
+        } catch {
+          // Non-fatal: basic user session is still valid.
+        }
         return true;
       } catch (err) {
         console.warn('Refresh token invalid/expired:', err);
@@ -111,29 +174,82 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
+    applyShops(shops: ShopSummary[], cookie?: { value: string | null }) {
+      this.shops = shops;
+      const shopCookie = cookie ?? useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE });
+      const saved = shopCookie.value ? Number(shopCookie.value) : null;
+      const valid = saved && shops.some((s) => s.shopId === saved);
+      this.activeShopId = valid ? saved : (shops[0]?.shopId ?? null);
+      if (this.activeShopId) shopCookie.value = String(this.activeShopId);
+    },
+
+    setActiveShop(shopId: number) {
+      this.activeShopId = shopId;
+      useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE }).value = String(shopId);
+    },
+
+    async registerShop(input: RegisterShopInput) {
+      const shop = await shopRepository.register(input);
+      await this.fetchUser();
+      this.setActiveShop(shop.shopId);
+      return shop;
+    },
+
     async fetchUser() {
       if (!this.token) return null;
       const nuxtApp = tryUseNuxtApp();
+      const activeShopCookie = nuxtApp
+        ? await nuxtApp.runWithContext(() => useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE }))
+        : useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE });
+      const getMe = () => (nuxtApp ? nuxtApp.runWithContext(() => authRepository.getMe(this.token!)) : authRepository.getMe(this.token!));
       this.loading = true;
       try {
-        this.user = await authRepository.getMe(this.token);
+        const me = await getMe();
+        this.user = me.user;
+        this.applyShops(me.shops, activeShopCookie);
         return this.user;
       } catch (err) {
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status === 401) {
+          const refreshed = nuxtApp
+            ? await nuxtApp.runWithContext(() => this.refreshAccessToken())
+            : await this.refreshAccessToken();
+          if (refreshed) {
+            try {
+              const me = await getMe();
+              this.user = me.user;
+              this.applyShops(me.shops, activeShopCookie);
+              return this.user;
+            } catch {
+              // Fall through to local sign-out
+            }
+          }
+          if (nuxtApp) nuxtApp.runWithContext(() => this.logout(false));
+          else this.logout(false);
+          return null;
+        }
         console.error('Failed to fetch user:', getErrorMessage(err));
-        if (nuxtApp) nuxtApp.runWithContext(() => this.logout());
-        else this.logout();
+        if (nuxtApp) nuxtApp.runWithContext(() => this.logout(false));
+        else this.logout(false);
+        return null;
       } finally {
         this.loading = false;
       }
     },
 
-    logout() {
+    logout(notifyServer = true) {
       // Revoke the refresh token server-side (best effort, fire-and-forget).
-      void authRepository.logout(useCookie<string>('refresh_token').value);
+      const refreshToken = useCookie<string>('refresh_token').value;
+      if (notifyServer && (this.token || refreshToken)) {
+        void authRepository.logout(refreshToken);
+      }
       this.user = null;
+      this.shops = [];
+      this.activeShopId = null;
       this.token = null;
       useCookie('auth_token').value = null;
       useCookie('refresh_token').value = null;
+      useCookie('active_shop_id').value = null;
     },
   },
 });

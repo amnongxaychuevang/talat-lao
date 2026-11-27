@@ -26,6 +26,8 @@ export const priceRange = (prices: number[]) => ({ min: Math.min(...prices), max
 
 // "ຂາຍດີ" on the shop front counts what sold in this many days.
 export const BEST_SELLER_DAYS = 90;
+// Only lines the customer paid for count as sold: freebies and claim replacements are not sales.
+export const SOLD_LINE_STATUSES = ['normal', 'other'] as const;
 
 /**
  * Families ranked by pieces sold (all their colours/sizes together), best first.
@@ -46,3 +48,50 @@ export function rankBestSellers<T extends { productId: number }>(
 
 // Extra photos one product may have on its product page (besides its main photo).
 export const MAX_PRODUCT_IMAGES = 8;
+
+// ─── Shop front: sort and filter the family cards ─────────────────────────
+export const SHOP_SORTS = ['recommended', 'newest', 'best_selling', 'price_asc', 'price_desc'] as const;
+export type ShopSort = (typeof SHOP_SORTS)[number];
+
+export interface ShopFilter {
+  sort?: ShopSort;
+  inStock?: boolean;
+  onSale?: boolean;
+  /** Price range in kip for the viewer's price: a card shows when any of its prices falls inside. */
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+/** What sorting and filtering need to know about a card. */
+export interface SortableGroup {
+  minPrice: number;
+  maxPrice: number;
+  inStock: boolean;
+  onSale: boolean;
+  /** When its newest colour/size was added. */
+  newestAt: number;
+  soldQty: number;
+}
+
+/**
+ * Cards that pass the filter, in the asked order. "recommended" keeps the shop's own order
+ * (category order, then name); ties in the other orders keep it too (stable sort).
+ */
+export function sortAndFilterGroups<T extends SortableGroup>(groups: T[], f: ShopFilter): T[] {
+  const kept = groups.filter((g) =>
+    (!f.inStock || g.inStock)
+    && (!f.onSale || g.onSale)
+    && (f.minPrice == null || g.maxPrice >= f.minPrice)
+    && (f.maxPrice == null || g.minPrice <= f.maxPrice));
+  const by: Record<ShopSort, ((a: T, b: T) => number) | null> = {
+    recommended: null,
+    newest: (a, b) => b.newestAt - a.newestAt,
+    best_selling: (a, b) => b.soldQty - a.soldQty,
+    price_asc: (a, b) => a.minPrice - b.minPrice,
+    price_desc: (a, b) => b.maxPrice - a.maxPrice,
+  };
+  const compare = by[f.sort ?? 'recommended'];
+  // Sold-out cards go last in every order, so the first screen is things one can buy.
+  const soldOutLast = (a: T, b: T) => Number(b.inStock) - Number(a.inStock);
+  return [...kept].sort((a, b) => soldOutLast(a, b) || (compare ? compare(a, b) : 0));
+}

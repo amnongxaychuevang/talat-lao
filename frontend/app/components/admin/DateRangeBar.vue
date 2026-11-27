@@ -1,16 +1,22 @@
 <template>
-  <div class="flex flex-wrap items-center gap-2 print:hidden">
-    <button v-for="p in presets" :key="p.key" type="button" class="btn-ghost px-2.5 text-xs" @click="apply(p.from(), p.to())">{{ $t(`range.${p.key}`) }}</button>
-    <input :value="from" type="date" class="input-field w-auto text-xs" :aria-label="$t('range.from')" @change="apply(($event.target as HTMLInputElement).value, to)" >
-    <span class="text-ink-subtle">–</span>
-    <input :value="to" type="date" class="input-field w-auto text-xs" :aria-label="$t('range.to')" @change="apply(from, ($event.target as HTMLInputElement).value)" >
+  <div class="flex items-center gap-2 shrink-0 print:hidden">
+    <button
+      v-for="p in presets"
+      :key="p.key"
+      type="button"
+      :class="[isActive(p) ? 'btn-primary' : 'btn-secondary', 'px-2.5 text-xs shrink-0 whitespace-nowrap']"
+      @click="apply(p.from(), p.to())"
+    >{{ $t(`range.${p.key}`) }}</button>
+    <input :value="from" type="date" class="input-field w-auto shrink-0 text-xs" :aria-label="$t('range.from')" @change="apply(($event.target as HTMLInputElement).value, to)" >
+    <span class="text-ink-subtle shrink-0">–</span>
+    <input :value="to" type="date" class="input-field w-auto shrink-0 text-xs" :aria-label="$t('range.to')" @change="apply(from, ($event.target as HTMLInputElement).value)" >
   </div>
 </template>
 
 <script setup lang="ts">
 import { shopToday } from '../../composables/useFormat';
 
-defineProps<{ from: string; to: string }>();
+const props = defineProps<{ from: string; to: string }>();
 const emit = defineEmits<{ (e: 'change', range: { from: string; to: string }): void }>();
 
 // Dates are shop days (Bangkok), as YYYY-MM-DD.
@@ -29,6 +35,8 @@ const presets = [
   { key: 'last_month', from: () => monthStart(lastMonthEnd()), to: () => lastMonthEnd() },
   { key: 'this_year', from: () => `${shopToday().slice(0, 4)}-01-01`, to: () => shopToday() },
 ];
+
+const isActive = (p: (typeof presets)[number]) => props.from === p.from() && props.to === p.to();
 
 const apply = (from: string, to: string) => {
   if (from && to && from <= to) emit('change', { from, to });

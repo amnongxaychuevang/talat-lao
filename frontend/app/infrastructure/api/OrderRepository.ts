@@ -1,7 +1,7 @@
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path, withQuery } from './endpoints';
 import type { ApiResponse, ListParams, Paged } from './types';
-import type { BillUpdateInput, CheckoutInput, Order, OrderActivity, OrderStatus, PosOrderInput } from '../../domain/models/Order';
+import type { BillUpdateInput, CheckoutInput, Order, OrderActivity, OrderStatus, PosOrderInput, ReturnInput } from '../../domain/models/Order';
 
 type OrderResponse = ApiResponse<{ order: Order }>;
 
@@ -30,6 +30,19 @@ export const orderRepository = {
     return res.data.order;
   },
 
+  async updateGuestDelivery(input: {
+    orderNo: string;
+    phone: string;
+    courier: string;
+    recipientName: string;
+    contactPhone?: string;
+    destinationBranch?: string;
+    shippingAddress: string;
+  }) {
+    const res = await useApiClient()<OrderResponse>(API_ENDPOINTS.orders.trackDelivery, { method: 'PUT', body: input });
+    return res.data.order;
+  },
+
   async uploadGuestSlip(orderNo: string, phone: string, file: File) {
     const form = new FormData();
     form.append('orderNo', orderNo);
@@ -52,7 +65,7 @@ export const orderRepository = {
   },
 
   // ─── Back office ──────────────────────────────────────
-  async getOrders(params: ListParams & { status?: OrderStatus; slipStatus?: string } = {}) {
+  async getOrders(params: ListParams & { status?: OrderStatus; slipStatus?: string; codPending?: '1' } = {}) {
     const res = await useApiClient()<ApiResponse<Paged<'orders', Order>>>(withQuery(API_ENDPOINTS.orders.list, params));
     return res.data;
   },
@@ -78,13 +91,26 @@ export const orderRepository = {
     return res.data.order;
   },
 
+  /** Admin: the courier handed over the cash of this delivered COD parcel. */
+  async collectCod(orderId: number) {
+    const res = await useApiClient()<OrderResponse>(path(API_ENDPOINTS.orders.codCollected, { id: orderId }), { method: 'POST' });
+    return res.data.order;
+  },
+
+  /** Goods back after delivery (admin): restock or write off per line, refund recorded. */
+  async createReturn(orderId: number, input: ReturnInput) {
+    const res = await useApiClient()<OrderResponse>(path(API_ENDPOINTS.orders.returns, { id: orderId }), { method: 'POST', body: input });
+    return res.data.order;
+  },
+
   async updateBill(orderId: number, input: BillUpdateInput) {
     const res = await useApiClient()<OrderResponse>(path(API_ENDPOINTS.orders.detail, { id: orderId }), { method: 'PUT', body: input });
     return res.data.order;
   },
 
-  async changeStatus(orderId: number, status: OrderStatus, trackingNo?: string) {
-    const res = await useApiClient()<OrderResponse>(path(API_ENDPOINTS.orders.status, { id: orderId }), { method: 'PATCH', body: { status, trackingNo } });
+  /** `refund`: cancelling a paid bill, how much goes back (default: all) and why. */
+  async changeStatus(orderId: number, status: OrderStatus, trackingNo?: string, refund?: { refundAmount: number; refundNote?: string }) {
+    const res = await useApiClient()<OrderResponse>(path(API_ENDPOINTS.orders.status, { id: orderId }), { method: 'PATCH', body: { status, trackingNo, ...refund } });
     return res.data.order;
   },
 

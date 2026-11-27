@@ -17,13 +17,15 @@ class CheckCouponUseCase {
     this.couponRepository = couponRepository;
   }
 
-  async execute(customerId: number | null, rawCode: string, items: CartLine[]) {
+  /** `phone`: a guest's number, for per-buyer and first-order limits (a customer is known by account). */
+  async execute(customerId: number | null, rawCode: string, items: CartLine[], phone?: string | null) {
     const code = normalizeCode(rawCode);
     return this.orderRepository.transaction(async (tx) => {
-      const { priced } = await priceLines(items, customerId, this, tx);
+      const { priced, byCategory } = await priceLines(items, customerId, this, tx);
       const { subtotal } = billTotals(priced, 0, 0);
       const coupon = await this.couponRepository.findByCode(code, tx);
-      return { code, subtotal, ...couponDiscount(coupon, subtotal) };
+      const history = coupon ? await this.couponRepository.buyerHistory(coupon.couponId, { customerId, phone }, tx) : { uses: 0, orders: 0 };
+      return { code, subtotal, ...couponDiscount(coupon, { subtotal, byCategory, buyerUses: history.uses, buyerHasOrders: history.orders > 0 }) };
     });
   }
 }

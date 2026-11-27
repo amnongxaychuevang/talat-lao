@@ -1,7 +1,8 @@
+import type { StockMoveRef } from '../../../domain/stockMoves';
 import { fail } from '../../../domain/errors';
 import { unitPriceFor, activePromoPrice } from '../../../domain/pricing';
 import { qtyByProduct, OrderItemStatus } from '../../../domain/orderRules';
-import { shippingFee } from '../../../domain/shipping';
+import { shippingFee, shippingFor } from '../../../domain/shipping';
 import type { Tx } from '../../../domain/interfaces/Transaction';
 import type { IOrderRepository } from '../../../domain/interfaces/IOrderRepository';
 import type { IPricingRepository } from '../../../domain/interfaces/IPricingRepository';
@@ -45,7 +46,13 @@ export async function priceLines(
       status: 'normal' as OrderItemStatus,
     };
   });
-  return { priced, merged };
+  // Goods total per category, for a coupon limited to one category.
+  const byCategory = new Map<number | null, number>();
+  for (const line of priced) {
+    const category = products.get(line.productId).categoryId ?? null;
+    byCategory.set(category, (byCategory.get(category) ?? 0) + line.unitPrice * line.qty);
+  }
+  return { priced, merged, byCategory };
 }
 
 /** Takes the pieces out of stock and prices every line (see priceLines). */
@@ -54,14 +61,17 @@ export async function takeAndPrice(
   customerId: number | null,
   deps: { orderRepository: IOrderRepository; pricingRepository: IPricingRepository },
   tx: Tx,
+  ref?: StockMoveRef,
 ) {
   const { priced, merged } = await priceLines(lines, customerId, deps, tx);
-  await deps.orderRepository.moveStock(merged, tx);
+  await deps.orderRepository.moveStock(merged, tx, ref);
   return priced;
 }
 
-export async function quoteShipping(shippingRepository: IShippingRepository, courier: string, pieces: number, tx: Tx) {
+/** Shipping for a bill; paid on delivery adds the courier's COD fee (and needs a courier that collects cash). */
+export async function quoteShipping(shippingRepository: IShippingRepository, courier: string, pieces: number, tx: Tx, cod = false) {
   const rate = await shippingRepository.find(courier, tx);
   if (!rate || !rate.isActive) throw fail('Selected courier is not available');
-  return shippingFee(rate, pieces);
+  if (cod && !rate.codEnabled) throw fail('This courier does not collect cash on delivery');
+  return shippingFor(rate, pieces, cod);
 }

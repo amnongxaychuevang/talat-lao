@@ -22,8 +22,9 @@ export const couponRepository = {
   },
 
   /** Priced by the server for this cart and buyer; nothing is reserved. */
-  async checkCoupon(code: string, items: CartLine[]) {
-    const res = await useApiClient()<ApiResponse<CouponCheck>>(API_ENDPOINTS.coupons.check, { method: 'POST', body: { code, items } });
+  /** `phone`: a guest's number, for per-buyer and first-order limits. */
+  async checkCoupon(code: string, items: CartLine[], phone?: string) {
+    const res = await useApiClient()<ApiResponse<CouponCheck>>(API_ENDPOINTS.coupons.check, { method: 'POST', body: { code, items, phone: phone || undefined } });
     return res.data;
   },
 };
