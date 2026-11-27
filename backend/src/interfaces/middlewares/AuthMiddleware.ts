@@ -82,9 +82,56 @@ const AuthMiddleware = {
     const decoded = decode(req.headers.authorization);
     if (!decoded) return res.status(401).json({ success: false, message: 'Invalid or expired token' });
     prisma.user
-      .findUnique({ where: { userId: Number(decoded.userId) }, select: { isActive: true, role: true } })
+      .findUnique({
+        where: { userId: Number(decoded.userId) },
+        select: {
+          userId: true,
+          isActive: true,
+          role: true,
+          shopMemberships: {
+            where: { isActive: true, shop: { deletedAt: null, isActive: true } },
+            select: { shopId: true, role: true },
+            orderBy: { shopId: 'asc' },
+          },
+        },
+      })
       .then((user) => {
-        if (user?.isActive) req.user = { userId: Number(decoded.userId), role: user.role };
+        if (user?.isActive) {
+          const rawShop = req.headers['x-shop-id'] ?? req.query.shopId;
+          const requestedStr = rawShop !== undefined ? String(rawShop).trim() : '';
+          const requestedId = /^\d+$/.test(requestedStr) ? Number(requestedStr) : null;
+          const shopIds = user.shopMemberships.map((m) => m.shopId);
+
+          let shopId: number | undefined;
+          let shopRole: string | undefined;
+
+          if (user.role === 'admin') {
+            if (requestedStr === 'all') {
+              shopId = undefined;
+              shopRole = 'owner';
+            } else if (requestedId && requestedId > 0) {
+              shopId = requestedId;
+              shopRole = 'owner';
+            } else {
+              shopId = user.shopMemberships[0]?.shopId ?? 1;
+              shopRole = user.shopMemberships[0]?.role ?? 'owner';
+            }
+          } else if (requestedId && requestedId > 0) {
+            const match = user.shopMemberships.find((m) => m.shopId === requestedId);
+            if (match) {
+              shopId = match.shopId;
+              shopRole = match.role;
+            } else {
+              shopId = user.shopMemberships[0]?.shopId;
+              shopRole = user.shopMemberships[0]?.role;
+            }
+          } else {
+            shopId = user.shopMemberships[0]?.shopId;
+            shopRole = user.shopMemberships[0]?.role;
+          }
+
+          req.user = { userId: Number(decoded.userId), role: user.role, shopId, shopRole, shopIds };
+        }
         next();
       })
       .catch(next);

@@ -115,113 +115,110 @@
     </section>
 
     <AppModal v-model:open="modalOpen" :title="editing ? $t('product.edit') : $t('product.add')" size="lg">
-      <form id="product-form" class="flex flex-col gap-4 max-h-[78vh] overflow-y-auto px-0.5 pr-1.5" @submit.prevent="save">
+      <form id="product-form" class="flex flex-col gap-3.5 max-h-[75vh] overflow-y-auto px-1 pr-2" @submit.prevent="save">
         <p v-if="editing && !authStore.isAdmin" class="rounded border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">{{ $t('product.employee_rename_only') }}</p>
 
         <!-- Section 1: ຂໍ້ມູນພື້ນຖານສິນຄ້າ (Basic Information) -->
-        <div class="rounded-xl border border-line bg-surface p-4 flex flex-col gap-3">
-          <div class="flex items-center gap-2 border-b border-line pb-2">
-            <AppIcon name="box" class="h-4 w-4 text-primary" />
-            <span class="text-sm font-bold text-ink">{{ $t('product.sec_basic') }}</span>
-          </div>
+        <div class="flex items-center gap-2 pt-1 pb-1 border-b border-line text-ink">
+          <AppIcon name="box" class="h-4 w-4 text-primary" />
+          <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_basic') }}</span>
+        </div>
 
-          <!-- Bilingual Names: Lao & English side by side -->
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold flex items-center justify-between">
-                <span>{{ $t('product.name_lo') }} <span class="text-danger">*</span></span>
-              </span>
-              <input v-model.trim="form.name" class="input-field" required maxlength="200" :placeholder="$t('product.name_lo')">
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.name_en') }}</span>
-              <input v-model.trim="form.nameEn" class="input-field" maxlength="200" lang="en" :placeholder="form.name || $t('product.name_en')">
-            </label>
-          </div>
+        <!-- Bilingual Names: Lao & English side by side -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold flex items-center justify-between">
+              <span>{{ $t('product.name_lo') }} <span class="text-danger">*</span></span>
+            </span>
+            <input v-model.trim="form.name" class="input-field" required maxlength="200" :placeholder="$t('product.name_lo')">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.name_en') }}</span>
+            <input v-model.trim="form.nameEn" class="input-field" maxlength="200" lang="en" :placeholder="form.name || $t('product.name_en')">
+          </label>
+        </div>
 
-          <!-- Category & Brand side by side -->
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.category') }}</span>
-              <select v-model="form.categoryId" class="input-field" :disabled="lockOthers">
-                <option :value="null">—</option>
-                <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
-              </select>
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.brand') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
-              <input v-model.trim="form.brand" class="input-field" maxlength="100" list="brand-list" :disabled="lockOthers">
-              <datalist id="brand-list"><option v-for="b in brands" :key="b" :value="b" /></datalist>
-            </label>
-          </div>
+        <!-- Category & Brand side by side -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.category') }}</span>
+            <select v-model="form.categoryId" class="input-field" :disabled="lockOthers">
+              <option :value="null">—</option>
+              <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.brand') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
+            <input v-model.trim="form.brand" class="input-field" maxlength="100" list="brand-list" :disabled="lockOthers">
+            <datalist id="brand-list"><option v-for="b in brands" :key="b" :value="b" /></datalist>
+          </label>
         </div>
 
         <!-- Section 2: ລະຫັດສິນຄ້າ, ລາຄາ ແລະ ຄຸນລັກສະນະ -->
-        <div class="rounded-xl border border-line bg-surface p-4 flex flex-col gap-3">
-          <div class="flex items-center gap-2 border-b border-line pb-2">
-            <AppIcon name="tag" class="h-4 w-4 text-primary" />
-            <span class="text-sm font-bold text-ink">{{ $t('product.sec_pricing') }}</span>
-          </div>
+        <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
+          <AppIcon name="tag" class="h-4 w-4 text-primary" />
+          <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_pricing') }}</span>
+        </div>
 
-          <!-- SKU & Barcode side by side -->
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.sku') }}</span>
-              <input v-model.trim="form.sku" class="input-field font-mono" maxlength="60" :placeholder="$t('product.sku_auto_hint')" :disabled="lockOthers">
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.barcode') }}</span>
-              <input v-model.trim="form.barcode" class="input-field font-mono" maxlength="64" inputmode="numeric" :placeholder="$t('product.barcode_hint')" :disabled="lockOthers">
-            </label>
-          </div>
+        <!-- SKU & Barcode side by side -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.sku') }}</span>
+            <input v-model.trim="form.sku" class="input-field font-mono" maxlength="60" :placeholder="$t('product.sku_auto_hint')" :disabled="lockOthers">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.barcode') }}</span>
+            <input v-model.trim="form.barcode" class="input-field font-mono" maxlength="64" inputmode="numeric" :placeholder="$t('product.barcode_hint')" :disabled="lockOthers">
+          </label>
+        </div>
 
-          <!-- Standard Price & Size side by side -->
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
+        <!-- Standard Price & Size side by side with formatted money preview -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1">
+            <div class="flex items-center justify-between">
               <span class="text-sm font-semibold">{{ $t('product.price') }} <span class="text-danger">*</span></span>
-              <input v-model.number="form.standardPrice" type="number" min="0" step="0.01" class="input-field tnum" required :disabled="lockOthers">
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.size') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
-              <input v-model.trim="form.size" class="input-field" maxlength="50" :disabled="lockOthers">
-            </label>
-          </div>
+              <span v-if="form.standardPrice" class="text-xs font-bold text-primary tnum">{{ f.money(form.standardPrice) }}</span>
+            </div>
+            <input v-model.number="form.standardPrice" type="number" min="0" step="0.01" class="input-field tnum" required :disabled="lockOthers">
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="text-sm font-semibold">{{ $t('product.size') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
+            <input v-model.trim="form.size" class="input-field" maxlength="50" :disabled="lockOthers">
+          </label>
+        </div>
 
-          <!-- Bilingual Colors: Lao & English side by side -->
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.color_lo') }}</span>
-              <input v-model.trim="form.color" class="input-field" maxlength="50" :disabled="lockOthers">
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.color_en') }}</span>
-              <input v-model.trim="form.colorEn" class="input-field" maxlength="50" :placeholder="$t('product.color_en_auto')" :disabled="lockOthers">
-            </label>
-          </div>
+        <!-- Bilingual Colors: Lao & English side by side -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.color_lo') }}</span>
+            <input v-model.trim="form.color" class="input-field" maxlength="50" :disabled="lockOthers">
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.color_en') }}</span>
+            <input v-model.trim="form.colorEn" class="input-field" maxlength="50" :placeholder="$t('product.color_en_auto')" :disabled="lockOthers">
+          </label>
         </div>
 
         <!-- Section 3: ລາຍລະອຽດສິນຄ້າ (Descriptions) -->
-        <div class="rounded-xl border border-line bg-surface p-4 flex flex-col gap-3">
-          <div class="flex items-center gap-2 border-b border-line pb-2">
-            <AppIcon name="file-text" class="h-4 w-4 text-primary" />
-            <span class="text-sm font-bold text-ink">{{ $t('product.sec_details') }}</span>
-          </div>
+        <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
+          <AppIcon name="file-text" class="h-4 w-4 text-primary" />
+          <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_details') }}</span>
+        </div>
 
-          <!-- Bilingual Descriptions: Lao & English side by side on desktop -->
-          <div class="grid gap-3 sm:grid-cols-2">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.description_lo') }}</span>
-              <textarea v-model="form.description" rows="3" class="input-field" maxlength="5000" :placeholder="$t('product.description_hint')" :disabled="lockOthers" />
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('product.description_en') }}</span>
-              <textarea v-model="form.descriptionEn" rows="3" class="input-field" maxlength="5000" lang="en" :placeholder="$t('product.description_en_hint')" :disabled="lockOthers" />
-            </label>
-          </div>
+        <!-- Bilingual Descriptions: Lao & English side by side on desktop (rows=2 for compact height) -->
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.description_lo') }}</span>
+            <textarea v-model="form.description" rows="2" class="input-field resize-y" maxlength="5000" :placeholder="$t('product.description_hint')" :disabled="lockOthers" />
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('product.description_en') }}</span>
+            <textarea v-model="form.descriptionEn" rows="2" class="input-field resize-y" maxlength="5000" lang="en" :placeholder="$t('product.description_en_hint')" :disabled="lockOthers" />
+          </label>
         </div>
 
         <!-- Section 4: ການຕິດຕາມວັນໝົດອາຍຸ (Expiry Tracking) -->
-        <div class="rounded-xl border border-line bg-surface p-4 flex flex-col gap-3">
+        <div class="flex flex-col gap-2 pt-1">
           <label class="flex items-start gap-2.5 text-sm cursor-pointer select-none">
             <input v-model="form.tracksExpiry" type="checkbox" class="mt-0.5 rounded text-primary focus:ring-primary h-4 w-4" :disabled="lockOthers">
             <div class="flex flex-col">
@@ -231,7 +228,7 @@
           </label>
 
           <!-- Conditionally reveal 2 fields: ວັນທີຜະລິດ ແລະ ວັນທີໝົດອາຍຸ -->
-          <div v-if="form.tracksExpiry" class="grid gap-3 sm:grid-cols-2 p-3 rounded-lg bg-surface-2 border border-line mt-1">
+          <div v-if="form.tracksExpiry" class="grid gap-3 sm:grid-cols-2 p-3 rounded-lg bg-surface-2 border border-line">
             <label class="flex flex-col gap-1.5">
               <span class="text-sm font-semibold flex items-center gap-1.5">
                 <AppIcon name="calendar" class="h-3.5 w-3.5 text-ink-muted" />
@@ -251,29 +248,32 @@
           </div>
         </div>
 
-        <!-- Section 5: ຕົ້ນທຶນ ແລະ ສະຕັອກ (Admin only) -->
+        <!-- Section 5: ຕົ້ນທຶນ ແລະ ສະຕັອກ (Admin only) with formatted preview -->
         <template v-if="authStore.isAdmin">
-          <div class="rounded-xl border border-line bg-surface p-4 flex flex-col gap-3">
-            <div class="flex items-center gap-2 border-b border-line pb-2">
-              <AppIcon name="layers" class="h-4 w-4 text-primary" />
-              <span class="text-sm font-bold text-ink">{{ $t('product.sec_inventory') }}</span>
-            </div>
-            <div class="grid gap-3 sm:grid-cols-2">
-              <label class="flex flex-col gap-1.5">
+          <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
+            <AppIcon name="layers" class="h-4 w-4 text-primary" />
+            <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_inventory') }}</span>
+          </div>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold">{{ $t('product.cost') }}</span>
-                <input v-model.number="form.costPrice" type="number" min="0" step="0.01" class="input-field tnum">
-              </label>
-              <label class="flex flex-col gap-1.5">
+                <span v-if="form.costPrice" class="text-xs font-semibold text-ink-muted tnum">{{ f.money(form.costPrice) }}</span>
+              </div>
+              <input v-model.number="form.costPrice" type="number" min="0" step="0.01" class="input-field tnum">
+            </label>
+            <label class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
                 <span class="text-sm font-semibold">{{ $t('product.stock') }}</span>
-                <input v-model.number="form.stockQty" type="number" min="0" class="input-field tnum">
-                <span class="text-xs text-ink-subtle">{{ $t('product.stock_hint') }}</span>
-              </label>
-            </div>
+                <span v-if="form.stockQty" class="text-xs font-semibold text-ink-muted tnum">{{ f.number(form.stockQty) }}</span>
+              </div>
+              <input v-model.number="form.stockQty" type="number" min="0" class="input-field tnum">
+            </label>
           </div>
 
           <!-- Section 6: ໂປຣໂມຊັ່ນ -->
-          <fieldset class="rounded-xl border border-line bg-surface p-4 grid gap-3 sm:grid-cols-3">
-            <legend class="px-2 text-sm font-bold text-ink flex items-center gap-1.5">
+          <fieldset class="rounded-lg border border-line p-3 grid gap-3 sm:grid-cols-3">
+            <legend class="px-1.5 text-xs font-bold text-ink flex items-center gap-1">
               <AppIcon name="tag" class="h-3.5 w-3.5 text-warning" />
               {{ $t('product.promo_title') }}
               <span class="text-xs font-normal text-ink-subtle">({{ $t('product.promo_hint') }})</span>
@@ -301,41 +301,55 @@
             </div>
           </fieldset>
 
-          <!-- Section 7: ຮູບສິນຄ້າ -->
-          <div class="rounded-xl border border-line bg-surface p-4 flex flex-col gap-2">
-            <span class="text-sm font-bold text-ink flex items-center gap-2 border-b border-line pb-2">
+          <!-- Section 7: ຮູບສິນຄ້າ (Multiple photos supported for both Create & Edit) -->
+          <div class="flex flex-col gap-2 pt-1">
+            <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
               <AppIcon name="image" class="h-4 w-4 text-primary" />
-              {{ $t('product.sec_photos') }}
-              <span v-if="editing" class="font-normal text-ink-subtle tnum text-xs">({{ $t('product.gallery_count', { count: photos.length, max: MAX_PHOTOS }) }})</span>
-            </span>
+              <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_photos') }}</span>
+              <span class="font-normal text-ink-subtle tnum text-xs">({{ $t('product.gallery_count', { count: totalGalleryCount, max: MAX_PHOTOS }) }})</span>
+            </div>
             <div class="flex flex-wrap items-start gap-2 pt-1">
-              <label class="relative w-20 h-20 rounded border-2 border-primary overflow-hidden bg-surface-2 flex flex-col items-center justify-center text-xs text-ink-muted cursor-pointer hover:opacity-90" :title="$t('product.main_photo_pick')">
+              <label class="relative w-16 h-16 rounded border-2 border-primary overflow-hidden bg-surface-2 flex flex-col items-center justify-center text-xs text-ink-muted cursor-pointer hover:opacity-90 shrink-0" :title="$t('product.main_photo_pick')">
                 <img v-if="mainPreview" :src="mainPreview" alt="" class="w-full h-full object-cover">
-                <template v-else><AppIcon name="image" class="h-5 w-5" />{{ $t('product.main_photo_pick') }}</template>
-                <span class="absolute bottom-0 inset-x-0 bg-primary text-white text-[10px] font-semibold text-center leading-4">{{ $t('product.main_photo') }}</span>
+                <template v-else><AppIcon name="image" class="h-5 w-5" /><span class="text-[9px]">{{ $t('product.main_photo_pick') }}</span></template>
+                <span class="absolute bottom-0 inset-x-0 bg-primary text-white text-[9px] font-semibold text-center leading-3.5">{{ $t('product.main_photo') }}</span>
                 <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" @change="pickImage">
               </label>
+
+              <!-- Extra photos for existing product -->
               <template v-if="editing">
-                <span class="self-stretch w-px bg-line mx-1" aria-hidden="true" />
-                <div v-for="p in photos" :key="p.imageId!" class="relative w-20 h-20 rounded border border-line overflow-hidden bg-surface-2">
+                <div v-for="p in photos" :key="p.imageId!" class="relative w-16 h-16 rounded border border-line overflow-hidden bg-surface-2 shrink-0">
                   <img :src="thumb(p.url)!" alt="" class="w-full h-full object-cover" loading="lazy">
-                  <button type="button" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-danger text-white flex items-center justify-center" :aria-label="$t('common.delete')" @click="removePhoto(p.imageId!)">
-                    <AppIcon name="close" class="h-3.5 w-3.5" />
+                  <button type="button" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-danger text-white flex items-center justify-center shadow" :aria-label="$t('common.delete')" @click="removePhoto(p.imageId!)">
+                    <AppIcon name="close" class="h-3 w-3" />
                   </button>
                 </div>
-                <label v-if="photos.length < MAX_PHOTOS" :class="['w-20 h-20 rounded border-2 border-dashed border-line-strong flex flex-col items-center justify-center text-xs text-ink-muted cursor-pointer hover:border-primary', uploadingPhotos ? 'opacity-50 pointer-events-none' : '']">
-                  <AppIcon name="plus" class="h-5 w-5" />{{ uploadingPhotos ? $t('common.saving') : $t('product.gallery_add') }}
-                  <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" @change="addPhotos">
-                </label>
               </template>
+
+              <!-- Extra photos for new product (pending preview) -->
+              <template v-else>
+                <div v-for="(p, idx) in pendingPhotos" :key="idx" class="relative w-16 h-16 rounded border border-line overflow-hidden bg-surface-2 shrink-0">
+                  <img :src="p.preview" alt="" class="w-full h-full object-cover">
+                  <button type="button" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-danger text-white flex items-center justify-center shadow" :aria-label="$t('common.delete')" @click="removePendingPhoto(idx)">
+                    <AppIcon name="close" class="h-3 w-3" />
+                  </button>
+                </div>
+              </template>
+
+              <!-- Add extra photos button -->
+              <label v-if="totalGalleryCount < MAX_PHOTOS" :class="['w-16 h-16 rounded border-2 border-dashed border-line-strong flex flex-col items-center justify-center text-xs text-ink-muted cursor-pointer hover:border-primary shrink-0', uploadingPhotos ? 'opacity-50 pointer-events-none' : '']">
+                <AppIcon name="plus" class="h-5 w-5" />
+                <span class="text-[9px]">{{ uploadingPhotos ? $t('common.saving') : $t('product.gallery_add') }}</span>
+                <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" @change="addPhotos">
+              </label>
             </div>
-            <span class="text-xs text-ink-subtle">{{ editing ? $t('product.photos_hint') : $t('product.photos_hint_new') }}</span>
+            <span class="text-[11px] text-ink-subtle">{{ $t('product.photos_hint') }}</span>
           </div>
         </template>
         <p v-else-if="!editing" class="text-xs text-ink-subtle">{{ $t('product.employee_create_hint') }}</p>
 
         <!-- Active status toggle -->
-        <label v-if="!lockOthers" class="flex items-center gap-2 text-sm p-3 rounded-xl bg-surface border border-line cursor-pointer select-none">
+        <label v-if="!lockOthers" class="flex items-center gap-2 text-sm pt-2 cursor-pointer select-none">
           <input v-model="form.isActive" type="checkbox" class="rounded text-primary focus:ring-primary h-4 w-4">
           <span class="font-medium text-ink">{{ $t('product.on_sale') }}</span>
         </label>
@@ -521,6 +535,8 @@ const openCreate = () => {
   editing.value = null;
   Object.assign(form, empty());
   image.value = null;
+  pendingPhotos.value.forEach((p) => URL.revokeObjectURL(p.preview));
+  pendingPhotos.value = [];
   formError.value = '';
   modalOpen.value = true;
 };
@@ -535,15 +551,24 @@ const openEdit = (p: Product) => {
     descriptionEn: p.descriptionEn ?? '',
   });
   image.value = null;
+  pendingPhotos.value.forEach((p) => URL.revokeObjectURL(p.preview));
+  pendingPhotos.value = [];
   formError.value = '';
   if (authStore.isAdmin) void loadPhotos(p.productId);
   modalOpen.value = true;
 };
 
 // ── Extra photos (product page) ──
+interface PendingPhoto {
+  file: File;
+  preview: string;
+}
 const MAX_PHOTOS = 8;
 const photos = ref<ProductPhoto[]>([]);
+const pendingPhotos = ref<PendingPhoto[]>([]);
+const totalGalleryCount = computed(() => (editing.value ? photos.value.length : pendingPhotos.value.length));
 const uploadingPhotos = ref(false);
+
 const loadPhotos = async (productId: number) => {
   photos.value = [];
   try {
@@ -553,21 +578,41 @@ const loadPhotos = async (productId: number) => {
     // The editor still works without the photo strip.
   }
 };
+
 const addPhotos = async (e: Event) => {
   const input = e.target as HTMLInputElement;
-  const files = [...(input.files ?? [])].slice(0, MAX_PHOTOS - photos.value.length);
-  if (!editing.value || !files.length) return;
-  uploadingPhotos.value = true;
-  try {
-    // One at a time: each answer is the product's photos as they are now.
-    for (const file of files) photos.value = await catalogRepository.addProductPhoto(editing.value.productId, file);
-  } catch (err) {
-    void dialog.error(getErrorMessage(err));
-  } finally {
-    uploadingPhotos.value = false;
+  const currentCount = editing.value ? photos.value.length : pendingPhotos.value.length;
+  const files = [...(input.files ?? [])].slice(0, MAX_PHOTOS - currentCount);
+  if (!files.length) return;
+
+  if (editing.value) {
+    uploadingPhotos.value = true;
+    try {
+      // One at a time: each answer is the product's photos as they are now.
+      for (const file of files) photos.value = await catalogRepository.addProductPhoto(editing.value.productId, file);
+    } catch (err) {
+      void dialog.error(getErrorMessage(err));
+    } finally {
+      uploadingPhotos.value = false;
+      input.value = '';
+    }
+  } else {
+    for (const file of files) {
+      pendingPhotos.value.push({
+        file,
+        preview: URL.createObjectURL(file),
+      });
+    }
     input.value = '';
   }
 };
+
+const removePendingPhoto = (idx: number) => {
+  const p = pendingPhotos.value[idx];
+  if (p) URL.revokeObjectURL(p.preview);
+  pendingPhotos.value.splice(idx, 1);
+};
+
 const removePhoto = async (imageId: number) => {
   if (!editing.value) return;
   try {
@@ -620,6 +665,17 @@ const save = async () => {
       ? await catalogRepository.updateProduct(editing.value.productId, input)
       : await catalogRepository.createProduct(input);
     if (image.value && authStore.isAdmin) product = await catalogRepository.uploadProductImage(product.productId, image.value);
+    if (!editing.value && pendingPhotos.value.length && authStore.isAdmin) {
+      for (const p of pendingPhotos.value) {
+        try {
+          await catalogRepository.addProductPhoto(product.productId, p.file);
+        } catch (err) {
+          console.error('Failed to upload extra photo:', err);
+        }
+      }
+      pendingPhotos.value.forEach((p) => URL.revokeObjectURL(p.preview));
+      pendingPhotos.value = [];
+    }
     modalOpen.value = false;
     void load();
     void loadBrands();
