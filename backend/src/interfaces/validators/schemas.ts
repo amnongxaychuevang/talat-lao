@@ -133,7 +133,7 @@ export const categoryCreateSchema = z.object({
 export const categoryUpdateSchema = categoryCreateSchema.partial();
 
 export const productCreateSchema = z.object({
-  sku: text(60).min(1, "SKU is required"),
+  sku: text(60).optional().transform((v) => (v === undefined ? undefined : v?.trim() || undefined)),
   name: text(200).min(1, "Name is required"),
   nameEn: text(200).nullable().optional(),
   // Optional; empty clears it.

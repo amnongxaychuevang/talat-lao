@@ -120,7 +120,7 @@
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('product.sku') }}</span>
-            <input v-model.trim="form.sku" class="input-field font-mono" required maxlength="60" :disabled="lockOthers" >
+            <input v-model.trim="form.sku" class="input-field font-mono" maxlength="60" :placeholder="$t('product.sku_auto_hint')" :disabled="lockOthers" >
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('product.barcode') }}</span>
@@ -128,12 +128,12 @@
           </label>
         </div>
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('product.name') }}</span>
+          <span class="text-sm font-semibold">{{ $t('product.name_lo') }}</span>
           <input v-model.trim="form.name" class="input-field" required maxlength="200" >
         </label>
         <!-- English shop: shown when the visitor picks EN; empty = the Lao name -->
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('product.name_en') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
+          <span class="text-sm font-semibold">{{ $t('product.name_en') }}</span>
           <input v-model.trim="form.nameEn" class="input-field" maxlength="200" lang="en" :placeholder="form.name" >
         </label>
         <label class="flex flex-col gap-1.5">
@@ -172,7 +172,7 @@
           <textarea v-model="form.description" rows="4" class="input-field" maxlength="5000" :placeholder="$t('product.description_hint')" :disabled="lockOthers" />
         </label>
         <label class="flex flex-col gap-1.5 sm:col-span-2">
-          <span class="text-sm font-semibold">{{ $t('product.description_en') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
+          <span class="text-sm font-semibold">{{ $t('product.description_en') }}</span>
           <textarea v-model="form.descriptionEn" rows="4" class="input-field" maxlength="5000" lang="en" :placeholder="$t('product.description_en_hint')" :disabled="lockOthers" />
         </label>
         <!-- Optional per product: food, cosmetics, medicine… -->
@@ -266,7 +266,7 @@
             <input v-model.trim="bulkShared.name" class="input-field" required maxlength="200">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('product.name_en') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
+            <span class="text-sm font-semibold">{{ $t('product.name_en') }}</span>
             <input v-model.trim="bulkShared.nameEn" class="input-field" maxlength="200" lang="en" :placeholder="bulkShared.name">
           </label>
           <label class="flex flex-col gap-1.5">
@@ -509,7 +509,7 @@ const save = async () => {
     if (lockOthers.value) input = { name: form.name, nameEn: form.nameEn || null };
     else {
       input = {
-        sku: form.sku, barcode: form.barcode || null, name: form.name, nameEn: form.nameEn || null, brand: form.brand || null, tracksExpiry: form.tracksExpiry, categoryId: form.categoryId, color: form.color, colorEn: form.colorEn || null, size: form.size,
+        sku: form.sku.trim() || undefined, barcode: form.barcode || null, name: form.name, nameEn: form.nameEn || null, brand: form.brand || null, tracksExpiry: form.tracksExpiry, categoryId: form.categoryId, color: form.color, colorEn: form.colorEn || null, size: form.size,
         description: form.description.trim() || null, descriptionEn: form.descriptionEn.trim() || null, standardPrice: form.standardPrice, isActive: form.isActive,
       };
       if (authStore.isAdmin) {

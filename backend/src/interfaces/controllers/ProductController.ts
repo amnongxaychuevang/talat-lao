@@ -433,6 +433,14 @@ class ProductController {
       }
       checkPromotion(data, data);
       data.colorEn = resolveColorEn(data.color, data.colorEn);
+      if (!data.sku || typeof data.sku !== 'string' || !data.sku.trim()) {
+        const prefix = 'TL';
+        let candidate = `${prefix}-${Date.now().toString(36).slice(-4).toUpperCase()}${Math.floor(100 + Math.random() * 900)}`;
+        while (await productRepository.findBySku(candidate)) {
+          candidate = `${prefix}-${Date.now().toString(36).slice(-4).toUpperCase()}${Math.floor(100 + Math.random() * 900)}`;
+        }
+        data.sku = candidate;
+      }
       const product = await productRepository.create(data);
       if (product.stockQty > 0) await stockMovementRepository.record(product.productId, product.stockQty, { reason: 'opening', userId: req.user.userId });
       audit(req, 'create', 'product', product.productId, data);

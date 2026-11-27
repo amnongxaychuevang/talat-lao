@@ -520,7 +520,9 @@
     "color_en": "Colour (English)",
     "color_en_auto": "Empty = filled in for you",
     "barcode": "Barcode",
-    "barcode_hint": "Optional (maker’s EAN)"
+    "barcode_hint": "Optional (maker’s EAN)",
+    "name_lo": "Product Name (Lao)",
+    "sku_auto_hint": "Empty = Auto-generated"
   },
   "category": {
     "search_placeholder": "Search categories",

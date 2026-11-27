@@ -520,7 +520,9 @@
     "color_en": "ສີ (English)",
     "color_en_auto": "ປະວ່າງ = ລະບົບໃສ່ໃຫ້",
     "barcode": "ບາໂຄດ",
-    "barcode_hint": "ບໍ່ບັງຄັບ (EAN ຈາກໂຮງງານ)"
+    "barcode_hint": "ບໍ່ບັງຄັບ (EAN ຈາກໂຮງງານ)",
+    "name_lo": "ຊື່ສິນຄ້າ (ພາສາລາວ)",
+    "sku_auto_hint": "ປະວ່າງ = ລະບົບສ້າງໃຫ້ອັດຕະໂນມັດ"
   },
   "category": {
     "search_placeholder": "ຄົ້ນຫາໝວດໝູ່",
