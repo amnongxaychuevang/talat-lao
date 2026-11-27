@@ -51,7 +51,8 @@ export class ShopController {
 
   async uploadImage(req: any, res: any, next: any) {
     try {
-      const url = await saveShopImage(req.file.buffer, req.file.mimetype);
+      const sid = req.user?.shopId || (req.params?.id ? parseInt(req.params.id, 10) : undefined);
+      const url = await saveShopImage(req.file.buffer, req.file.mimetype, sid, 'branding');
       res.json({ success: true, data: { url } });
     } catch (error) {
       next(error);

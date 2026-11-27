@@ -357,7 +357,8 @@ class ProductController {
       if (!product || (sid && product.shopId !== sid)) throw notFound('Product not found');
       const count = await productRepository.countImages(productId);
       if (count >= MAX_PRODUCT_IMAGES) throw fail(`A product can have at most ${MAX_PRODUCT_IMAGES} extra photos`);
-      saved = await saveProductImage(req.file.buffer, req.file.mimetype);
+      const targetShopId = product.shopId ?? (sid || undefined);
+      saved = await saveProductImage(req.file.buffer, req.file.mimetype, targetShopId);
       const image = await productRepository.addImage(productId, saved, count);
       audit(req, 'create', 'product_image', image.imageId, { productId, url: saved });
       res.status(201).json({ success: true, data: { images: await productRepository.imagesOf(productId) } });
@@ -486,7 +487,8 @@ class ProductController {
       const before = await productRepository.findById(productId);
       const sid = shopIdOf(req);
       if (!before || (sid && before.shopId !== sid)) throw notFound('Product not found');
-      saved = await saveProductImage(req.file.buffer, req.file.mimetype);
+      const targetShopId = before.shopId ?? (sid || undefined);
+      saved = await saveProductImage(req.file.buffer, req.file.mimetype, targetShopId);
       const product = await productRepository.update(productId, { imageUrl: saved });
       await removePublicFile(before.imageUrl);
       res.json({ success: true, data: { product: presentProduct(product, effectiveRole(req.user)) } });

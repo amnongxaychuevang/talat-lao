@@ -41,7 +41,7 @@ class PaymentSettingController {
       if (!req.file) throw fail('Please choose an image');
       const shopId = requireShopId(req);
       const before = await paymentSettingRepository.get(shopId, false);
-      saved = await saveShopImage(req.file.buffer, req.file.mimetype);
+      saved = await saveShopImage(req.file.buffer, req.file.mimetype, shopId, 'payment');
       const payment = await paymentSettingRepository.save({ qrImageUrl: saved }, shopId);
       await removePublicFile(before.qrImageUrl);
       audit(req, 'update', 'payment_setting', shopId, { qrImageUrl: saved });

@@ -77,7 +77,7 @@ class ShopProfileController {
     try {
       if (!req.file) throw fail('Please choose an image');
       const before = await shopProfileRepository.get();
-      saved = await saveShopImage(req.file.buffer, req.file.mimetype);
+      saved = await saveShopImage(req.file.buffer, req.file.mimetype, 1, 'branding');
       const profile = await shopProfileRepository.save({ logoUrl: saved });
       await removePublicFile(before.logoUrl);
       audit(req, 'update', 'shop_profile', 1, { logoUrl: saved });
