@@ -18,6 +18,8 @@ export interface ProductInput {
   stockQty?: number;
   isActive?: boolean;
   tracksExpiry?: boolean;
+  mfgDate?: Date | null;
+  expiryDate?: Date | null;
   promoPrice?: number | null;
   promoStartsAt?: Date | null;
   promoEndsAt?: Date | null;

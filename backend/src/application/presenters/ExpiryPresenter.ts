@@ -23,8 +23,12 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Earliest expiry first; undated pieces last. `today` is a shop day (YYYY-MM-DD). */
 export function expiryRows(products: any[], today: string): ExpiryRow[] {
-  const rows = products.flatMap((p) =>
-    shelfLots(p.stockQty, p.importItems.map((i: any) => ({ lotNo: i.lotNo, expiryDate: ymd(i.expiryDate), qty: i.qty }))).map((lot) => ({
+  const rows = products.flatMap((p) => {
+    const importLots = (p.importItems ?? []).map((i: any) => ({ lotNo: i.lotNo, expiryDate: ymd(i.expiryDate), qty: i.qty }));
+    const lots = importLots.length > 0
+      ? importLots
+      : (p.expiryDate ? [{ lotNo: null, expiryDate: ymd(new Date(p.expiryDate)), qty: p.stockQty }] : []);
+    return shelfLots(p.stockQty, lots).map((lot) => ({
       productId: p.productId,
       sku: p.sku,
       name: p.name,
@@ -39,7 +43,8 @@ export function expiryRows(products: any[], today: string): ExpiryRow[] {
       daysLeft: lot.expiryDate ? daysLeft(lot.expiryDate, today) : null,
       qty: lot.qty,
       state: expiryState(lot.expiryDate, today),
-    })));
+    }));
+  });
   return rows.sort((a, b) => (a.expiryDate ?? '9999').localeCompare(b.expiryDate ?? '9999') || a.name.localeCompare(b.name));
 }
 

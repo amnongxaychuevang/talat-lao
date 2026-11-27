@@ -62,6 +62,8 @@ export interface Product {
   stockQty?: number;
   /** Staff only: receiving bills ask for an expiry date (an option per product). */
   tracksExpiry?: boolean;
+  mfgDate?: string | null;
+  expiryDate?: string | null;
   costPrice?: number;
   stockValue?: number;
 }
@@ -151,6 +153,8 @@ export interface ProductInput {
   stockQty?: number;
   isActive?: boolean;
   tracksExpiry?: boolean;
+  mfgDate?: string | null;
+  expiryDate?: string | null;
   description?: string | null;
   descriptionEn?: string | null;
   /** Admin only; null clears the promotion. Dates are ISO strings. */

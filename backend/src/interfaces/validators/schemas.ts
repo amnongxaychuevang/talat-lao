@@ -156,6 +156,8 @@ export const productCreateSchema = z.object({
   isActive: z.boolean().optional(),
   // Receiving bills then ask for an expiry date per line (domain/expiry.ts).
   tracksExpiry: z.boolean().optional(),
+  mfgDate: z.union([z.null(), z.coerce.date(), z.literal('')]).optional().transform((v) => (v ? new Date(v) : null)),
+  expiryDate: z.union([z.null(), z.coerce.date(), z.literal('')]).optional().transform((v) => (v ? new Date(v) : null)),
   // Promotion (admin only): null clears it. The rules (cheaper, ends after it starts) are in domain/pricing.
   promoPrice: money.nullable().optional(),
   promoStartsAt: z.union([z.null(), z.coerce.date()]).optional(),
