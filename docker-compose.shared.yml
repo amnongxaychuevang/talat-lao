@@ -42,7 +42,8 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      NUXT_PUBLIC_API_URL: ${PUBLIC_URL:-https://talatlao.leetrading.cc}
+      NUXT_PUBLIC_API_BASE_URL: ${PUBLIC_URL:-https://talatlao.leetrading.cc}/api
+      NUXT_API_BASE_URL_SERVER: http://backend:4000/api
     ports:
       - "127.0.0.1:6000:3000"
     networks:
