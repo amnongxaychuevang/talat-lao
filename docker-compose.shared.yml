@@ -1,8 +1,6 @@
 # TalatLao Production Stack (Shared MySQL with rental-uat-db)
-# Ports listen on 127.0.0.1 only:
-#   Backend API:  127.0.0.1:6001
-#   Frontend Web: 127.0.0.1:6000
-# Connects to existing MySQL in rental-uat-db (saves ~600MB-800MB RAM)
+# Backend:  127.0.0.1:6001
+# Frontend: 127.0.0.1:6000
 name: talatlao
 
 services:
@@ -11,14 +9,12 @@ services:
     container_name: talatlao-api
     restart: unless-stopped
     mem_limit: 384m
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     environment:
       NODE_ENV: production
       PORT: 4000
       TZ: Asia/Vientiane
-      # Connects to MySQL in rental-uat-db on host port 3307
-      DATABASE_URL: ${DATABASE_URL:-mysql://root:RentalUatRoot2026!@host.docker.internal:3307/talatlao?charset=utf8mb4}
+      # Connects directly to rental-uat-db inside Docker network
+      DATABASE_URL: ${DATABASE_URL:-mysql://root:RentalUatRoot2026!@rental-uat-db:3306/talatlao?charset=utf8mb4}
       JWT_SECRET: ${JWT_SECRET:-talatlao-secret-jwt-key-min-32-chars-long-2026}
       JWT_EXPIRES_IN: 15m
       CORS_ORIGIN: ${PUBLIC_URL:-https://talatlao.leetrading.cc}
@@ -32,6 +28,9 @@ services:
       - talatlao_storage:/app/storage
     ports:
       - "127.0.0.1:6001:4000"
+    networks:
+      - default
+      - rental_net
 
   frontend:
     build: ./frontend
@@ -46,6 +45,14 @@ services:
       NUXT_PUBLIC_API_URL: ${PUBLIC_URL:-https://talatlao.leetrading.cc}
     ports:
       - "127.0.0.1:6000:3000"
+    networks:
+      - default
+
+networks:
+  default:
+  rental_net:
+    name: rental-uat_default
+    external: true
 
 volumes:
   talatlao_storage:
