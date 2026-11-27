@@ -26,6 +26,7 @@ services:
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       FB_APP_ID: ${FB_APP_ID:-}
+      FB_LOGIN_APP_ID: ${FB_LOGIN_APP_ID:-${FB_APP_ID:-}}
       FB_APP_SECRET: ${FB_APP_SECRET:-}
       FB_VERIFY_TOKEN: ${FB_VERIFY_TOKEN:-khaidee_fb_verify}
     volumes:
@@ -49,7 +50,7 @@ services:
       NUXT_PUBLIC_API_BASE_URL: ${PUBLIC_URL:-https://talatlao.leetrading.cc}/api
       NUXT_API_BASE_URL_SERVER: http://backend:4000/api
       NUXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      NUXT_PUBLIC_FACEBOOK_APP_ID: ${FB_APP_ID:-}
+      NUXT_PUBLIC_FACEBOOK_APP_ID: ${FB_LOGIN_APP_ID:-${FB_APP_ID:-}}
     ports:
       - "127.0.0.1:6000:3000"
     networks:
