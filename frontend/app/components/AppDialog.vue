@@ -21,15 +21,16 @@
 
           <FormError class="mt-3 w-full text-left" :message="state.error" />
 
-          <div :class="['mt-5 w-full grid gap-2', isConfirm ? 'grid-cols-2' : 'grid-cols-1']">
-            <button v-if="isConfirm" type="button" class="btn-secondary w-full" :disabled="state.busy" @click="cancel">
-              {{ state.cancelLabel || $t('common.cancel') }}
+          <div :class="['mt-4 w-full grid gap-2', isConfirm ? 'grid-cols-2' : 'grid-cols-1']">
+            <button v-if="isConfirm" type="button" class="btn-secondary w-full h-8 px-3 text-xs sm:text-sm" :disabled="state.busy" @click="cancel">
+              <AppIcon name="close" class="h-4 w-4" />{{ state.cancelLabel || $t('common.cancel') }}
             </button>
-            <button ref="primaryBtn" type="button" :class="[look.button, 'w-full']" :disabled="state.busy" @click="accept">
+            <button ref="primaryBtn" type="button" :class="[look.button, 'w-full h-8 px-3 text-xs sm:text-sm']" :disabled="state.busy" @click="accept">
               <svg v-if="state.busy" class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
+              <AppIcon v-else :name="state.tone === 'danger' ? 'trash' : 'check'" class="h-4 w-4" />
               {{ state.busy ? $t('common.saving') : (state.confirmLabel || (isConfirm ? $t('common.confirm') : $t('dialog.ok'))) }}
             </button>
           </div>

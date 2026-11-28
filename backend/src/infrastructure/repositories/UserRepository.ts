@@ -56,13 +56,29 @@ class UserRepository implements IUserRepository {
     return prisma.user.update({ where: { userId }, data, select: publicUser });
   }
 
-  // ─── Staff accounts ──────────────────────────────────────
-  listStaff() {
-    return prisma.user.findMany({
-      where: { role: { in: STAFF_ROLE_LIST as any } },
+  // ─── Staff & shop owner accounts ─────────────────────────
+  async listStaff() {
+    const rows = await prisma.user.findMany({
+      where: {
+        OR: [
+          { role: { in: STAFF_ROLE_LIST as any } },
+          { shopMemberships: { some: { isActive: true } } },
+        ],
+      },
       orderBy: [{ role: 'asc' }, { username: 'asc' }],
-      select: publicUser,
+      select: {
+        ...publicUser,
+        shopMemberships: {
+          where: { isActive: true },
+          select: { role: true, shop: { select: { shopId: true, name: true } } },
+          orderBy: { shopId: 'asc' },
+        },
+      },
     });
+    return rows.map(({ shopMemberships, ...u }) => ({
+      ...u,
+      shops: shopMemberships.map((m) => ({ shopId: m.shop.shopId, name: m.shop.name, role: m.role })),
+    }));
   }
 
   // ─── Customers ───────────────────────────────────────────

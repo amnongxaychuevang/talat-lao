@@ -15,6 +15,7 @@ export const useAuthStore = defineStore('auth', {
     user: null as (SessionUser & Partial<Account>) | null,
     shops: [] as ShopSummary[],
     activeShopId: null as number | null,
+    inspectingShop: null as ShopSummary | null,
     token: null as string | null,
     loading: false,
     error: null as string | null,
@@ -26,9 +27,13 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state) => !!state.token,
     role: (state): Role | null => state.user?.role ?? null,
     activeShop: (state): ShopSummary | null => {
+      if (state.inspectingShop && state.inspectingShop.shopId === state.activeShopId) {
+        return state.inspectingShop;
+      }
       if (!state.shops.length) return null;
       return state.shops.find((s) => s.shopId === state.activeShopId) ?? state.shops[0] ?? null;
     },
+    isSupportingShop: (state): boolean => state.user?.role === 'admin' && !!state.activeShopId,
     effectiveRole(): Role | null {
       if (this.user?.role === 'admin') return 'admin';
       const shopRole = this.activeShop?.memberRole;
@@ -181,11 +186,24 @@ export const useAuthStore = defineStore('auth', {
       const valid = saved && shops.some((s) => s.shopId === saved);
       this.activeShopId = valid ? saved : (shops[0]?.shopId ?? null);
       if (this.activeShopId) shopCookie.value = String(this.activeShopId);
+      else shopCookie.value = null;
     },
 
     setActiveShop(shopId: number) {
       this.activeShopId = shopId;
       useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE }).value = String(shopId);
+    },
+
+    enterShopSupport(shop: ShopSummary) {
+      this.inspectingShop = shop;
+      this.activeShopId = shop.shopId;
+      useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE }).value = String(shop.shopId);
+    },
+
+    exitShopSupport() {
+      this.inspectingShop = null;
+      this.activeShopId = null;
+      useCookie<string | null>('active_shop_id', { maxAge: REFRESH_MAX_AGE }).value = null;
     },
 
     async registerShop(input: RegisterShopInput) {

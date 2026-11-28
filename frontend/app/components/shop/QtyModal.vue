@@ -92,10 +92,10 @@
     </form>
 
     <template #footer>
-      <button v-if="current" type="button" class="btn-ghost text-danger mr-auto" @click="remove">{{ $t('shop.remove') }}</button>
-      <button type="button" class="btn-secondary" @click="close">{{ $t('common.cancel') }}</button>
+      <button v-if="current" type="button" class="btn-ghost text-danger mr-auto" @click="remove"><AppIcon name="trash" class="h-4 w-4" />{{ $t('shop.remove') }}</button>
+      <button type="button" class="btn-secondary" @click="close"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
       <button type="submit" form="qty-form" class="btn-primary" :disabled="validQty < 1 || !product?.inStock">
-        {{ current ? $t('shop.update_cart') : $t('shop.add_to_cart') }}
+        <AppIcon name="cart" class="h-4 w-4" />{{ current ? $t('shop.update_cart') : $t('shop.add_to_cart') }}
       </button>
     </template>
   </AppModal>

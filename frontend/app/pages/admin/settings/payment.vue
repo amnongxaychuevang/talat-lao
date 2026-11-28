@@ -22,14 +22,10 @@
           <span class="text-sm font-semibold">{{ $t('payment.instructions') }}</span>
           <textarea v-model.trim="form.instructions" rows="3" class="input-field" maxlength="1000" :placeholder="$t('payment.instructions_hint')" />
         </label>
-        <div class="grid gap-3 sm:grid-cols-2 border-t border-line pt-3">
+        <div class="grid gap-3 sm:grid-cols-2 pt-1">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('payment.shop_phone') }}</span>
-            <!-- Laos country code shown in front; the number is saved as +856… -->
-            <span class="flex">
-              <span class="inline-flex items-center px-3 rounded-l border border-r-0 border-line-strong bg-surface-2 text-sm text-ink-muted tnum">+856</span>
-              <input v-model.trim="form.shopPhone" class="input-field tnum rounded-l-none" maxlength="15" type="tel" inputmode="tel" placeholder="20 XXXX XXXX">
-            </span>
+            <PhoneInput v-model="form.shopPhone" />
             <span class="text-xs text-ink-subtle">{{ $t('payment.shop_phone_hint') }}</span>
           </label>
           <label class="flex flex-col gap-1.5">
@@ -39,7 +35,7 @@
           </label>
         </div>
         <FormError :message="error" />
-        <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="submit" class="btn-primary self-end" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </form>
 
       <section class="panel p-5 flex flex-col gap-3 items-center text-center">
@@ -100,7 +96,7 @@ const fill = (p: PaymentSetting) => {
   Object.assign(form, {
     bankName: p.bankName ?? '', accountName: p.accountName ?? '', accountNo: p.accountNo ?? '',
     instructions: p.instructions ?? '',
-    shopPhone: localPart(p.shopPhone), unpaidCancelHours: p.unpaidCancelHours ?? 24,
+    shopPhone: p.shopPhone ?? '', unpaidCancelHours: p.unpaidCancelHours ?? 24,
   });
   previewKey.value += 1;
 };
@@ -118,11 +114,7 @@ const run = async (action: () => Promise<PaymentSetting>, message?: string) => {
   }
 };
 
-// The box holds the number after +856 ("20 1234 5678"); older saves may be "020…" or "856…".
-const localPart = (phone?: string | null) => (phone ?? '').replace(/\D/g, '').replace(/^856/, '').replace(/^0/, '');
-const fullPhone = (box: string) => (localPart(box) ? `+856${localPart(box)}` : '');
-
-const save = () => run(() => settingsRepository.updatePayment({ ...form, shopPhone: fullPhone(form.shopPhone) }), t('common.saved'));
+const save = () => run(() => settingsRepository.updatePayment({ ...form, shopPhone: form.shopPhone || '' }), t('common.saved'));
 
 const uploadQr = (e: Event) => {
   const input = e.target as HTMLInputElement;

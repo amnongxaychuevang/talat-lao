@@ -66,12 +66,12 @@
               </label>
               <label class="flex flex-col gap-1.5">
                 <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-                <input v-model.trim="form.phone" class="input-field tnum" required inputmode="tel" minlength="9" maxlength="20" >
+                <PhoneInput v-model="form.phone" required />
               </label>
             </div>
             <AddressFields :model-value="address" />
             <FormError :message="error" />
-            <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+            <button type="submit" class="btn-primary self-start" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
           </form>
           <AddressBook v-if="ready" />
         </div>

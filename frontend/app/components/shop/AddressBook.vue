@@ -37,15 +37,15 @@
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-            <input v-model.trim="form.phone" class="input-field tnum" required inputmode="tel" minlength="9" maxlength="20" autocomplete="tel">
+            <PhoneInput v-model="form.phone" required />
           </label>
         </div>
         <AddressFields :model-value="place" />
         <FormError :message="error" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="address-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="editorOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="address-form" class="btn-primary" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </section>

@@ -19,22 +19,27 @@
     >
       <defs>
         <linearGradient :id="gradientId" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" class="[stop-color:rgb(var(--primary))]" stop-opacity="0.22" />
+          <stop offset="0%" class="[stop-color:rgb(var(--primary))]" stop-opacity="0.28" />
           <stop offset="100%" class="[stop-color:rgb(var(--primary))]" stop-opacity="0" />
+        </linearGradient>
+        <linearGradient :id="`${gradientId}-2`" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" class="[stop-color:rgb(var(--series-2))]" stop-opacity="0.18" />
+          <stop offset="100%" class="[stop-color:rgb(var(--series-2))]" stop-opacity="0" />
         </linearGradient>
       </defs>
 
-      <!-- Recessive frame: hairline gridlines, axis text in muted ink -->
+      <!-- Recessive frame: dashed gridlines, axis text in muted ink -->
       <g>
         <template v-for="tick in ticks" :key="tick">
-          <line :x1="PAD_L" :x2="width - PAD_R" :y1="y(tick)" :y2="y(tick)" :class="tick === 0 ? 'stroke-line-strong' : 'stroke-line'" stroke-width="1" />
+          <line :x1="PAD_L" :x2="width - PAD_R" :y1="y(tick)" :y2="y(tick)" :class="tick === 0 ? 'stroke-line-strong' : 'stroke-line'" :stroke-dasharray="tick === 0 ? undefined : '3 3'" stroke-width="1" />
           <text :x="PAD_L - 8" :y="y(tick)" dy="0.32em" text-anchor="end" class="fill-ink-subtle text-[11px] tnum">{{ compact(tick) }}</text>
         </template>
       </g>
 
-      <!-- Series 1: soft area under a 2px line; series 2: a 2px line -->
+      <!-- Smooth areas & curves for both series -->
       <path :d="area(0)" :fill="`url(#${gradientId})`" />
-      <path v-for="(s, si) in series" :key="s.key" :d="line(si)" fill="none" :class="s.stroke" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <path v-if="series.length > 1" :d="area(1)" :fill="`url(#${gradientId}-2)`" />
+      <path v-for="(s, si) in series" :key="s.key" :d="line(si)" fill="none" :class="s.stroke" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
 
       <!-- One direct label: the best day -->
       <text
@@ -173,7 +178,20 @@ const lo = computed(() => ticks.value[0] ?? 0);
 const hi = computed(() => ticks.value[ticks.value.length - 1] || 1);
 const y = (v: number) => PAD_T + plotH.value - ((v - lo.value) / (hi.value - lo.value || 1)) * plotH.value;
 
-const line = (si: number) => props.points.map((p, i) => `${i ? 'L' : 'M'}${x(i)},${y(p.values[si] ?? 0)}`).join(' ');
+const line = (si: number) => {
+  const pts = props.points.map((p, i) => ({ x: x(i), y: y(p.values[si] ?? 0) }));
+  if (!pts.length) return '';
+  if (pts.length === 1) return `M${pts[0]!.x},${pts[0]!.y}`;
+  let d = `M${pts[0]!.x},${pts[0]!.y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i]!;
+    const p1 = pts[i + 1]!;
+    const cpx1 = p0.x + (p1.x - p0.x) * 0.42;
+    const cpx2 = p1.x - (p1.x - p0.x) * 0.42;
+    d += ` C${cpx1},${p0.y} ${cpx2},${p1.y} ${p1.x},${p1.y}`;
+  }
+  return d;
+};
 const area = (si: number) => (props.points.length
   ? `${line(si)} L${x(props.points.length - 1)},${y(Math.max(lo.value, 0))} L${x(0)},${y(Math.max(lo.value, 0))} Z`
   : '');

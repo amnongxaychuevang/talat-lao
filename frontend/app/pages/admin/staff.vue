@@ -7,7 +7,7 @@
         <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
           <select v-model="roleFilter" class="input-field w-auto shrink-0" :aria-label="$t('staff.role')">
             <option value="">{{ $t('common.all') }}</option>
-            <option v-for="r in STAFF_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
+            <option v-for="r in ACCOUNT_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
           </select>
           <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto" @click="openEditor(null)"><AppIcon name="plus" class="h-4 w-4" />{{ $t('staff.add') }}</button>
         </div>
@@ -25,6 +25,7 @@
               <th>{{ $t('auth.username') }}</th>
               <th>{{ $t('auth.full_name') }}</th>
               <th>{{ $t('staff.role') }}</th>
+              <th>{{ $t('product_page.shop') }}</th>
               <th>{{ $t('checkout.phone') }}</th>
               <th>{{ $t('staff.last_login') }}</th>
               <th>{{ $t('product.status') }}</th>
@@ -36,7 +37,15 @@
               <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
               <td class="font-semibold">{{ u.username }}</td>
               <td>{{ u.fullName ?? '—' }}</td>
-              <td><span :class="u.role === 'admin' ? 'badge-info' : 'badge-neutral'">{{ $t(`role.${u.role}`) }}</span></td>
+              <td>
+                <span :class="u.role === 'admin' ? 'badge-info' : 'badge-neutral'">{{ $t(`role.${u.role}`) }}</span>
+              </td>
+              <td>
+                <div v-if="(u as any).shops?.length" class="flex flex-wrap items-center gap-1">
+                  <span v-for="s in (u as any).shops" :key="s.shopId" class="badge-warning">{{ s.name }} ({{ s.role }})</span>
+                </div>
+                <span v-else class="text-ink-subtle">—</span>
+              </td>
               <td class="tnum">{{ u.phone ?? '—' }}</td>
               <td class="text-xs text-ink-muted tnum">{{ u.lastLogin ? f.dateTime(u.lastLogin) : '—' }}</td>
               <td><span :class="u.isActive ? 'badge-success' : 'badge-danger'">{{ u.isActive ? $t('account.active') : $t('account.banned') }}</span></td>
@@ -59,19 +68,13 @@
     <AppModal v-model:open="editorOpen" :title="editing ? editing.username : $t('staff.add')" size="sm">
       <form id="staff-form" class="flex flex-col gap-3" @submit.prevent="save">
         <label v-if="!editing" class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('staff.select_employee') }}</span>
-          <select v-model="form.employeeId" class="input-field" required>
-            <option :value="null" disabled>{{ $t('staff.choose_employee') }}</option>
+          <span class="text-sm font-semibold">{{ $t('staff.select_employee') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
+          <select v-model="form.employeeId" class="input-field">
+            <option :value="null">— ສ້າງບັນຊີໂດຍກົງ (ບໍ່ຜູກພະນັກງານ) —</option>
             <option v-for="emp in availableEmployees" :key="emp.employeeId" :value="emp.employeeId">
               {{ emp.fullName }}{{ emp.position ? ` (${emp.position})` : '' }}{{ emp.phone ? ` · ${emp.phone}` : '' }}
             </option>
           </select>
-          <p v-if="!loadingAvailable && !availableEmployees.length" class="text-xs text-warning">
-            {{ $t('staff.no_available_employees') }} ·
-            <NuxtLink to="/admin/employees" class="text-primary-ink font-semibold underline" @click="editorOpen = false">
-              {{ $t('staff.add_employee_first') }}
-            </NuxtLink>
-          </p>
         </label>
         <label v-if="!editing" class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('auth.username') }}</span>
@@ -84,24 +87,24 @@
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('staff.role') }}</span>
           <select v-model="form.role" class="input-field" :disabled="editing?.userId === authStore.user?.userId">
-            <option v-for="r in STAFF_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
+            <option v-for="r in ACCOUNT_ROLES" :key="r" :value="r">{{ $t(`role.${r}`) }}</option>
           </select>
         </label>
-        <template v-if="editing">
+        <template v-if="editing || !form.employeeId">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('auth.full_name') }}</span>
             <input v-model.trim="form.fullName" class="input-field" maxlength="150" >
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-            <input v-model.trim="form.phone" class="input-field tnum" maxlength="20" >
+            <PhoneInput v-model="form.phone" />
           </label>
         </template>
         <FormError :message="formError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="staff-form" class="btn-primary" :disabled="saving || (!editing && !form.employeeId)">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="editorOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="staff-form" class="btn-primary" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>
@@ -127,8 +130,9 @@ const authStore = useAuthStore();
 const f = useFormat();
 const staff = ref<Account[]>([]);
 const search = ref('');
+const ACCOUNT_ROLES: Role[] = [...STAFF_ROLES, 'customer'];
 const roleQuery = useRoute().query.role as Role;
-const roleFilter = ref<Role | ''>(STAFF_ROLES.includes(roleQuery) ? roleQuery : '');
+const roleFilter = ref<Role | ''>(ACCOUNT_ROLES.includes(roleQuery) ? roleQuery : '');
 const loading = ref(false);
 const error = ref('');
 
@@ -189,7 +193,9 @@ const save = async () => {
         username: form.username,
         password: form.password,
         role: form.role,
-      });
+        ...(form.fullName ? { fullName: form.fullName } : {}),
+        ...(form.phone ? { phone: form.phone } : {}),
+      } as any);
     }
     editorOpen.value = false;
     void load();

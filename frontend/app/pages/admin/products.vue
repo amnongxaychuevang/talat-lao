@@ -119,7 +119,7 @@
         <p v-if="editing && !authStore.isAdmin" class="rounded border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">{{ $t('product.employee_rename_only') }}</p>
 
         <!-- Section 1: ຂໍ້ມູນພື້ນຖານສິນຄ້າ (Basic Information) -->
-        <div class="flex items-center gap-2 pt-1 pb-1 border-b border-line text-ink">
+        <div class="flex items-center gap-2 pt-1 text-ink">
           <AppIcon name="box" class="h-4 w-4 text-primary" />
           <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_basic') }}</span>
         </div>
@@ -155,7 +155,7 @@
         </div>
 
         <!-- Section 2: ລະຫັດສິນຄ້າ, ລາຄາ ແລະ ຄຸນລັກສະນະ -->
-        <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
+        <div class="flex items-center gap-2 pt-2 text-ink">
           <AppIcon name="tag" class="h-4 w-4 text-primary" />
           <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_pricing') }}</span>
         </div>
@@ -200,7 +200,7 @@
         </div>
 
         <!-- Section 3: ລາຍລະອຽດສິນຄ້າ (Descriptions) -->
-        <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
+        <div class="flex items-center gap-2 pt-2 text-ink">
           <AppIcon name="file-text" class="h-4 w-4 text-primary" />
           <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_details') }}</span>
         </div>
@@ -235,7 +235,6 @@
                 {{ $t('product.mfg_date') }}
               </span>
               <input v-model="form.mfgDate" type="date" class="input-field tnum" :disabled="lockOthers">
-              <span class="text-[11px] text-ink-subtle">{{ $t('product.mfg_date_hint') }}</span>
             </label>
             <label class="flex flex-col gap-1.5">
               <span class="text-sm font-semibold flex items-center gap-1.5">
@@ -243,14 +242,13 @@
                 {{ $t('product.expiry_date') }}
               </span>
               <input v-model="form.expiryDate" type="date" class="input-field tnum" :disabled="lockOthers">
-              <span class="text-[11px] text-ink-subtle">{{ $t('product.expiry_date_hint') }}</span>
             </label>
           </div>
         </div>
 
         <!-- Section 5: ຕົ້ນທຶນ ແລະ ສະຕັອກ (Admin only) with formatted preview -->
         <template v-if="authStore.isAdmin">
-          <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
+          <div class="flex items-center gap-2 pt-2 text-ink">
             <AppIcon name="layers" class="h-4 w-4 text-primary" />
             <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_inventory') }}</span>
           </div>
@@ -303,7 +301,7 @@
 
           <!-- Section 7: ຮູບສິນຄ້າ (Multiple photos supported for both Create & Edit) -->
           <div class="flex flex-col gap-2 pt-1">
-            <div class="flex items-center gap-2 pt-2 pb-1 border-b border-line text-ink">
+            <div class="flex items-center gap-2 pt-2 text-ink">
               <AppIcon name="image" class="h-4 w-4 text-primary" />
               <span class="text-xs font-bold uppercase tracking-wider">{{ $t('product.sec_photos') }}</span>
               <span class="font-normal text-ink-subtle tnum text-xs">({{ $t('product.gallery_count', { count: totalGalleryCount, max: MAX_PHOTOS }) }})</span>
@@ -357,23 +355,26 @@
         <FormError :message="formError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="modalOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="product-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="modalOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="product-form" class="btn-primary" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
 
     <!-- Bulk Variants Modal -->
     <AppModal v-model:open="bulkOpen" :title="$t('variant_bulk.title')" size="lg">
-      <form id="bulk-variant-form" class="flex flex-col gap-4" @submit.prevent="saveBulk">
-        <p class="text-xs font-semibold text-ink-muted uppercase tracking-wide">{{ $t('variant_bulk.shared_info') }}</p>
+      <form id="bulk-variant-form" class="flex flex-col gap-3.5" @submit.prevent="saveBulk">
+        <div class="rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-xs text-ink-muted">
+          💡 ໃຊ້ສຳລັບເພີ່ມສິນຄ້າ <strong>ລຸ້ນດຽວກັນ ແຕ່ມີຫຼາຍສີ ຫຼື ຫຼາຍໄຊສ໌</strong> ພ້ອມກັນໃນຄັ້ງດຽວ (ເຊັ່ນ: ເສື້ອລຸ້ນດຽວກັນ ມີສີຂາວ M, ຂາວ L, ດຳ XL).
+        </div>
+        <p class="text-xs font-bold text-ink uppercase tracking-wide">{{ $t('variant_bulk.shared_info') }}</p>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('product.name_lo') }}</span>
-            <input v-model.trim="bulkShared.name" class="input-field" required maxlength="200">
+            <span class="text-sm font-semibold">{{ $t('product.name_lo') }} <span class="text-danger">*</span></span>
+            <input v-model.trim="bulkShared.name" class="input-field" required maxlength="200" :placeholder="$t('product.name_lo')">
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('product.name_en') }}</span>
-            <input v-model.trim="bulkShared.nameEn" class="input-field" maxlength="200" lang="en" :placeholder="bulkShared.name">
+            <input v-model.trim="bulkShared.nameEn" class="input-field" maxlength="200" lang="en" :placeholder="bulkShared.name || $t('product.name_en')">
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('product.category') }}</span>
@@ -388,32 +389,34 @@
           </label>
         </div>
 
-        <div class="flex items-center justify-between border-t border-line pt-3">
-          <span class="text-sm font-semibold">{{ $t('product.size') }} / {{ $t('product.color') }}</span>
-          <button type="button" class="btn-secondary text-xs px-2.5 py-1" :disabled="bulkSaving" @click="addBulkRow">{{ $t('variant_bulk.add_row') }}</button>
+        <div class="flex items-center justify-between pt-2">
+          <span class="text-sm font-semibold">ລາຍການແຕ່ລະສີ / ໄຊສ໌ ({{ bulkRows.length }} ລາຍການ)</span>
+          <button type="button" class="btn-secondary text-xs px-2.5 py-1" :disabled="bulkSaving" @click="addBulkRow">
+            <AppIcon name="plus" class="h-3.5 w-3.5" />ເພີ່ມແຖວ
+          </button>
         </div>
 
         <div class="overflow-x-auto border border-line rounded-lg">
           <table class="w-full text-xs">
             <thead class="bg-surface-2 text-ink-muted border-b border-line">
               <tr>
-                <th class="px-2 py-2 text-left">{{ $t('product.sku') }} *</th>
+                <th class="px-2.5 py-2 text-left">{{ $t('product.sku') }} *</th>
                 <th class="px-2 py-2 text-left">{{ $t('product.color') }}</th>
                 <th class="px-2 py-2 text-left">{{ $t('product.size') }}</th>
                 <th class="px-2 py-2 text-right">{{ $t('product.price') }}</th>
                 <th class="px-2 py-2 text-right">{{ $t('product.cost') }}</th>
                 <th class="px-2 py-2 text-right">{{ $t('product.stock') }}</th>
-                <th class="px-2 py-2 w-10" />
+                <th class="px-1.5 py-2 w-9" />
               </tr>
             </thead>
             <tbody class="divide-y divide-line">
               <tr v-for="(row, idx) in bulkRows" :key="idx">
-                <td class="p-1.5"><input v-model.trim="row.sku" class="input-field font-mono text-xs h-8 min-w-[100px]" required maxlength="60" :disabled="bulkSaving"></td>
-                <td class="p-1.5"><input v-model.trim="row.color" class="input-field text-xs h-8 min-w-[75px]" maxlength="50" :disabled="bulkSaving"></td>
-                <td class="p-1.5"><input v-model.trim="row.size" class="input-field text-xs h-8 min-w-[65px]" maxlength="30" :disabled="bulkSaving"></td>
-                <td class="p-1.5"><input v-model.number="row.standardPrice" type="number" min="0" class="input-field tnum text-xs h-8 w-24 text-right" required :disabled="bulkSaving"></td>
-                <td class="p-1.5"><input v-model.number="row.costPrice" type="number" min="0" class="input-field tnum text-xs h-8 w-24 text-right" :disabled="bulkSaving"></td>
-                <td class="p-1.5"><input v-model.number="row.stockQty" type="number" min="0" class="input-field tnum text-xs h-8 w-20 text-right" :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.trim="row.sku" class="input-field w-full font-mono text-xs h-8 px-2" required maxlength="60" placeholder="ເຊັ່ນ TS-WHT-M" :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.trim="row.color" class="input-field w-full text-xs h-8 px-2" maxlength="50" placeholder="ເຊັ່ນ ຂາວ" :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.trim="row.size" class="input-field w-full text-xs h-8 px-2" maxlength="30" placeholder="M, L, XL" :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.number="row.standardPrice" type="number" min="0" class="input-field w-24 tnum text-xs h-8 px-2 text-right" required :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.number="row.costPrice" type="number" min="0" class="input-field w-24 tnum text-xs h-8 px-2 text-right" :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.number="row.stockQty" type="number" min="0" class="input-field w-20 tnum text-xs h-8 px-2 text-right" :disabled="bulkSaving"></td>
                 <td class="p-1.5 text-center">
                   <button v-if="bulkRows.length > 1" type="button" class="btn-ghost text-danger px-1.5 py-1" :title="$t('variant_bulk.remove_row')" :disabled="bulkSaving" @click="bulkRows.splice(idx, 1)">
                     <AppIcon name="trash" class="h-3.5 w-3.5" />
@@ -428,8 +431,8 @@
         <FormError :message="bulkError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" :disabled="bulkSaving" @click="bulkOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="bulk-variant-form" class="btn-primary" :disabled="bulkSaving">{{ bulkSaving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" :disabled="bulkSaving" @click="bulkOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="bulk-variant-form" class="btn-primary" :disabled="bulkSaving"><AppIcon name="check" class="h-4 w-4" />{{ bulkSaving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>

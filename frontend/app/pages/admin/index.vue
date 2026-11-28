@@ -3,8 +3,32 @@
     <LoadingSpinner v-if="!dash && !error" />
     <ErrorState v-else-if="error && !dash" class="panel" :message="error" retry @retry="load" />
     <template v-else-if="dash">
+      <!-- Platform Admin Overview: marketplace-level KPIs and top shops -->
+      <section v-if="authStore.isPlatformAdmin && !authStore.isSupportingShop && platformShops.length" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <NuxtLink to="/admin/shops" class="stat-card hover:bg-surface-2/60 transition-colors">
+          <p class="text-xs font-semibold text-ink-muted">🏪 ຮ້ານຄ້າທັງໝົດໃນຕະຫຼາດ</p>
+          <p class="text-base sm:text-lg font-bold text-ink tnum">{{ platformShops.length }} ຮ້ານ</p>
+          <p class="text-[11px] text-success">ເປີດຂາຍ {{ platformShops.filter((s) => s.isActive).length }} ຮ້ານ</p>
+        </NuxtLink>
+        <NuxtLink to="/admin/shops" class="stat-card hover:bg-surface-2/60 transition-colors">
+          <p class="text-xs font-semibold text-ink-muted">⏳ ຮ້ານລໍຖ້າອະນຸມັດ</p>
+          <p :class="['text-base sm:text-lg font-bold tnum', pendingShopCount ? 'text-warning' : 'text-ink']">{{ pendingShopCount }} ຮ້ານ</p>
+          <p class="text-[11px] text-ink-subtle">{{ pendingShopCount ? 'ກົດເພື່ອກວດສອບ/ອະນຸມັດ' : 'ອະນຸມັດຄົບທຸກຮ້ານແລ້ວ' }}</p>
+        </NuxtLink>
+        <div class="stat-card">
+          <p class="text-xs font-semibold text-ink-muted">💰 ຍອດຂາຍລວມທຸກຮ້ານ (GMV)</p>
+          <p class="text-base sm:text-lg font-bold text-primary-ink tnum">{{ f.money(platformGrossSales) }}</p>
+          <p class="text-[11px] text-ink-subtle">{{ f.number(platformOrderCount) }} ອໍເດີ້ທັງໝົດ</p>
+        </div>
+        <div class="stat-card">
+          <p class="text-xs font-semibold text-ink-muted">🏛️ ລາຍຮັບຄ່າຄອມມິດຊັນ Platform</p>
+          <p class="text-base sm:text-lg font-bold text-success tnum">{{ f.money(platformCommission) }}</p>
+          <p class="text-[11px] text-ink-subtle">ຄິດໄລ່ຕາມ % ຂອງແຕ່ລະຮ້ານ</p>
+        </div>
+      </section>
+
       <!-- Admin: this month's numbers lead; today rides along underneath -->
-      <section v-if="dash.today && dash.month" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+      <section v-if="dash.today && dash.month" :class="['grid grid-cols-2 gap-3', isPlatformConsole ? 'sm:grid-cols-3' : 'sm:grid-cols-3 xl:grid-cols-5']">
         <StatCard
           :label="$t('dashboard.month_sales')"
           :value="f.money(dash.month.netSales)"
@@ -14,12 +38,12 @@
         <StatCard
           :label="$t('dashboard.month_profit')"
           :value="f.money(dash.month.grossProfit)"
-          :hint="$t('dashboard.today_profit_hint', { amount: f.money(dash.today.grossProfit), net: f.money(dash.month.netProfit) })"
+          :hint="isPlatformConsole ? `${$t('report.gross_margin')} ${f.percent(dash.month.grossMargin)}` : $t('dashboard.today_profit_hint', { amount: f.money(dash.today.grossProfit), net: f.money(dash.month.netProfit) })"
           icon="wallet"
           tone="success"
         />
-        <StatCard :label="$t('report.cash_balance')" :value="f.money(dash.month.cashBalance)" icon="bank" :tone="dash.month.cashBalance < 0 ? 'danger' : 'primary'" />
-        <StatCard :label="$t('report.stock_value')" :value="f.money(dash.month.stockValue)" :hint="$t('report.pieces', { count: f.number(dash.month.stockPieces) })" icon="box" />
+        <StatCard v-if="!isPlatformConsole" :label="$t('report.cash_balance')" :value="f.money(dash.month.cashBalance)" icon="bank" :tone="dash.month.cashBalance < 0 ? 'danger' : 'primary'" />
+        <StatCard v-if="!isPlatformConsole" :label="$t('report.stock_value')" :value="f.money(dash.month.stockValue)" :hint="$t('report.pieces', { count: f.number(dash.month.stockPieces) })" icon="box" />
         <StatCard
           :label="$t('report.buyers')"
           :value="f.number(dash.month.buyingCustomers)"
@@ -78,17 +102,17 @@
 
       <!-- Admin, this month: where the money comes from -->
       <div v-if="dash.salesByCategory && dash.salesByChannel" class="grid gap-3 lg:grid-cols-3 items-start">
-        <!-- Sales by category: ranked bars, one hue (the categories have no order of their own) -->
+        <!-- Sales by category: interactive Donut ring + color-coded breakdown -->
         <section class="panel overflow-hidden lg:col-span-2">
           <h2 class="px-4 py-2.5 border-b border-line text-sm font-bold">{{ $t('dashboard.sales_by_category') }}</h2>
           <EmptyState v-if="!dash.salesByCategory.length" compact />
-          <BarList
+          <DonutChart
             v-else
             class="px-4 py-3"
             :rows="dash.salesByCategory.map((c) => ({
               key: String(c.categoryId ?? 'none'),
               label: c.name ? pick(c.name, c.nameEn) : $t('dashboard.no_category'),
-              hint: `${$t('report.pieces', { count: f.number(c.qty) })} · ${categoryShare(c.sales)}%`,
+              hint: $t('report.pieces', { count: f.number(c.qty) }),
               value: c.sales,
             }))"
             :title="$t('dashboard.sales_by_category')"
@@ -135,7 +159,7 @@
           <h2 class="text-sm font-bold mb-2">{{ $t('dashboard.orders_by_status') }}</h2>
           <ul class="grid grid-cols-2 gap-2">
             <li v-for="s in ORDER_STATUSES" :key="s">
-              <NuxtLink :to="{ path: '/admin/orders', query: { status: s } }" class="flex flex-col gap-1.5 px-2.5 py-2 rounded border border-line hover:bg-surface-2">
+              <NuxtLink :to="isPlatformConsole ? '/admin/shops' : { path: '/admin/orders', query: { status: s } }" class="flex flex-col gap-1.5 px-2.5 py-2 rounded border border-line hover:bg-surface-2">
                 <span class="flex items-center justify-between gap-2">
                   <StatusBadge :status="s" />
                   <span class="text-sm font-bold tnum">{{ dash.ordersByStatus[s] ?? 0 }}</span>
@@ -154,15 +178,36 @@
           <EmptyState v-if="!dash.topProducts.length" compact />
           <BarList
             v-else
-            class="px-4 py-3"
-            :rows="dash.topProducts.map((p) => ({ key: String(p.productId), label: p.name, hint: `${p.sku} · ${$t('report.pieces', { count: f.number(p.qty) })}`, value: p.sales }))"
+            class="px-3 py-2.5"
+            :rows="dash.topProducts.map((p) => ({ key: String(p.productId), label: p.name, hint: `${(p as any).shopName ? `${(p as any).shopName} · ` : ''}${p.sku} · ${$t('report.pieces', { count: f.number(p.qty) })}`, value: p.sales }))"
             :title="$t('dashboard.top_products')"
             :format="f.money"
           />
         </section>
 
+        <!-- Platform Admin: Top Shops by Sales; Shop Owner: Low Stock alerts -->
+        <section v-if="isPlatformConsole" class="panel overflow-hidden">
+          <header class="px-4 py-2.5 border-b border-line flex items-center justify-between gap-3">
+            <h2 class="text-sm font-bold">🏪 ອັນດັບຮ້ານຄ້າຍອດຂາຍສູງສຸດ</h2>
+            <NuxtLink to="/admin/shops" class="text-xs font-semibold text-primary-ink hover:underline whitespace-nowrap">{{ $t('dashboard.see_all') }}</NuxtLink>
+          </header>
+          <EmptyState v-if="!platformShops.length" compact />
+          <BarList
+            v-else
+            class="px-3 py-2.5"
+            :rows="[...platformShops].sort((a, b) => b.grossSales - a.grossSales).slice(0, 5).map((s) => ({
+              key: String(s.shopId),
+              label: s.name,
+              hint: `${f.number(s.orderCount)} ອໍເດີ · ຄອມມິດຊັນ ${f.money(s.commissionAmount)}`,
+              value: s.grossSales,
+            }))"
+            title="ອັນດັບຮ້ານຄ້າຍອດຂາຍສູງສຸດ"
+            :format="f.money"
+          />
+        </section>
+
         <!-- Low stock: name first, SKU under it, what is left on the right -->
-        <section :class="['panel overflow-hidden', dash.topProducts ? '' : 'lg:col-span-2']">
+        <section v-else :class="['panel overflow-hidden', dash.topProducts ? '' : 'lg:col-span-2']">
           <header class="px-4 py-2.5 border-b border-line flex items-center justify-between gap-3">
             <h2 class="text-sm font-bold">{{ $t('dashboard.low_stock', { count: dash.lowStockAt }) }} <span v-if="dash.lowStockCount" class="badge-danger tnum">{{ dash.lowStockCount }}</span></h2>
             <NuxtLink v-if="dash.lowStockCount" to="/admin/products?lowStock=1" class="text-xs font-semibold text-primary-ink hover:underline whitespace-nowrap">{{ $t('dashboard.see_all') }}</NuxtLink>
@@ -189,9 +234,11 @@ import { onOrderActivity, onLiveWork } from '../../composables/useOrderAlerts';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import TrendChart, { type TrendPoint } from '../../components/charts/TrendChart.vue';
+import DonutChart from '../../components/charts/DonutChart.vue';
 import BarList from '../../components/charts/BarList.vue';
 import { useLocalized } from '../../composables/useLocalized';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
+import { shopRepository, type ShopAdminSummary } from '../../infrastructure/api/ShopRepository';
 import type { DailyRow, Dashboard } from '../../domain/models/Report';
 import { ORDER_STATUSES } from '../../domain/models/Order';
 import { shopToday, useFormat } from '../../composables/useFormat';
@@ -204,10 +251,16 @@ onOrderActivity(() => void load());
 
 const f = useFormat();
 const dash = ref<Dashboard | null>(null);
+const platformShops = ref<ShopAdminSummary[]>([]);
+const pendingShopCount = computed(() => platformShops.value.filter((s) => !s.isActive).length);
+const platformGrossSales = computed(() => platformShops.value.reduce((t, s) => t + s.grossSales, 0));
+const platformCommission = computed(() => platformShops.value.reduce((t, s) => t + s.commissionAmount, 0));
+const platformOrderCount = computed(() => platformShops.value.reduce((t, s) => t + s.orderCount, 0));
 const error = ref('');
 
 const { t } = useI18n();
 const authStore = useAuthStore();
+const isPlatformConsole = computed(() => authStore.isPlatformAdmin && !authStore.isSupportingShop);
 const RANGES = [7, 14, 30] as const;
 const rangeDays = ref<(typeof RANGES)[number]>(14);
 const days = ref<DailyRow[]>([]);
@@ -226,10 +279,18 @@ const rangeTotal = computed(() => days.value.reduce(
 const todo = computed(() => {
   const d = dash.value;
   if (!d) return [];
+  if (isPlatformConsole.value) {
+    return [
+      { key: 'pending_shops', to: '/admin/shops', label: 'ຮ້ານຄ້າລໍຖ້າອະນຸມັດ', count: pendingShopCount.value, tone: 'badge-warning' },
+      { key: 'active_shops', to: '/admin/shops', label: 'ຮ້ານຄ້າທັງໝົດໃນລະບົບ', count: platformShops.value.length, tone: 'badge-info' },
+      { key: 'errors', to: '/admin/error-logs', label: t('errors.todo'), count: d.pending.errorsOpen ?? 0, tone: 'badge-danger' },
+      { key: 'customers', to: '/admin/customers', label: t('nav.customers'), count: d.month?.totalCustomers ?? 0, tone: 'badge-info' },
+      { key: 'reviews', to: '/admin/reviews', label: t('nav.reviews'), count: 0, tone: 'badge-neutral' },
+      { key: 'readiness', to: '/admin/settings/readiness', label: t('nav.readiness'), count: 0, tone: 'badge-neutral' },
+    ];
+  }
   return [
     { key: 'slips', to: '/admin/orders?slipStatus=pending_review', label: t('dashboard.slips_to_check'), count: d.pending.slipsToCheck, tone: 'badge-warning' },
-    // Admin only: errors nobody has looked at yet.
-    ...(authStore.isAdmin ? [{ key: 'errors', to: '/admin/error-logs', label: t('errors.todo'), count: d.pending.errorsOpen ?? 0, tone: 'badge-danger' }] : []),
     { key: 'cod', to: '/admin/orders?codPending=1', label: t('cod.to_collect'), count: d.pending.codToCollect ?? 0, tone: 'badge-warning' },
     { key: 'to_pack', to: '/admin/orders?status=confirmed', label: t('dashboard.orders_to_pack'), count: d.ordersByStatus.confirmed ?? 0, tone: 'badge-info' },
     { key: 'pack_failed', to: '/admin/orders?status=pack_failed', label: t('dashboard.pack_failed'), count: d.ordersByStatus.pack_failed ?? 0, tone: 'badge-danger' },
@@ -282,6 +343,9 @@ watch(rangeDays, () => { days.value = []; void loadDays().catch((err) => { error
 const load = async () => {
   try {
     dash.value = await reportRepository.getDashboard();
+    if (authStore.isPlatformAdmin && !authStore.isSupportingShop) {
+      platformShops.value = await shopRepository.adminOverview().catch(() => []);
+    }
     // Money is admin only: the dashboard carries "today" only for admin.
     if (dash.value.today) await loadDays();
     error.value = '';

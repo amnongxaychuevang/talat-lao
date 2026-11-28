@@ -53,7 +53,7 @@ const AuthMiddleware = {
             shopId = requestedId;
             shopRole = 'owner';
           } else {
-            shopId = user.shopMemberships[0]?.shopId ?? 1;
+            shopId = user.shopMemberships[0]?.shopId;
             shopRole = user.shopMemberships[0]?.role ?? 'owner';
           }
         } else if (requestedId && requestedId > 0) {

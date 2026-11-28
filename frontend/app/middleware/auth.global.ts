@@ -1,5 +1,5 @@
 import { useAuthStore, homeFor } from '../application/stores/auth';
-import { rolesForPath, canOpen, firstAllowedAdminPath, isPlatformOnlyPath } from '../components/layout/adminNav';
+import { rolesForPath, canOpen, firstAllowedAdminPath, isPlatformOnlyPath, isShopOnlyPath } from '../components/layout/adminNav';
 
 // The shop is public; /account needs a customer; /admin needs staff, and each
 // back office page only the roles listed for it in adminNav.
@@ -33,6 +33,9 @@ export default defineNuxtRouteMiddleware(async (to) => {
   if (inAdmin) {
     if (!authStore.isStaff) return navigateTo('/');
     if (isPlatformOnlyPath(to.path) && !authStore.isPlatformAdmin) {
+      return navigateTo('/admin');
+    }
+    if (isShopOnlyPath(to.path, to.fullPath) && authStore.isPlatformAdmin && !authStore.isSupportingShop) {
       return navigateTo('/admin');
     }
     const roles = rolesForPath(to.path);

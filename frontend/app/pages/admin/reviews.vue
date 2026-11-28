@@ -39,7 +39,7 @@
               <td class="max-w-md text-sm"><span class="line-clamp-2 whitespace-pre-line" :title="r.comment ?? ''">{{ r.comment || '—' }}</span></td>
               <td><span :class="r.isHidden ? 'badge-neutral' : 'badge-success'">{{ r.isHidden ? $t('reviews.hidden') : $t('reviews.shown') }}</span></td>
               <td class="text-right">
-                <button type="button" class="btn-secondary px-3 text-sm" :disabled="busy === r.reviewId" @click="toggle(r)">{{ r.isHidden ? $t('reviews.show') : $t('reviews.hide') }}</button>
+                <button type="button" class="btn-secondary px-3 text-sm" :disabled="busy === r.reviewId" @click="toggle(r)"><AppIcon :name="r.isHidden ? 'eye' : 'eye-off'" class="h-3.5 w-3.5" />{{ r.isHidden ? $t('reviews.show') : $t('reviews.hide') }}</button>
               </td>
             </tr>
           </tbody>

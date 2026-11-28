@@ -2,43 +2,45 @@
   <div class="max-w-6xl flex flex-col gap-5 page-enter">
     <LoadingSpinner v-if="loading" />
     <ErrorState v-else-if="!pages.length" class="panel" :message="error" retry @retry="load" />
-    <div v-else class="grid gap-5 lg:grid-cols-[16rem_1fr] items-start">
-      <!-- The pages, in footer order, with whether customers see them -->
-      <nav class="panel p-1.5 flex flex-col" :aria-label="$t('nav.info_pages')">
+    <template v-else>
+      <!-- Horizontal tab row for the info pages -->
+      <div class="flex gap-1 overflow-x-auto scrollbar-none" role="tablist" :aria-label="$t('nav.info_pages')">
         <button
           v-for="p in pages"
           :key="p.slug"
           type="button"
-          :class="['flex items-center justify-between gap-2 rounded px-3 py-2 text-left text-sm', p.slug === current?.slug ? 'bg-primary-soft text-primary-ink font-semibold' : 'hover:bg-surface-2']"
+          role="tab"
+          :aria-selected="p.slug === current?.slug"
+          :class="[
+            'px-4 py-2 text-sm font-semibold border-b-2 whitespace-nowrap transition-colors',
+            p.slug === current?.slug
+              ? 'border-primary text-primary-ink'
+              : 'border-transparent text-ink-muted hover:text-ink',
+          ]"
           @click="choose(p.slug)"
         >
-          <span class="truncate">{{ p.title || $t(`infoPage.slug_${p.slug}`) }}</span>
-          <span :class="p.isPublished ? 'badge-success' : 'badge-neutral'">{{ p.isPublished ? $t('infoPage.published') : $t('infoPage.draft') }}</span>
+          {{ p.title || $t(`infoPage.slug_${p.slug}`) }}
         </button>
-      </nav>
+      </div>
 
       <form v-if="current" class="panel p-5 flex flex-col gap-3" @submit.prevent="save">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <p class="text-xs text-ink-subtle font-mono">/info/{{ current.slug }}</p>
-          <NuxtLink :to="`/info/${current.slug}`" target="_blank" class="btn-ghost px-2 text-sm"><AppIcon name="external" class="h-4 w-4" />{{ $t('infoPage.open') }}</NuxtLink>
-        </div>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">ລາວ</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
             <input v-model.trim="form.title" class="input-field" maxlength="120" required>
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">English</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
             <input v-model.trim="form.titleEn" class="input-field" maxlength="120">
           </label>
         </div>
         <div class="grid gap-3 xl:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">ລາວ</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
             <textarea v-model="form.body" rows="14" class="input-field leading-6" maxlength="20000" :placeholder="$t(`infoPage.hint_${current.slug}`)" />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">English</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
             <textarea v-model="form.bodyEn" rows="14" class="input-field leading-6" maxlength="20000" />
           </label>
         </div>
@@ -47,9 +49,9 @@
           <input v-model="form.isPublished" type="checkbox">{{ $t('infoPage.publish') }}
         </label>
         <FormError :message="error" />
-        <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="submit" class="btn-primary self-end" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </form>
-    </div>
+    </template>
   </div>
 </template>
 

@@ -14,7 +14,7 @@
       <input v-model="again" type="password" class="input-field" required autocomplete="new-password" >
     </label>
     <FormError :message="error" />
-    <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('password.change_title') }}</button>
+    <button type="submit" class="btn-primary self-start" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('password.change_title') }}</button>
   </form>
 </template>
 

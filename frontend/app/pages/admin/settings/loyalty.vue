@@ -28,7 +28,7 @@
       </p>
       <p class="text-xs text-ink-subtle">{{ $t('points.rules_hint') }}</p>
       <FormError :message="error" />
-      <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+      <button type="submit" class="btn-primary self-start" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
     </form>
   </div>
 </template>

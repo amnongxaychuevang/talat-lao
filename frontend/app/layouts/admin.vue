@@ -1,7 +1,19 @@
 <template>
   <AppShell :sections="sections" portal-key="layout.portal_admin" :badges="badges">
     <template #topbar>
-      <div v-if="authStore.shops.length" class="flex items-center gap-2">
+      <div v-if="authStore.isSupportingShop" class="flex items-center gap-2 rounded-lg border border-primary bg-primary-soft px-2.5 py-1 text-xs">
+        <span class="font-semibold text-primary-ink">
+          🏪 ກຳລັງຈັດການຮ້ານ: {{ authStore.activeShop?.name || `#${authStore.activeShopId}` }}
+        </span>
+        <button
+          type="button"
+          class="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-primary-hover transition-colors"
+          @click="onExitSupport"
+        >
+          ກັບສູ່ Platform
+        </button>
+      </div>
+      <div v-else-if="authStore.shops.length" class="flex items-center gap-2">
         <select
           v-if="authStore.shops.length > 1"
           :value="authStore.activeShopId ?? ''"
@@ -57,9 +69,22 @@ const features = ref(new Set<AdminFeature>());
 
 // Only the entries this role may open, and of options only those in use; empty sections drop out.
 const sections = computed<ShellNavSection[]>(() =>
-  ADMIN_NAV.map((s) => ({ ...s, items: s.items.filter((i) => canOpen(authStore.effectiveRole, i.roles) && (!i.feature || features.value.has(i.feature)) && (!i.platformOnly || authStore.isPlatformAdmin)) }))
-    .filter((s) => s.items.length),
+  ADMIN_NAV.map((s) => ({
+    ...s,
+    items: s.items.filter(
+      (i) =>
+        canOpen(authStore.effectiveRole, i.roles) &&
+        (!i.feature || features.value.has(i.feature)) &&
+        (!i.platformOnly || authStore.isPlatformAdmin) &&
+        (!i.shopOnly || !authStore.isPlatformAdmin || authStore.isSupportingShop),
+    ),
+  })).filter((s) => s.items.length),
 );
+
+const onExitSupport = () => {
+  authStore.exitShopSupport();
+  navigateTo('/admin/shops');
+};
 
 const onSwitchShop = (e: Event) => {
   const id = Number((e.target as HTMLSelectElement).value);
@@ -80,6 +105,8 @@ const loadBadges = async () => {
     }
     const dash = await reportRepository.getDashboard();
     badges.value = {
+      '/admin/shops': authStore.isPlatformAdmin ? ((dash.pending as any).pendingShops ?? 0) : 0,
+      '/admin/error-logs': authStore.isPlatformAdmin ? (dash.pending.errorsOpen ?? 0) : 0,
       '/admin/orders': dash.pending.slipsToCheck,
       '/admin/chat': dash.pending.unreadChats ?? 0,
       '/admin/products': dash.lowStockCount,

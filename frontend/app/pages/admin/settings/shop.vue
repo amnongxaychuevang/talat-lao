@@ -5,23 +5,13 @@
     <!-- Vendor / Active Shop Settings -->
     <div v-else-if="isVendorShopMode && activeShop" class="grid gap-5 lg:grid-cols-[1fr_18rem] items-start">
       <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveVendorShop">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-line">
-          <div>
-            <h2 class="font-bold text-base">{{ activeShop.name }}</h2>
-            <p class="text-xs text-ink-subtle font-mono">/shop/{{ activeShop.slug }}</p>
-          </div>
-          <NuxtLink :to="`/shop/${activeShop.slug}`" target="_blank" class="btn-secondary text-xs">
-            {{ $t('product_page.shop') }} ↗
-          </NuxtLink>
-        </div>
-
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">ລາວ</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
             <input v-model.trim="vendorForm.name" class="input-field" required maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">English</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
             <input v-model.trim="vendorForm.nameEn" class="input-field" maxlength="150">
           </label>
         </div>
@@ -29,7 +19,7 @@
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-            <input v-model.trim="vendorForm.phone" class="input-field tnum" maxlength="30" placeholder="+85620...">
+            <PhoneInput v-model="vendorForm.phone" />
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('shopProfile.email') }}</span>
@@ -37,31 +27,57 @@
           </label>
         </div>
 
-        <div class="grid gap-3 sm:grid-cols-2 border-t border-line pt-3">
+        <!-- ══ ທີ່ຢູ່ຮ້ານ: ແຂວງ + ເມືອງ (ແຖວ 1), ບ້ານ -> ໜ່ວຍ -> ເຮືອນເລກທີ (ແຖວ 2) ══ -->
+        <div class="flex flex-col gap-3 pt-1">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="text-sm font-semibold">{{ $t('address.province') }}</span>
+              <select
+                class="input-field min-w-0"
+                :value="vendorAddress.province"
+                @change="pickVendorProvince(($event.target as HTMLSelectElement).value)"
+              >
+                <option value="">{{ $t('address.choose_province') }}</option>
+                <option v-for="p in vendorProvinces" :key="p.provinceId" :value="p.nameLo">{{ vendorAddrLabel(p) }}</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="text-sm font-semibold">{{ $t('address.district') }}</span>
+              <select
+                v-model="vendorAddress.district"
+                class="input-field min-w-0"
+                :disabled="!vendorAddress.province"
+              >
+                <option value="">{{ $t('address.choose_district') }}</option>
+                <option v-for="d in vendorDistricts" :key="d.districtId" :value="d.nameLo">{{ vendorAddrLabel(d) }}</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="grid gap-3 sm:grid-cols-3">
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="text-sm font-semibold">{{ $t('address.village') }}</span>
+              <input v-model.trim="vendorAddress.village" class="input-field" maxlength="100" :placeholder="$t('address.village')">
+            </label>
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="text-sm font-semibold">ໜ່ວຍ</span>
+              <input v-model.trim="vendorForm.unitNo" class="input-field" maxlength="30" placeholder="ເຊັ່ນ 05">
+            </label>
+            <label class="flex flex-col gap-1.5 min-w-0">
+              <span class="text-sm font-semibold">ເຮືອນເລກທີ</span>
+              <input v-model.trim="vendorForm.houseNo" class="input-field" maxlength="50" placeholder="ເຊັ່ນ 128">
+            </label>
+          </div>
+
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">ແຂວງ / ນະຄອນຫຼວງ</span>
-            <input v-model.trim="vendorForm.province" class="input-field" maxlength="100">
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">ເມືອງ</span>
-            <input v-model.trim="vendorForm.district" class="input-field" maxlength="100">
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">ບ້ານ</span>
-            <input v-model.trim="vendorForm.village" class="input-field" maxlength="100">
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">ເຮືອນເລກທີ / ໜ່ວຍ</span>
-            <input v-model.trim="vendorForm.houseNo" class="input-field" maxlength="50">
-          </label>
-          <label class="flex flex-col gap-1.5 sm:col-span-2">
             <span class="text-sm font-semibold">Google Maps Link</span>
             <input v-model.trim="vendorForm.locationUrl" class="input-field" type="url" maxlength="255" placeholder="https://maps.google.com/...">
           </label>
         </div>
 
         <!-- ══ ເວລາເປີດ-ປິດ ══ -->
-        <div class="border-t border-line pt-3 flex flex-col gap-2">
+        <div class="pt-1 flex flex-col gap-2">
           <h3 class="text-sm font-bold">{{ $t('shopProfile_ext.opening_hours_section') }}</h3>
           <div v-for="d in vendorForm.openingHours" :key="d.day" class="flex items-center gap-2 flex-wrap">
             <label class="flex items-center gap-1.5 w-24 shrink-0">
@@ -77,27 +93,8 @@
           </div>
         </div>
 
-        <!-- ══ ບັນຊີທະນາຄານ ══ -->
-        <div class="border-t border-line pt-3 flex flex-col gap-2">
-          <h3 class="text-sm font-bold">{{ $t('shopProfile_ext.bank_account') }}</h3>
-          <div class="grid gap-3 sm:grid-cols-3">
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('shopProfile_ext.bank_name') }}</span>
-              <input v-model.trim="vendorForm.payoutAccount.bankName" class="input-field" maxlength="100" placeholder="BCEL, LDB, APB...">
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('shopProfile_ext.account_name') }}</span>
-              <input v-model.trim="vendorForm.payoutAccount.accountName" class="input-field" maxlength="150">
-            </label>
-            <label class="flex flex-col gap-1.5">
-              <span class="text-sm font-semibold">{{ $t('shopProfile_ext.account_number') }}</span>
-              <input v-model.trim="vendorForm.payoutAccount.accountNumber" class="input-field font-mono" maxlength="50" inputmode="numeric">
-            </label>
-          </div>
-        </div>
-
         <FormError :message="error" />
-        <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="submit" class="btn-primary self-end" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </form>
 
       <div class="flex flex-col gap-5">
@@ -143,46 +140,37 @@
         <!-- Lao first; English shows to visitors who chose English (empty = the Lao text) -->
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">ລາວ</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
             <input v-model.trim="form.name" class="input-field" maxlength="80">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">English</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
             <input v-model.trim="form.nameEn" class="input-field" maxlength="80">
           </label>
         </div>
         <p class="-mt-1 text-xs text-ink-subtle">{{ $t('shopProfile.name_hint', { brand: $t('layout.brand') }) }}</p>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">ລາວ</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
             <input v-model.trim="form.tagline" class="input-field" maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">English</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
             <input v-model.trim="form.taglineEn" class="input-field" maxlength="150">
           </label>
         </div>
+        <AddressFields :model-value="platformAddress" :required="false" />
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.address') }} <span class="text-ink-subtle font-normal">ລາວ</span></span>
-            <textarea v-model.trim="form.address" rows="2" class="input-field" maxlength="500" />
-          </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.address') }} <span class="text-ink-subtle font-normal">English</span></span>
-            <textarea v-model.trim="form.addressEn" rows="2" class="input-field" maxlength="500" />
-          </label>
-        </div>
-        <div class="grid gap-3 sm:grid-cols-2">
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">ລາວ</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
             <input v-model.trim="form.openingHours" class="input-field" maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">English</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
             <input v-model.trim="form.openingHoursEn" class="input-field" maxlength="150">
           </label>
         </div>
-        <div class="grid gap-3 sm:grid-cols-2 border-t border-line pt-3">
+        <div class="grid gap-3 sm:grid-cols-2 pt-1">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('shopProfile.email') }}</span>
             <input v-model.trim="form.email" class="input-field" type="email" maxlength="150" placeholder="shop@example.com">
@@ -193,7 +181,7 @@
           </label>
         </div>
         <!-- Visitor statistics: nothing loads until an id is filled in -->
-        <div class="grid gap-3 sm:grid-cols-2 border-t border-line pt-3">
+        <div class="grid gap-3 sm:grid-cols-2 pt-1">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">Google Analytics 4</span>
             <input v-model.trim="form.ga4Id" class="input-field font-mono uppercase placeholder:normal-case" maxlength="20" placeholder="G-XXXXXXXXXX">
@@ -209,7 +197,7 @@
           <NuxtLink to="/admin/settings/payment" class="font-semibold text-primary-ink">{{ $t('nav.payment') }}</NuxtLink>
         </p>
         <FormError :message="error" />
-        <button type="submit" class="btn-primary self-start" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="submit" class="btn-primary self-end" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </form>
 
       <section class="panel p-5 flex flex-col gap-3 items-center text-center">
@@ -237,7 +225,7 @@
         <p class="text-xs text-ink-subtle">{{ shared?.emailEnabled ? $t('email.on_hint') : $t('email.off_hint') }}</p>
         <form v-if="shared?.emailEnabled" class="flex flex-col gap-2" @submit.prevent="sendTest">
           <input v-model.trim="testTo" type="email" class="input-field" required maxlength="255" placeholder="you@example.com" :aria-label="$t('email.test_to')">
-          <button type="submit" class="btn-secondary self-start" :disabled="testing">{{ testing ? $t('common.saving') : $t('email.send_test') }}</button>
+          <button type="submit" class="btn-secondary self-start" :disabled="testing"><AppIcon name="send" class="h-4 w-4" />{{ testing ? $t('common.saving') : $t('email.send_test') }}</button>
         </form>
       </section>
     </div>
@@ -248,6 +236,9 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BrandLogo from '../../../components/BrandLogo.vue';
+import AddressFields from '../../../components/shop/AddressFields.vue';
+import { useAddressLists } from '../../../composables/useAddressLists';
+import { emptyAddress, formatAddress } from '../../../domain/models/Address';
 import { useAuthStore } from '../../../application/stores/auth';
 import { settingsRepository } from '../../../infrastructure/api/SettingsRepository';
 import { shopRepository } from '../../../infrastructure/api/ShopRepository';
@@ -267,13 +258,38 @@ const media = useMediaUrl();
 // The shared copy: the header, footer and tab title change as soon as this is saved.
 const shared = useShopProfile();
 const activeShop = computed(() => authStore.activeShop);
-const isVendorShopMode = computed(() => !!activeShop.value && (!authStore.isPlatformAdmin || activeShop.value.shopId !== 1));
+const isVendorShopMode = computed(() => !!activeShop.value && (!authStore.isPlatformAdmin || authStore.isSupportingShop));
 
 const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 type Day = typeof DAYS[number];
 
 interface OpeningDay { day: Day; open: string; close: string; enabled: boolean }
 interface PayoutAccount { bankName: string; accountName: string; accountNumber: string }
+
+const vendorAddress = reactive(emptyAddress());
+const {
+  provinces: vendorProvinces,
+  districts: vendorDistricts,
+  label: vendorAddrLabel,
+  load: loadVendorProvinces,
+  pickProvince: pickVendorProvince,
+} = useAddressLists(vendorAddress);
+
+const parseUnitAndHouse = (raw?: string | null) => {
+  const s = (raw ?? '').trim();
+  if (!s) return { unitNo: '', houseNo: '' };
+  const m = s.match(/^ໜ່ວຍ\s*([^·,]+)(?:[·,]\s*(?:ເຮືອນເລກທີ\s*)?(.*))?$/);
+  if (m) return { unitNo: (m[1] ?? '').trim(), houseNo: (m[2] ?? '').trim() };
+  return { unitNo: '', houseNo: s };
+};
+
+const formatUnitAndHouse = (unitNo: string, houseNo: string) => {
+  const u = unitNo.trim();
+  const h = houseNo.trim();
+  if (u && h) return `ໜ່ວຍ ${u} · ${h}`;
+  if (u) return `ໜ່ວຍ ${u}`;
+  return h;
+};
 
 const vendorForm = reactive({
   name: '',
@@ -283,11 +299,12 @@ const vendorForm = reactive({
   province: '',
   district: '',
   village: '',
+  unitNo: '',
   houseNo: '',
   locationUrl: '',
   logoUrl: '' as string | null,
   coverUrl: '' as string | null,
-  openingHours: DAYS.map((day): OpeningDay => ({ day, open: '08:00', close: '17:00', enabled: false })),
+  openingHours: DAYS.map((day): OpeningDay => ({ day, open: '08:00', close: '17:00', enabled: true })),
   payoutAccount: { bankName: '', accountName: '', accountNumber: '' } as PayoutAccount,
 });
 
@@ -299,15 +316,30 @@ const fillVendor = (s: ShopSummary) => {
   vendorForm.province = s.province ?? '';
   vendorForm.district = s.district ?? '';
   vendorForm.village = s.village ?? '';
-  vendorForm.houseNo = s.houseNo ?? '';
+  Object.assign(vendorAddress, {
+    detail: '',
+    province: s.province ?? '',
+    district: s.district ?? '',
+    village: s.village ?? '',
+  });
+  const parsedHouse = parseUnitAndHouse(s.houseNo);
+  vendorForm.unitNo = parsedHouse.unitNo;
+  vendorForm.houseNo = parsedHouse.houseNo;
   vendorForm.locationUrl = s.locationUrl ?? '';
   vendorForm.logoUrl = s.logoUrl ?? null;
   vendorForm.coverUrl = s.coverUrl ?? null;
-  // Opening hours
-  if (Array.isArray(s.openingHours)) {
+  // Opening hours: default to open every day (08:00 - 17:00) if not configured yet
+  if (Array.isArray(s.openingHours) && s.openingHours.length) {
     for (const d of vendorForm.openingHours) {
       const saved = (s.openingHours as OpeningDay[]).find((x) => x.day === d.day);
       if (saved) { d.open = saved.open; d.close = saved.close; d.enabled = saved.enabled; }
+      else { d.open = '08:00'; d.close = '17:00'; d.enabled = true; }
+    }
+  } else {
+    for (const d of vendorForm.openingHours) {
+      d.open = '08:00';
+      d.close = '17:00';
+      d.enabled = true;
     }
   }
   // Payout account
@@ -336,15 +368,14 @@ const saveVendorShop = async () => {
       nameEn: vendorForm.nameEn || null,
       phone: vendorForm.phone || null,
       email: vendorForm.email || null,
-      province: vendorForm.province || null,
-      district: vendorForm.district || null,
-      village: vendorForm.village || null,
-      houseNo: vendorForm.houseNo || null,
+      province: vendorAddress.province || null,
+      district: vendorAddress.district || null,
+      village: vendorAddress.village || null,
+      houseNo: formatUnitAndHouse(vendorForm.unitNo, vendorForm.houseNo) || null,
       locationUrl: vendorForm.locationUrl || null,
       logoUrl: vendorForm.logoUrl || null,
       coverUrl: vendorForm.coverUrl || null,
       openingHours: vendorForm.openingHours,
-      payoutAccount: vendorForm.payoutAccount,
     });
     syncStoreShop(updated);
     fillVendor(updated);
@@ -390,6 +421,29 @@ const removeVendorImage = async (field: 'logoUrl' | 'coverUrl') => {
     saving.value = false;
   }
 };
+const platformAddress = reactive(emptyAddress());
+
+const parseAddressString = (raw?: string | null) => {
+  const s = (raw ?? '').trim();
+  if (!s) return emptyAddress();
+  const vMatch = s.match(/ບ້ານ([^\s,]+)/);
+  const dMatch = s.match(/ເມືອງ([^\s,]+)/);
+  const pMatch = s.match(/(?:ແຂວງ|ນະຄອນຫຼວງ)([^\s,]+)/);
+  if (vMatch || dMatch || pMatch) {
+    return {
+      detail: '',
+      village: vMatch?.[1] ?? '',
+      district: dMatch?.[1] ?? '',
+      province: pMatch ? (s.includes('ນະຄອນຫຼວງ') ? `ນະຄອນຫຼວງ${pMatch[1]}` : pMatch[1]!) : '',
+    };
+  }
+  const parts = s.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length === 3) {
+    return { detail: '', village: parts[0]!, district: parts[1]!, province: parts[2]! };
+  }
+  return { detail: '', village: s, district: '', province: '' };
+};
+
 const form = reactive({
   name: '', nameEn: '', tagline: '', taglineEn: '', address: '', addressEn: '',
   openingHours: '', openingHoursEn: '', email: '', facebookUrl: '', ga4Id: '', metaPixelId: '',
@@ -402,6 +456,7 @@ const logo = computed(() => media(shared.value?.logoUrl));
 const fill = (p: ShopProfile) => {
   shared.value = p;
   for (const key of Object.keys(form) as (keyof typeof form)[]) form[key] = p[key] ?? '';
+  Object.assign(platformAddress, parseAddressString(p.address));
 };
 
 const run = async (action: () => Promise<ShopProfile>, message?: string) => {
@@ -417,7 +472,10 @@ const run = async (action: () => Promise<ShopProfile>, message?: string) => {
   }
 };
 
-const save = () => run(() => settingsRepository.updateShop({ ...form }), t('common.saved'));
+const save = () => {
+  form.address = formatAddress(platformAddress);
+  return run(() => settingsRepository.updateShop({ ...form }), t('common.saved'));
+};
 
 const uploadLogo = (e: Event) => {
   const input = e.target as HTMLInputElement;
@@ -449,6 +507,7 @@ watch(activeShop, (s) => {
 
 onMounted(async () => {
   try {
+    void loadVendorProvinces().catch(() => {});
     if (isVendorShopMode.value) {
       const myShops = await shopRepository.mine();
       if (myShops.length) authStore.shops = myShops;

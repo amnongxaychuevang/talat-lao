@@ -595,9 +595,12 @@ model CashAdjustment {
   occurredAt   DateTime           @map("occurred_at")
   createdBy    Int?               @map("created_by")
   createdAt    DateTime           @default(now()) @map("created_at")
+  shopId       Int?               @map("shop_id")
 
   creator User? @relation("CashAdjustmentCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
+  shop    Shop? @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
 
+  @@index([shopId])
   @@index([occurredAt])
   @@map("cash_adjustments")
 }
@@ -1086,14 +1089,26 @@ model OrderReturnItem {
 }
 
 model Employee {
-  employeeId Int       @id @default(autoincrement()) @map("employee_id")
-  fullName   String    @map("full_name") @db.VarChar(150)
-  phone      String?   @db.VarChar(30)
-  position   String?   @db.VarChar(100)
-  isActive   Boolean   @default(true) @map("is_active")
-  createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime? @updatedAt @map("updated_at")
-  shopId     Int?      @map("shop_id")
+  employeeId  Int       @id @default(autoincrement()) @map("employee_id")
+  fullName    String    @map("full_name") @db.VarChar(150)
+  fullNameEn  String?   @map("full_name_en") @db.VarChar(150)
+  gender      String?   @db.VarChar(20)
+  phone       String?   @db.VarChar(30)
+  email       String?   @db.VarChar(150)
+  position    String?   @db.VarChar(100)
+  duty        String?   @db.VarChar(255)
+  baseSalary  Decimal?  @map("base_salary") @db.Decimal(12, 2)
+  hiredAt     DateTime? @map("hired_at") @db.Date
+  idCardNo    String?   @map("id_card_no") @db.VarChar(60)
+  bankAccount String?   @map("bank_account") @db.VarChar(150)
+  province    String?   @db.VarChar(100)
+  district    String?   @db.VarChar(100)
+  village     String?   @db.VarChar(100)
+  address     String?   @db.VarChar(255)
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime? @updatedAt @map("updated_at")
+  shopId      Int?      @map("shop_id")
 
   shop Shop? @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
   user User? @relation("EmployeeUser")
@@ -1146,6 +1161,7 @@ model Shop {
   stockImports     StockImport[]
   stockAdjustments StockAdjustment[]
   expenses         Expense[]
+  cashAdjustments  CashAdjustment[]
   suppliers        Supplier[]
   purchaseOrders   PurchaseOrder[]
   coupons           Coupon[]

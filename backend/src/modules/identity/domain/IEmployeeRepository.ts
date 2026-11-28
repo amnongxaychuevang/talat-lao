@@ -9,8 +9,20 @@ export interface EmployeeEntity {
   employeeId: number;
   shopId?: number | null;
   fullName: string;
+  fullNameEn?: string | null;
+  gender?: string | null;
   phone: string | null;
+  email?: string | null;
   position: string | null;
+  duty?: string | null;
+  baseSalary?: number | null;
+  hiredAt?: string | null;
+  idCardNo?: string | null;
+  bankAccount?: string | null;
+  province?: string | null;
+  district?: string | null;
+  village?: string | null;
+  address?: string | null;
   isActive: boolean;
   createdAt: Date;
   updatedAt: Date | null;
@@ -27,14 +39,23 @@ export interface AvailableEmployeeDTO {
 export interface CreateEmployeeInput {
   shopId?: number;
   fullName: string;
+  fullNameEn?: string | null;
+  gender?: string | null;
   phone?: string | null;
+  email?: string | null;
   position?: string | null;
+  duty?: string | null;
+  baseSalary?: number | null;
+  hiredAt?: string | null;
+  idCardNo?: string | null;
+  bankAccount?: string | null;
+  province?: string | null;
+  district?: string | null;
+  village?: string | null;
+  address?: string | null;
 }
 
-export interface UpdateEmployeeInput {
-  fullName?: string;
-  phone?: string | null;
-  position?: string | null;
+export interface UpdateEmployeeInput extends Partial<CreateEmployeeInput> {
   isActive?: boolean;
 }
 

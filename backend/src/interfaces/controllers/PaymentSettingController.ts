@@ -1,4 +1,5 @@
 import paymentSettingRepository from '../../infrastructure/repositories/PaymentSettingRepository';
+import prisma from '../../infrastructure/database/PrismaClient';
 import { saveShopImage, removePublicFile } from '../../infrastructure/storage/FileStorage';
 import { fail } from '../../domain/errors';
 import { audit, idParam, requireShopId } from './http';
@@ -16,7 +17,22 @@ class PaymentSettingController {
     try {
       const shopId = req.query.shopId ? idParam(req.query.shopId) : (req.user?.shopId ?? 1);
       const own = req.query.own === '1';
-      res.json({ success: true, data: { payment: view(await paymentSettingRepository.get(shopId, !own)) } });
+      let setting = await paymentSettingRepository.get(shopId, !own);
+      // If payment_settings is empty for this shop, prefill from shops.payoutAccount (entered during onboarding)
+      if (!setting.bankName && !setting.accountNo && shopId) {
+        const shop = await prisma.shop.findUnique({ where: { shopId }, select: { payoutAccount: true, phone: true } });
+        const pa = shop?.payoutAccount as { bankName?: string; accountName?: string; accountNumber?: string } | null;
+        if (pa && (pa.bankName || pa.accountNumber)) {
+          setting = {
+            ...setting,
+            bankName: pa.bankName ?? null,
+            accountName: pa.accountName ?? null,
+            accountNo: pa.accountNumber ?? null,
+            shopPhone: setting.shopPhone || shop?.phone || null,
+          };
+        }
+      }
+      res.json({ success: true, data: { payment: view(setting) } });
     } catch (error) {
       next(error);
     }
@@ -28,6 +44,17 @@ class PaymentSettingController {
       // Empty text clears a field.
       const data = Object.fromEntries(Object.entries(req.body).map(([k, v]) => [k, typeof v === 'string' && !v.trim() ? null : v]));
       const payment = await paymentSettingRepository.save(data, shopId);
+      // Keep shops.payoutAccount in sync so Platform Admin's /admin/shops payout table shows the same bank account
+      await prisma.shop.update({
+        where: { shopId },
+        data: {
+          payoutAccount: {
+            bankName: payment.bankName ?? '',
+            accountName: payment.accountName ?? '',
+            accountNumber: payment.accountNo ?? '',
+          },
+        },
+      }).catch(() => undefined);
       audit(req, 'update', 'payment_setting', shopId, data);
       res.json({ success: true, data: { payment: view(payment) } });
     } catch (error) {

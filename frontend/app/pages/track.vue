@@ -1,13 +1,5 @@
 <template>
-  <div :class="['w-full mx-auto flex flex-col gap-3.5 sm:gap-5', showing ? 'max-w-2xl' : 'max-w-md my-auto py-4 sm:py-6']">
-    <!-- Breadcrumb: shop › track order -->
-    <nav class="flex items-center gap-1.5 text-sm text-ink-muted" :aria-label="$t('product_page.shop')">
-      <BackButton />
-      <NuxtLink to="/" class="hover:text-primary-ink">{{ $t('product_page.shop') }}</NuxtLink>
-      <span aria-hidden="true">›</span>
-      <span class="text-ink">{{ $t('shop.track_order') }}</span>
-    </nav>
-
+  <div :class="['w-full mx-auto flex flex-col gap-3.5 sm:gap-5', showing ? 'max-w-2xl' : 'max-w-lg my-auto py-4 sm:py-8']">
     <Teleport to="body">
       <Transition name="fade">
         <div
@@ -25,39 +17,72 @@
       </Transition>
     </Teleport>
 
-    <!-- Nothing found yet: a centred card like sign-in. A bill on screen: the same boxes in one compact row above it. -->
-    <form v-if="!showing" class="panel p-4 sm:p-6 flex flex-col gap-3.5 sm:gap-4" @submit.prevent="find">
-      <div class="text-center">
-        <span class="w-12 h-12 mx-auto mb-3 rounded-full bg-primary-soft text-primary-ink flex items-center justify-center">
-          <AppIcon name="receipt" class="h-6 w-6" />
+    <!-- Nothing found yet: a clean tracking card with step preview -->
+    <form v-if="!showing" class="panel overflow-hidden flex flex-col" @submit.prevent="find">
+      <!-- Top banner strip inside the card -->
+      <div class="bg-gradient-to-br from-primary-soft via-surface to-surface px-5 pt-6 pb-5 border-b border-line text-center flex flex-col items-center">
+        <span class="w-12 h-12 mb-2.5 rounded-2xl bg-primary text-white shadow-sm flex items-center justify-center">
+          <AppIcon name="truck" class="h-6 w-6" />
         </span>
-        <h1 class="text-xl font-bold">{{ $t('shop.track_order') }}</h1>
-        <p class="text-sm text-ink-muted">{{ $t('track.subtitle') }}</p>
+        <h1 class="text-xl font-bold text-ink">{{ $t('shop.track_order') }}</h1>
+        <p class="text-sm text-ink-muted mt-0.5">{{ $t('track.subtitle') }}</p>
+
+        <!-- Visual 4-step delivery flow preview -->
+        <div class="mt-4 w-full max-w-sm grid grid-cols-4 gap-1 text-[11px] text-ink-muted">
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
+              <AppIcon name="receipt" class="h-3.5 w-3.5" />
+            </span>
+            <span class="truncate">ສັ່ງຊື້</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
+              <AppIcon name="check" class="h-3.5 w-3.5" />
+            </span>
+            <span class="truncate">ຢືນຢັນ</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
+              <AppIcon name="box" class="h-3.5 w-3.5" />
+            </span>
+            <span class="truncate">ແພັກເຄື່ອງ</span>
+          </div>
+          <div class="flex flex-col items-center gap-1">
+            <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
+              <AppIcon name="truck" class="h-3.5 w-3.5" />
+            </span>
+            <span class="truncate">ຈັດສົ່ງ</span>
+          </div>
+        </div>
       </div>
-      <label class="flex flex-col gap-1.5">
-        <span class="text-sm font-semibold">{{ $t('order.order_no') }}</span>
-        <input v-model.trim="orderNo" class="input-field font-mono uppercase placeholder:normal-case" required maxlength="40" autocomplete="off" :placeholder="$t('track.order_placeholder')" >
-        <span class="text-xs text-ink-subtle">{{ $t('track.order_hint') }}</span>
-      </label>
-      <label class="flex flex-col gap-1.5">
-        <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-        <input v-model.trim="phone" class="input-field tnum" required type="tel" inputmode="tel" maxlength="30" autocomplete="tel" :placeholder="$t('track.phone_placeholder')" >
-      </label>
-      <button type="submit" class="btn-primary w-full min-h-11" :disabled="loading">
-        <AppIcon name="search" class="h-4 w-4" />{{ loading ? $t('common.loading') : $t('track.find') }}
-      </button>
-      <ErrorState v-if="error" :message="error" />
-      <!-- Signed-in customers see every bill without typing; guests are told they could -->
-      <p class="text-sm text-center text-ink-muted border-t border-line pt-4">
-        <template v-if="isCustomer">
-          {{ $t('track.signed_in_hint') }}
-          <NuxtLink to="/account/orders" class="text-primary-ink font-semibold hover:underline">{{ $t('shop.my_orders') }}</NuxtLink>
-        </template>
-        <template v-else-if="!authStore.isAuthenticated">
-          {{ $t('track.login_hint') }}
-          <NuxtLink :to="{ path: '/login', query: { redirect: '/account/orders' } }" class="text-primary-ink font-semibold hover:underline">{{ $t('auth.login') }}</NuxtLink>
-        </template>
-      </p>
+
+      <div class="p-5 sm:p-6 flex flex-col gap-4">
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('order.order_no') }}</span>
+          <input v-model.trim="orderNo" class="input-field font-mono uppercase placeholder:normal-case" required maxlength="40" autocomplete="off" :placeholder="$t('track.order_placeholder')" >
+          <span class="text-xs text-ink-subtle">{{ $t('track.order_hint') }}</span>
+        </label>
+        <label class="flex flex-col gap-1.5">
+          <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
+          <PhoneInput v-model="phone" required />
+        </label>
+        <button type="submit" class="btn-primary w-full min-h-11" :disabled="loading">
+          <AppIcon name="search" class="h-4 w-4" />{{ loading ? $t('common.loading') : $t('track.find') }}
+        </button>
+        <ErrorState v-if="error" :message="error" />
+
+        <!-- Signed-in customers see every bill without typing; guests are told they could (hidden for admin/staff so no empty border box shows) -->
+        <p v-if="isCustomer || !authStore.isAuthenticated" class="text-sm text-center text-ink-muted border-t border-line pt-3.5">
+          <template v-if="isCustomer">
+            {{ $t('track.signed_in_hint') }}
+            <NuxtLink to="/account/orders" class="text-primary-ink font-semibold hover:underline">{{ $t('shop.my_orders') }}</NuxtLink>
+          </template>
+          <template v-else>
+            {{ $t('track.login_hint') }}
+            <NuxtLink :to="{ path: '/login', query: { redirect: '/account/orders' } }" class="text-primary-ink font-semibold hover:underline">{{ $t('auth.login') }}</NuxtLink>
+          </template>
+        </p>
+      </div>
     </form>
 
     <form v-else class="panel p-3 sm:p-4 grid grid-cols-2 gap-2.5 sm:gap-3 sm:grid-cols-[1fr_1fr_auto] items-end" @submit.prevent="find">
@@ -67,7 +92,7 @@
       </label>
       <label class="flex flex-col gap-1.5 min-w-0">
         <span class="text-xs sm:text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-        <input v-model.trim="phone" class="input-field tnum min-w-0 text-xs sm:text-sm" required type="tel" inputmode="tel" maxlength="30" autocomplete="tel" >
+        <PhoneInput v-model="phone" required input-class="text-xs sm:text-sm" />
       </label>
       <button type="submit" class="btn-primary col-span-2 sm:col-span-1" :disabled="loading"><AppIcon name="search" class="h-4 w-4" />{{ $t('track.find') }}</button>
     </form>

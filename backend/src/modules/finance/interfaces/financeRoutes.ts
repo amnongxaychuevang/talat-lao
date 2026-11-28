@@ -32,7 +32,7 @@ financeRoutes.get('/reports/top-products', verifyToken, ADMIN, validate(reportRa
 financeRoutes.get('/reports/stock', verifyToken, ADMIN, reportController.stock);
 financeRoutes.get('/reports/expenses', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), reportController.expenses);
 financeRoutes.get('/reports/cash', verifyToken, ADMIN, validate(reportRangeQuerySchema, 'query'), reportController.cashLedger);
-financeRoutes.post('/reports/cash/adjustments', verifyToken, PLATFORM_ADMIN, validate(cashAdjustmentSchema), reportController.addCashAdjustment);
-financeRoutes.delete('/reports/cash/adjustments/:id', verifyToken, PLATFORM_ADMIN, reportController.deleteCashAdjustment);
+financeRoutes.post('/reports/cash/adjustments', verifyToken, ADMIN, validate(cashAdjustmentSchema), reportController.addCashAdjustment);
+financeRoutes.delete('/reports/cash/adjustments/:id', verifyToken, ADMIN, reportController.deleteCashAdjustment);
 
 export default financeRoutes;

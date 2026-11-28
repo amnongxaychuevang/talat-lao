@@ -194,7 +194,7 @@
           </div>
           <div v-else class="flex gap-2">
             <input v-model.trim="couponInput" class="input-field uppercase" maxlength="40" :placeholder="$t('coupon.placeholder')" :aria-label="$t('coupon.label')" @keydown.enter.prevent="applyCoupon" >
-            <button type="button" class="btn-secondary shrink-0" :disabled="!couponInput || checkingCoupon" @click="applyCoupon">{{ $t('coupon.apply') }}</button>
+            <button type="button" class="btn-secondary shrink-0" :disabled="!couponInput || checkingCoupon" @click="applyCoupon"><AppIcon name="tag" class="h-4 w-4" />{{ $t('coupon.apply') }}</button>
           </div>
           <p v-if="couponError" class="text-xs font-semibold text-danger">{{ couponError }}</p>
         </div>

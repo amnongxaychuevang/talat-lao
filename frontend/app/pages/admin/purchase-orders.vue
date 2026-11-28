@@ -52,8 +52,8 @@
               <td class="text-right whitespace-nowrap">
                 <a :href="`/admin/po-print/${o.poId}`" target="_blank" rel="noopener" class="btn-ghost px-2" :aria-label="$t('po.print')" :title="$t('po.print')"><AppIcon name="print" class="h-4 w-4" /></a>
                 <button v-if="authStore.isAdmin && poEditable(o.status)" type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="open(o)"><AppIcon name="edit" class="h-4 w-4" /></button>
-                <button v-if="authStore.isAdmin && poMaySend(o.status)" type="button" class="btn-secondary px-3 text-sm" :disabled="busy === o.poId" @click="send(o)">{{ $t('po.send') }}</button>
-                <button v-if="poMayReceive(o.status)" type="button" class="btn-primary px-3 text-sm" :disabled="busy === o.poId" @click="receive(o)">{{ $t('po.receive') }}</button>
+                <button v-if="authStore.isAdmin && poMaySend(o.status)" type="button" class="btn-secondary px-3 text-sm" :disabled="busy === o.poId" @click="send(o)"><AppIcon name="send" class="h-3.5 w-3.5" />{{ $t('po.send') }}</button>
+                <button v-if="poMayReceive(o.status)" type="button" class="btn-primary px-3 text-sm" :disabled="busy === o.poId" @click="receive(o)"><AppIcon name="inbox-in" class="h-3.5 w-3.5" />{{ $t('po.receive') }}</button>
                 <button v-if="authStore.isAdmin && poMayCancel(o.status)" type="button" class="btn-ghost px-2 text-danger text-sm" :disabled="busy === o.poId" @click="cancel(o)">{{ $t('po.cancel') }}</button>
               </td>
             </tr>
@@ -116,8 +116,8 @@
         <FormError :message="formError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="po-form" class="btn-primary" :disabled="saving || !lines.length">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="editorOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="po-form" class="btn-primary" :disabled="saving || !lines.length"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>

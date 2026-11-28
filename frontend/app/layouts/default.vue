@@ -14,6 +14,19 @@
           </div>
         </form>
 
+        <!-- Track Order: quick access in the top navbar for both guests and customers -->
+        <NuxtLink
+          to="/track"
+          :class="[
+            'btn-ghost px-2.5 shrink-0 inline-flex items-center gap-1.5 text-sm',
+            route.path === '/track' ? 'bg-primary-soft text-primary-ink font-semibold' : '',
+          ]"
+          :title="$t('shop.track_order')"
+        >
+          <AppIcon name="truck" class="h-4 w-4" />
+          <span class="hidden md:inline">{{ $t('shop.track_order') }}</span>
+        </NuxtLink>
+
         <!-- Staff get a visible way back to their own screens -->
         <NuxtLink v-if="authStore.isStaff" :to="homeFor(authStore.effectiveRole)" class="btn-ghost px-2 shrink-0" :aria-label="$t('layout.back_office')">
           <AppIcon name="dashboard" class="h-4 w-4" />
@@ -78,13 +91,21 @@
       <slot />
     </main>
 
-    <footer v-if="!onAuthPage" class="hidden md:block border-t border-line bg-surface">
-      <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-subtle">
-        <span>© {{ new Date().getFullYear() }} {{ shop.name.value }}</span>
-        <nav class="flex flex-wrap items-center gap-x-4 gap-y-1" :aria-label="$t('infoPage.footer_nav')">
-          <NuxtLink v-for="p in pageLinks" :key="p.slug" :to="`/info/${p.slug}`" class="hover:text-ink">{{ pick(p.title, p.titleEn) }}</NuxtLink>
-          <NuxtLink to="/track" class="hover:text-ink">{{ $t('shop.track_order') }}</NuxtLink>
-        </nav>
+    <footer v-if="!onAuthPage" class="hidden md:block border-t border-line bg-surface overflow-hidden">
+      <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex items-center gap-4 text-xs text-ink-subtle">
+        <!-- Smooth horizontal scrolling ticker (pauses on hover) -->
+        <div class="relative flex-1 overflow-hidden">
+          <div class="footer-marquee flex items-center gap-8 whitespace-nowrap">
+            <span v-for="(item, idx) in marqueeItems" :key="`a-${idx}`" class="inline-flex items-center gap-2">
+              <span>{{ item }}</span>
+              <span class="text-line-strong" aria-hidden="true">•</span>
+            </span>
+            <span v-for="(item, idx) in marqueeItems" :key="`b-${idx}`" class="inline-flex items-center gap-2" aria-hidden="true">
+              <span>{{ item }}</span>
+              <span class="text-line-strong">•</span>
+            </span>
+          </div>
+        </div>
       </div>
     </footer>
 
@@ -96,6 +117,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import { useAuthStore, homeFor } from '../application/stores/auth';
 import { useCartStore } from '../application/stores/cart';
 import { useFormat } from '../composables/useFormat';
@@ -107,6 +129,24 @@ import { useLocalized } from '../composables/useLocalized';
 const shop = useShop();
 const pageLinks = useInfoPageLinks();
 const { pick } = useLocalized();
+const { locale } = useI18n();
+const marqueeItems = computed(() =>
+  locale.value === 'en'
+    ? [
+        '🛍️ TalatLao — Laos Online Marketplace for Quality Products',
+        '🚚 Fast Nationwide Delivery: Anousith Express · HAL Logistics · Mixay Express',
+        '💳 Secure Payment: Bank QR Transfer (BCEL One / LDB) & Cash on Delivery (COD)',
+        '📦 24/7 Real-Time Online Order Tracking',
+        '🏪 Open Your Online Shop on TalatLao & Reach Customers Nationwide',
+      ]
+    : [
+        '🛍️ ຕະຫຼາດລາວ (TalatLao) — ຕະຫຼາດອອນລາຍລວມສິນຄ້າຄຸນນະພາບທົ່ວປະເທດລາວ',
+        '🚚 ຈັດສົ່ງດ່ວນທົ່ວປະເທດ: ອະນຸສິດ (Anousith) · ຮຸ່ງອາລຸນ (HAL) · ມີໄຊ (Mixay)',
+        '💳 ຊຳລະເງິນປອດໄພ: ໂອນຜ່ານ QR ທະນາຄານ (BCEL One / LDB) ແລະ ເກັບເງິນປາຍທາງ (COD)',
+        '📦 ກວດສອບ ແລະ ຕິດຕາມສະຖານະອໍເດີອອນລາຍໄດ້ຕະຫຼອດ 24 ຊົ່ວໂມງ',
+        '🏪 ເປີດຮ້ານຄ້າອອນລາຍກັບຕະຫຼາດລາວ — ຂາຍງ່າຍ ກະຈາຍສິນຄ້າທົ່ວປະເທດ',
+      ],
+);
 const route = useRoute();
 const router = useRouter();
 const onAuthPage = computed(() => ['/login', '/register', '/forgot-password', '/reset-password'].includes(route.path));
@@ -165,5 +205,20 @@ const logout = () => {
 <style scoped lang="postcss">
 .menu-link {
   @apply flex items-center gap-2.5 px-3 py-2 rounded text-sm text-ink hover:bg-surface-2;
+}
+.footer-marquee {
+  width: max-content;
+  animation: footer-scroll 38s linear infinite;
+}
+.footer-marquee:hover {
+  animation-play-state: paused;
+}
+@keyframes footer-scroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
 }
 </style>

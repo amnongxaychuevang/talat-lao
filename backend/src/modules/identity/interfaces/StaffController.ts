@@ -33,7 +33,7 @@ export class StaffController {
     try {
       const userId = idParam(req.params.id);
       const target = await userRepository.findById(userId);
-      if (!target || !STAFF_ROLES.includes(target.role as any)) throw notFound('Staff account not found');
+      if (!target) throw notFound('Staff account not found');
       if (userId === req.user.userId && req.body.role && req.body.role !== 'admin') throw fail('You cannot remove your own admin role');
 
       const { password, ...rest } = req.body;

@@ -141,8 +141,8 @@
 
           <footer v-if="editable" class="px-5 py-3 border-t border-line bg-surface-2/50 flex items-center justify-end gap-2">
             <FormError class="mr-auto" :message="saveError" />
-            <button type="button" class="btn-secondary" :disabled="busy" @click="reset">{{ $t('common.reset') }}</button>
-            <button type="button" class="btn-primary" :disabled="busy" @click="saveBill">{{ busy ? $t('common.saving') : $t('bill.save') }}</button>
+            <button type="button" class="btn-secondary" :disabled="busy" @click="reset"><AppIcon name="refresh" class="h-4 w-4" />{{ $t('common.reset') }}</button>
+            <button type="button" class="btn-primary" :disabled="busy" @click="saveBill"><AppIcon name="check" class="h-4 w-4" />{{ busy ? $t('common.saving') : $t('bill.save') }}</button>
           </footer>
 
           <!-- Goods brought back after delivery -->
@@ -254,7 +254,7 @@
         <FormError :message="returnError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="returnOpen = false">{{ $t('common.cancel') }}</button>
+        <button type="button" class="btn-secondary" @click="returnOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
         <button type="submit" form="return-form" class="btn-primary" :disabled="busy || !returnLines.some((l) => l.qty > 0)">{{ $t('returns.save') }}</button>
       </template>
     </AppModal>
@@ -274,8 +274,8 @@
         </label>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="refundOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="refund-form" class="btn-danger" :disabled="busy">{{ $t('refund.confirm') }}</button>
+        <button type="button" class="btn-secondary" @click="refundOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="refund-form" class="btn-danger" :disabled="busy"><AppIcon name="check" class="h-4 w-4" />{{ $t('refund.confirm') }}</button>
       </template>
     </AppModal>
 
@@ -288,8 +288,8 @@
         </label>
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="shipOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="ship-form" class="btn-primary" :disabled="busy">{{ $t('common.confirm') }}</button>
+        <button type="button" class="btn-secondary" @click="shipOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="ship-form" class="btn-primary" :disabled="busy"><AppIcon name="check" class="h-4 w-4" />{{ $t('common.confirm') }}</button>
       </template>
     </AppModal>
   </div>

@@ -5,7 +5,7 @@
       <button type="button" class="btn-primary" :disabled="!order" @click="print">
         <AppIcon name="print" class="h-4 w-4" />{{ $t('label.print_label') }}
       </button>
-      <button type="button" class="btn-secondary" @click="close">{{ $t('common.close') }}</button>
+      <button type="button" class="btn-secondary" @click="close"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.close') }}</button>
     </div>
     <p v-if="error" class="mx-auto max-w-[105mm] px-4 text-sm text-danger">{{ error }}</p>
 

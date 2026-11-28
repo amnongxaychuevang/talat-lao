@@ -3,9 +3,19 @@ import prisma from '../database/PrismaClient';
 class CategoryRepository {
   list(includeInactive = false, shopId?: number) {
     return prisma.category.findMany({
-      where: { ...(includeInactive ? {} : { isActive: true }), ...(shopId ? { shopId } : {}) },
+      where: {
+        ...(includeInactive ? {} : { isActive: true }),
+        // On a specific shop's storefront (?shopId=...), show only categories where that shop has active products.
+        ...(shopId ? { products: { some: { shopId, isActive: true } } } : {}),
+      },
       orderBy: [{ sortOrder: 'asc' }, { name: 'asc' }],
-      include: { _count: { select: { products: true } } },
+      include: {
+        _count: {
+          select: {
+            products: shopId ? { where: { shopId, isActive: true } } : true,
+          },
+        },
+      },
     });
   }
 

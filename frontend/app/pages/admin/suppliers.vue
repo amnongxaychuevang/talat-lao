@@ -71,17 +71,14 @@
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
-            <input v-model.trim="form.phone" class="input-field tnum" inputmode="tel" maxlength="20">
+            <PhoneInput v-model="form.phone" />
           </label>
         </div>
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('checkout.email') }}</span>
           <input v-model.trim="form.email" type="email" class="input-field" maxlength="150">
         </label>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('supplier.address') }}</span>
-          <textarea v-model.trim="form.address" rows="2" class="input-field" maxlength="500" />
-        </label>
+        <AddressFields :model-value="addr" :required="false" />
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
           <input v-model.trim="form.note" class="input-field" maxlength="500" :placeholder="$t('supplier.note_hint')">
@@ -90,8 +87,8 @@
         <FormError :message="formError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="supplier-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="editorOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="supplier-form" class="btn-primary" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>
@@ -99,6 +96,8 @@
 
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
+import AddressFields from '../../components/shop/AddressFields.vue';
+import { emptyAddress, formatAddress } from '../../domain/models/Address';
 import { purchasingRepository } from '../../infrastructure/api/PurchasingRepository';
 import type { Supplier } from '../../domain/models/Purchasing';
 import { whatsappNumber } from '../../domain/models/Order';
@@ -115,8 +114,30 @@ const showAll = ref(false);
 const editorOpen = ref(false);
 const editing = ref<Supplier | null>(null);
 const form = reactive({ name: '', contactName: '', phone: '', email: '', address: '', note: '', isActive: true });
+const addr = reactive(emptyAddress());
 const saving = ref(false);
 const formError = ref('');
+
+const parseAddressString = (raw?: string | null) => {
+  const s = (raw ?? '').trim();
+  if (!s) return emptyAddress();
+  const vMatch = s.match(/ບ້ານ([^\s,]+)/);
+  const dMatch = s.match(/ເມືອງ([^\s,]+)/);
+  const pMatch = s.match(/(?:ແຂວງ|ນະຄອນຫຼວງ)([^\s,]+)/);
+  if (vMatch || dMatch || pMatch) {
+    return {
+      detail: '',
+      village: vMatch?.[1] ?? '',
+      district: dMatch?.[1] ?? '',
+      province: pMatch ? (s.includes('ນະຄອນຫຼວງ') ? `ນະຄອນຫຼວງ${pMatch[1]}` : pMatch[1]!) : '',
+    };
+  }
+  const parts = s.split(',').map((x) => x.trim()).filter(Boolean);
+  if (parts.length === 3) {
+    return { detail: '', village: parts[0]!, district: parts[1]!, province: parts[2]! };
+  }
+  return { detail: '', village: s, district: '', province: '' };
+};
 
 const load = async () => {
   loading.value = true;
@@ -137,6 +158,7 @@ const open = (s: Supplier | null) => {
     name: s?.name ?? '', contactName: s?.contactName ?? '', phone: s?.phone ?? '', email: s?.email ?? '',
     address: s?.address ?? '', note: s?.note ?? '', isActive: s?.isActive ?? true,
   });
+  Object.assign(addr, parseAddressString(s?.address));
   formError.value = '';
   editorOpen.value = true;
 };
@@ -145,6 +167,7 @@ const save = async () => {
   saving.value = true;
   formError.value = '';
   try {
+    form.address = formatAddress(addr);
     if (editing.value) await purchasingRepository.updateSupplier(editing.value.supplierId, { ...form });
     else await purchasingRepository.createSupplier({ ...form });
     editorOpen.value = false;

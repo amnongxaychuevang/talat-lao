@@ -118,7 +118,8 @@
     "money": "ການເງິນ",
     "system": "ການຕັ້ງຄ່າ",
     "masterData": "ຂໍ້ມູນຫຼັກ",
-    "users": "ຜູ້ໃຊ້ ແລະ ສິດ"
+    "users": "ຜູ້ໃຊ້ ແລະ ສິດ",
+    "reports": "ລາຍງານ"
   },
   "nav": {
     "coupons": "ຄູປອງ",
@@ -154,7 +155,12 @@
     "loyalty": "ສະສົມຄະແນນ",
     "stock_card": "ບັດສະຕັອກ",
     "suppliers": "ຜູ້ສະໜອງ",
-    "purchase_orders": "ໃບສັ່ງຊື້ (PO)"
+    "purchase_orders": "ໃບສັ່ງຊື້ (PO)",
+    "report_summary": "ກຳໄລ-ຂາດທຶນ",
+    "report_daily": "ຍອດຂາຍລາຍວັນ",
+    "report_products": "ສິນຄ້າຂາຍດີ",
+    "report_stock": "ມູນຄ່າສະຕັອກ",
+    "report_expenses": "ສະຫຼຸບລາຍຈ່າຍ"
   },
   "role": {
     "admin": "ແອັດມິນ",

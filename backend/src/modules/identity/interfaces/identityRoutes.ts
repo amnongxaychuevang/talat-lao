@@ -71,14 +71,14 @@ identityRoutes.put('/addresses/:id', verifyToken, CUSTOMER, validate(customerAdd
 identityRoutes.delete('/addresses/:id', verifyToken, CUSTOMER, customerAddressController.remove);
 
 identityRoutes.get('/customers', verifyToken, SALES, customerController.list);
-identityRoutes.get('/customers/export', verifyToken, PLATFORM_ADMIN, exportController.customers);
+identityRoutes.get('/customers/export', verifyToken, ADMIN, exportController.customers);
 identityRoutes.get('/customers/:id', verifyToken, SALES, customerController.get);
-identityRoutes.put('/customers/:id', verifyToken, PLATFORM_ADMIN, validate(customerUpdateSchema), customerController.update);
+identityRoutes.put('/customers/:id', verifyToken, ADMIN, validate(customerUpdateSchema), customerController.update);
 identityRoutes.patch('/customers/:id/status', verifyToken, PLATFORM_ADMIN, validate(accountStatusSchema), customerController.setStatus);
 identityRoutes.delete('/customers/:id', verifyToken, PLATFORM_ADMIN, customerController.remove);
 
 identityRoutes.get('/customers/:customerId/prices', verifyToken, SALES, pricingController.customerPrices);
-identityRoutes.put('/customers/:customerId/prices/:productId', verifyToken, PLATFORM_ADMIN, validate(customerPriceSchema), pricingController.setCustomerPrice);
+identityRoutes.put('/customers/:customerId/prices/:productId', verifyToken, ADMIN, validate(customerPriceSchema), pricingController.setCustomerPrice);
 
 // Keep guestOrderLimiter imported if needed for future auth-adjacent throttling
 void guestOrderLimiter;

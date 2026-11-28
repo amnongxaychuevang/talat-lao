@@ -17,32 +17,54 @@
       </div>
 
       <!-- Navigation -->
-      <nav class="flex-1 overflow-y-auto scrollbar-thin px-3 py-4 space-y-5" :aria-label="$t(portalKey)">
+      <nav class="flex-1 overflow-y-auto scrollbar-thin px-3 py-3 space-y-1" :aria-label="$t(portalKey)">
         <div v-for="section in sections" :key="section.key">
           <component
             :is="section.collapsible ? 'button' : 'p'"
+            v-if="!section.hideHeader"
             v-show="!railCollapsed"
             :type="section.collapsible ? 'button' : undefined"
             :aria-expanded="section.collapsible ? isSectionOpen(section) : undefined"
-            class="w-full flex items-center justify-between gap-2 px-3 mb-1.5 text-[11px] font-bold tracking-wide text-ink-subtle"
+            :class="[
+              'nav-item w-full justify-between select-none',
+              section.collapsible
+                ? 'cursor-pointer font-semibold text-ink hover:bg-surface-2'
+                : 'cursor-default font-semibold text-ink-subtle',
+              sectionHasActive(section) && !isSectionOpen(section) ? 'bg-primary-soft text-primary-ink' : '',
+            ]"
             @click="section.collapsible && toggleSection(section.key)"
           >
-            <span class="truncate text-left">{{ $t(`navSection.${section.key}`) }}</span>
-            <AppIcon
-              v-if="section.collapsible"
-              name="chevronDown"
-              :class="['h-3.5 w-3.5 shrink-0 transition-transform', isSectionOpen(section) ? 'rotate-180' : '']"
-            />
+            <span class="flex items-center gap-3 min-w-0 flex-1">
+              <AppIcon v-if="section.icon" :name="String(section.icon)" class="h-[18px] w-[18px] shrink-0" />
+              <span class="truncate text-left leading-5">{{ $te(`navSection.${section.key}`) ? $t(`navSection.${section.key}`) : $t(`nav.${section.key}`) }}</span>
+            </span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              <span
+                v-if="section.collapsible && !isSectionOpen(section) && sectionBadgeCount(section) > 0"
+                class="min-w-5 h-5 px-1.5 rounded-full bg-danger-soft text-danger text-[11px] font-bold flex items-center justify-center tnum"
+              >{{ sectionBadgeCount(section) }}</span>
+              <AppIcon
+                v-if="section.collapsible"
+                name="chevronDown"
+                :class="['h-4 w-4 shrink-0 text-ink-muted transition-transform duration-150', isSectionOpen(section) ? 'rotate-180 text-primary' : '']"
+              />
+            </span>
           </component>
 
-          <ul v-show="railCollapsed || isSectionOpen(section)" class="space-y-0.5">
+          <ul
+            v-show="railCollapsed || isSectionOpen(section)"
+            :class="[
+              'space-y-0.5',
+              !railCollapsed && section.collapsible && !section.hideHeader ? 'mt-0.5 ml-4 pl-2 border-l border-line' : '',
+            ]"
+          >
             <li v-for="item in section.items" :key="item.to">
               <NuxtLink
                 :to="item.to"
                 :class="['nav-item', isActive(item.to) ? 'active' : '', railCollapsed ? 'lg:justify-center lg:px-0' : '']"
                 :title="railCollapsed ? $t(item.key) : undefined"
                 :aria-current="isActive(item.to) ? 'page' : undefined"
-                @click="drawerOpen = false"
+                @click="drawerOpen = false; if (!section.collapsible) openedSectionKey = null"
               >
                 <AppIcon :name="String(item.icon)" class="h-[18px] w-[18px] shrink-0" />
                 <span v-show="!railCollapsed" class="min-w-0 flex-1 truncate leading-5">{{ $t(item.key) }}</span>
@@ -58,18 +80,19 @@
         </div>
       </nav>
 
-      <!-- Collapse (desktop) -->
-      <div class="hidden lg:block border-t border-line p-3 shrink-0">
+      <!-- Logout (sidebar footer) -->
+      <div class="border-t border-line p-3 shrink-0">
         <button
           type="button"
-          class="btn-ghost w-full"
-          :title="railCollapsed ? $t('layout.expand_sidebar') : $t('layout.collapse_sidebar')"
-          @click="railCollapsed = !railCollapsed"
+          :class="[
+            'w-full flex items-center justify-center gap-2 px-3 py-2 rounded text-sm font-medium text-danger hover:bg-danger-soft transition-colors',
+            railCollapsed ? 'lg:px-0' : '',
+          ]"
+          :title="railCollapsed ? $t('nav.logout') : undefined"
+          @click="handleLogout"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" :class="['h-4 w-4 transition-transform', railCollapsed ? 'rotate-180' : '']" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
-          </svg>
-          <span v-show="!railCollapsed">{{ $t('layout.collapse_sidebar') }}</span>
+          <AppIcon name="logout" class="h-[18px] w-[18px] shrink-0" />
+          <span v-show="!railCollapsed" class="truncate leading-5">{{ $t('nav.logout') }}</span>
         </button>
       </div>
     </aside>
@@ -84,6 +107,18 @@
           @click="drawerOpen = true"
         >
           <AppIcon name="menu" class="h-5 w-5" />
+        </button>
+
+        <button
+          type="button"
+          class="hidden lg:inline-flex w-9 h-9 rounded items-center justify-center border border-line text-ink-muted hover:bg-surface-2 hover:text-ink transition-colors"
+          :title="railCollapsed ? $t('layout.expand_sidebar') : $t('layout.collapse_sidebar')"
+          :aria-label="railCollapsed ? $t('layout.expand_sidebar') : $t('layout.collapse_sidebar')"
+          @click="railCollapsed = !railCollapsed"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" :class="['h-4 w-4 transition-transform duration-200', railCollapsed ? 'rotate-180' : '']" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
+          </svg>
         </button>
 
         <h1 class="min-w-0 text-lg font-bold leading-tight truncate">{{ pageTitle }}</h1>
@@ -167,29 +202,52 @@ const authStore = useAuthStore();
 
 // ── Active route: the single most specific matching link ──
 const allItems = computed(() => props.sections.flatMap((s) => s.items));
+const matchesTarget = (to: string) => {
+  const [toPath, toQuery] = to.split('?');
+  if (!toPath) return false;
+  const pathMatch = route.path === toPath || (toPath !== '/admin' && route.path.startsWith(toPath + '/'));
+  if (!pathMatch) return false;
+  if (!toQuery) return true;
+  const params = new URLSearchParams(toQuery);
+  for (const [k, v] of params.entries()) {
+    const actual = route.query[k] ?? (toPath === '/admin/reports' && k === 'tab' ? 'summary' : undefined);
+    if (String(actual ?? '') !== v) return false;
+  }
+  return true;
+};
 const activeLink = computed(() => {
   const matches = allItems.value
     .map((i) => i.to)
-    .filter((to) => route.path === to || (to !== '/admin' && route.path.startsWith(to + '/')));
+    .filter(matchesTarget);
   return matches.sort((a, b) => b.length - a.length)[0] ?? '';
 });
 const isActive = (to: string) => activeLink.value === to;
 const activeItem = computed(() => allItems.value.find((i) => i.to === activeLink.value));
 const pageTitle = computed(() => (activeItem.value ? t(activeItem.value.key) : t(props.portalKey)));
 
-// ── Sections ──
-const openSections = reactive<Record<string, boolean>>({});
+// ── Sections (single-open accordion, zero flicker on child click) ──
 const sectionHasActive = (s: ShellNavSection) => s.items.some((i) => isActive(i.to));
-const isSectionOpen = (s: ShellNavSection) => !s.collapsible || openSections[s.key] || sectionHasActive(s);
+const activeSectionKey = computed(
+  () => props.sections.find((s) => s.collapsible && sectionHasActive(s))?.key ?? null,
+);
+const openedSectionKey = ref<string | null>(activeSectionKey.value);
+watch(activeSectionKey, (key) => {
+  if (key !== null) openedSectionKey.value = key;
+});
+const sectionBadgeCount = (s: ShellNavSection) =>
+  s.items.reduce((sum, item) => sum + (props.badges[item.to] ?? 0), 0);
+const isSectionOpen = (s: ShellNavSection) => !s.collapsible || openedSectionKey.value === s.key;
 const toggleSection = (key: string) => {
-  const section = props.sections.find((s) => s.key === key);
-  openSections[key] = section ? !isSectionOpen(section) : true;
+  openedSectionKey.value = openedSectionKey.value === key ? null : key;
 };
 
 // ── Sidebar state ──
 const drawerOpen = ref(false);
 const railCollapsed = ref(false);
-watch(() => route.path, () => { drawerOpen.value = false; accountOpen.value = false; });
+watch(() => route.fullPath, () => {
+  drawerOpen.value = false;
+  accountOpen.value = false;
+});
 
 // ── Account ──
 const accountOpen = ref(false);
@@ -197,7 +255,9 @@ const accountEl = ref<HTMLElement | null>(null);
 const userName = computed(() => authStore.user?.fullName || authStore.user?.username || '');
 const userInitial = computed(() => (userName.value || '?').charAt(0).toUpperCase());
 const roleLabel = computed(() => {
-  const code = authStore.user?.role;
+  if (authStore.isPlatformAdmin) return t('role.admin');
+  if (authStore.activeShop) return 'ເຈົ້າຂອງຮ້ານ';
+  const code = authStore.effectiveRole || authStore.user?.role;
   return code && te(`role.${code}`) ? t(`role.${code}`) : code ?? '';
 });
 

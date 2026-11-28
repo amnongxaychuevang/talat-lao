@@ -83,7 +83,8 @@ class ReportController {
 
   async stock(req: any, res: any, next: any) {
     try {
-      res.json({ success: true, data: await reportRepository.stock({ search: String(req.query.search || '').trim(), shopId: shopIdOf(req) }) });
+      const { search, page, limit } = pageParams(req.query, 20);
+      res.json({ success: true, data: await reportRepository.stock({ search, page, limit, shopId: shopIdOf(req) }) });
     } catch (error) {
       next(error);
     }
@@ -108,7 +109,7 @@ class ReportController {
 
   async addCashAdjustment(req: any, res: any, next: any) {
     try {
-      const adjustment = await reportRepository.addAdjustment({ ...req.body, occurredAt: req.body.occurredAt || new Date() }, req.user.userId);
+      const adjustment = await reportRepository.addAdjustment({ ...req.body, occurredAt: req.body.occurredAt || new Date(), shopId: shopIdOf(req) }, req.user.userId);
       audit(req, 'create', 'cash_adjustment', adjustment.adjustmentId, req.body);
       res.status(201).json({ success: true, data: { adjustment: { ...adjustment, amount: Number(adjustment.amount) } } });
     } catch (error) {
@@ -119,7 +120,7 @@ class ReportController {
   async deleteCashAdjustment(req: any, res: any, next: any) {
     try {
       const adjustmentId = idParam(req.params.id);
-      await reportRepository.deleteAdjustment(adjustmentId);
+      await reportRepository.deleteAdjustment(adjustmentId, shopIdOf(req));
       audit(req, 'delete', 'cash_adjustment', adjustmentId);
       res.json({ success: true, message: 'Entry deleted' });
     } catch (error) {

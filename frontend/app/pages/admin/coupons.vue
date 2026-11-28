@@ -50,22 +50,32 @@
       </div>
     </section>
 
-    <AppModal v-model:open="editorOpen" :title="editing ? editing.code : $t('coupon.add')" size="sm">
-      <form id="coupon-form" class="flex flex-col gap-3" @submit.prevent="save">
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('coupon.code') }}</span>
-          <!-- New coupon: empty is fine, the server makes a code up -->
-          <input
-            v-model.trim="form.code"
-            class="input-field font-mono uppercase placeholder:font-sans placeholder:normal-case"
-            :required="!!editing"
-            minlength="3"
-            maxlength="40"
-            pattern="[A-Za-z0-9_\-]+"
-            :placeholder="editing ? 'KHAIDEE10' : $t('coupon.code_auto')"
-          >
-        </label>
-        <div class="grid grid-cols-2 gap-3">
+    <AppModal v-model:open="editorOpen" :title="editing ? editing.code : $t('coupon.add')" size="lg">
+      <form id="coupon-form" class="flex flex-col gap-3.5" @submit.prevent="save">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('coupon.code') }}</span>
+            <!-- New coupon: empty is fine, the server makes a code up -->
+            <input
+              v-model.trim="form.code"
+              class="input-field font-mono uppercase placeholder:font-sans placeholder:normal-case"
+              :required="!!editing"
+              minlength="3"
+              maxlength="40"
+              pattern="[A-Za-z0-9_\-]+"
+              :placeholder="editing ? 'KHAIDEE10' : $t('coupon.code_auto')"
+            >
+          </label>
+          <label class="flex flex-col gap-1.5">
+            <span class="text-sm font-semibold">{{ $t('coupon.category_only') }}</span>
+            <select v-model="form.categoryId" class="input-field">
+              <option :value="null">{{ $t('coupon.all_goods') }}</option>
+              <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('coupon.type') }}</span>
             <select v-model="form.type" class="input-field">
@@ -73,22 +83,33 @@
             </select>
           </label>
           <label v-if="form.type !== 'free_shipping'" class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ form.type === 'percent' ? $t('coupon.value_percent') : $t('coupon.value_amount') }}</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-sm font-semibold">{{ form.type === 'percent' ? $t('coupon.value_percent') : $t('coupon.value_amount') }}</span>
+              <span v-if="form.value" class="text-xs font-bold text-primary tnum">{{ form.type === 'percent' ? `${form.value}%` : f.money(form.value) }}</span>
+            </div>
             <input v-model.number="form.value" type="number" min="0.01" :max="form.type === 'percent' ? 100 : undefined" step="0.01" class="input-field tnum" required >
           </label>
           <p v-else class="self-end pb-2 text-sm text-ink-muted">{{ $t('coupon.free_shipping_hint') }}</p>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <label v-if="form.type === 'percent'" class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('coupon.max_discount') }}</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-sm font-semibold">{{ $t('coupon.max_discount') }}</span>
+              <span v-if="form.maxDiscount" class="text-xs font-semibold text-ink-muted tnum">{{ f.money(Number(form.maxDiscount)) }}</span>
+            </div>
             <input v-model="form.maxDiscount" type="number" min="0" step="0.01" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
           </label>
-          <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('coupon.min_subtotal') }}</span>
+          <label :class="['flex flex-col gap-1.5', form.type !== 'percent' ? 'sm:col-span-2' : '']">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-sm font-semibold">{{ $t('coupon.min_subtotal') }}</span>
+              <span v-if="form.minSubtotal" class="text-xs font-semibold text-ink-muted tnum">{{ f.money(form.minSubtotal) }}</span>
+            </div>
             <input v-model.number="form.minSubtotal" type="number" min="0" step="0.01" class="input-field tnum" >
           </label>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('product.promo_starts') }}</span>
             <input v-model="form.startsAt" type="datetime-local" class="input-field tnum" >
@@ -98,7 +119,8 @@
             <input v-model="form.endsAt" type="datetime-local" class="input-field tnum" >
           </label>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('coupon.max_uses') }}</span>
             <input v-model="form.maxUses" type="number" min="1" step="1" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
@@ -108,25 +130,29 @@
             <input v-model="form.maxUsesPerCustomer" type="number" min="1" step="1" class="input-field tnum" :placeholder="$t('coupon.no_limit')" >
           </label>
         </div>
-        <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ $t('coupon.category_only') }}</span>
-          <select v-model="form.categoryId" class="input-field">
-            <option :value="null">{{ $t('coupon.all_goods') }}</option>
-            <option v-for="c in categories" :key="c.categoryId" :value="c.categoryId">{{ c.name }}</option>
-          </select>
-        </label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.firstOrderOnly" type="checkbox" >{{ $t('coupon.first_order_only') }}</label>
+
         <label class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('common.note') }}</span>
           <input v-model.trim="form.note" class="input-field" maxlength="255" :placeholder="$t('coupon.note_hint')" >
         </label>
-        <label class="flex items-center gap-2 text-sm"><input v-model="form.isActive" type="checkbox" >{{ $t('coupon.state_active') }}</label>
+
+        <div class="flex flex-wrap items-center gap-6 rounded-lg border border-line bg-surface-2/50 px-3.5 py-2.5 text-sm">
+          <label class="flex items-center gap-2 cursor-pointer select-none font-medium">
+            <input v-model="form.firstOrderOnly" type="checkbox" class="rounded text-primary focus:ring-primary h-4 w-4" >
+            <span>{{ $t('coupon.first_order_only') }}</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer select-none font-medium">
+            <input v-model="form.isActive" type="checkbox" class="rounded text-primary focus:ring-primary h-4 w-4" >
+            <span>{{ $t('coupon.state_active') }}</span>
+          </label>
+        </div>
+
         <p class="text-xs text-ink-subtle">{{ $t('coupon.hint') }}</p>
         <FormError :message="formError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="coupon-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="editorOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="coupon-form" class="btn-primary" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>

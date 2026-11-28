@@ -99,14 +99,11 @@
           </label>
           <label class="flex flex-col gap-1">
             <span class="text-xs font-semibold">{{ $t('checkout.phone') }}</span>
-            <input
-              v-model.trim="deliveryForm.contactPhone"
-              class="input-field h-9 text-sm tnum"
+            <PhoneInput
+              v-model="deliveryForm.contactPhone"
+              input-class="h-9 text-sm"
               required
-              type="tel"
-              maxlength="20"
-              placeholder="020 XXXX XXXX"
-            >
+            />
           </label>
         </div>
 
@@ -149,8 +146,7 @@
             class="btn-secondary h-8 px-3 text-xs"
             :disabled="deliverySaving"
             @click="editingDelivery = false"
-          >
-            {{ $t('common.cancel') }}
+          ><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}
           </button>
           <button
             type="submit"
@@ -235,8 +231,8 @@
         <FormError :message="reviewError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="reviewing = null">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="review-form" class="btn-primary" :disabled="!reviewForm.rating || reviewSaving">{{ reviewSaving ? $t('common.saving') : $t('reviews.send') }}</button>
+        <button type="button" class="btn-secondary" @click="reviewing = null"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="review-form" class="btn-primary" :disabled="!reviewForm.rating || reviewSaving"><AppIcon name="send" class="h-4 w-4" />{{ reviewSaving ? $t('common.saving') : $t('reviews.send') }}</button>
       </template>
     </AppModal>
   </article>
@@ -303,7 +299,7 @@ const openDeliveryEditor = () => {
   deliveryForm.recipientName = props.order.recipientName?.startsWith('ລູກຄ້າ Facebook CF')
     ? ''
     : (props.order.recipientName || '');
-  deliveryForm.contactPhone = props.order.contactPhone?.startsWith('0') ? props.order.contactPhone : '';
+  deliveryForm.contactPhone = props.order.contactPhone || '';
   deliveryForm.destinationBranch = props.order.destinationBranch || '';
   deliveryForm.shippingAddress = isCfPlaceholder ? '' : (props.order.shippingAddress || '');
   deliveryError.value = '';

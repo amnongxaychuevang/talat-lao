@@ -15,7 +15,7 @@ export function useAddressLists(value: AddressModel) {
   const { locale } = useI18n();
   const provinces = ref<Province[]>([]);
 
-  const label = (row: { nameLo: string; nameEn: string }) => (locale.value === 'en' ? `${row.nameEn} (${row.nameLo})` : row.nameLo);
+  const label = (row: { nameLo: string; nameEn: string }) => (locale.value === 'en' ? row.nameEn || row.nameLo : row.nameLo);
 
   const province = computed(() => provinces.value.find((p) => p.nameLo === value.province));
   const districts = computed(() => province.value?.districts ?? []);

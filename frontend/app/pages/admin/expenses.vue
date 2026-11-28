@@ -79,7 +79,10 @@
             </select>
           </label>
           <label class="flex flex-col gap-1.5 min-w-0">
-            <span class="text-sm font-semibold">{{ $t('expense.amount') }}</span>
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-sm font-semibold">{{ $t('expense.amount') }}</span>
+              <span v-if="form.amount" class="text-xs font-bold text-primary tnum">{{ f.money(form.amount) }}</span>
+            </div>
             <input v-model.number="form.amount" type="number" min="0.01" step="0.01" class="input-field min-w-0 tnum" required >
           </label>
         </div>
@@ -91,8 +94,8 @@
         <FormError :message="formError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="modalOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="expense-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="modalOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="expense-form" class="btn-primary" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>

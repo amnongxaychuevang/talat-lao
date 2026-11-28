@@ -193,14 +193,16 @@ class ReportRepository {
   async topProducts(range: DateRange, limit = 20, shopId?: number) {
     const rows = await prisma.$queryRaw<any[]>`
       SELECT p.product_id AS productId, p.sku, p.name, p.name_en AS nameEn, p.color, p.color_en AS colorEn, p.size,
+             s.name AS shopName,
              SUM(i.qty) AS qty,
              SUM(CASE WHEN i.status IN ('freebie', 'claim') THEN 0 ELSE i.qty * i.unit_price END) AS sales,
              SUM(i.qty * i.cost_price) AS cost
       FROM order_items i
       JOIN orders o ON o.order_id = i.order_id
       JOIN products p ON p.product_id = i.product_id
+      LEFT JOIN shops s ON s.shop_id = p.shop_id
       WHERE o.status IN (${paidStatuses}) AND ${PAID} >= ${range.from} AND ${PAID} < ${range.to} ${orderShopSql(shopId)}
-      GROUP BY p.product_id, p.sku, p.name, p.name_en, p.color, p.color_en, p.size
+      GROUP BY p.product_id, p.sku, p.name, p.name_en, p.color, p.color_en, p.size, s.name
       ORDER BY qty DESC
       LIMIT ${limit}`;
     return rows.map((r, i) => ({
@@ -212,6 +214,7 @@ class ReportRepository {
       color: r.color ?? null,
       colorEn: r.colorEn ?? null,
       size: r.size ?? null,
+      shopName: r.shopName ?? null,
       qty: Number(r.qty),
       sales: round2(r.sales),
       cost: round2(r.cost),
@@ -219,15 +222,21 @@ class ReportRepository {
     }));
   }
 
-  async stock({ search = '', shopId }: { search?: string; shopId?: number } = {}) {
-    const products = await prisma.product.findMany({
-      where: {
-        ...(shopId ? { shopId } : {}),
-        ...(search ? { OR: [{ name: { contains: search } }, { sku: { contains: search } }] } : {}),
-      },
-      orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
-      include: { category: { select: { name: true, nameEn: true } } },
-    });
+  async stock({ search = '', shopId, page, limit }: { search?: string; shopId?: number; page?: number; limit?: number } = {}) {
+    const where: any = {
+      ...(shopId ? { shopId } : {}),
+      ...(search ? { OR: [{ name: { contains: search } }, { sku: { contains: search } }] } : {}),
+    };
+    const [products, total, summary] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        orderBy: [{ category: { sortOrder: 'asc' } }, { name: 'asc' }],
+        include: { category: { select: { name: true, nameEn: true } } },
+        ...(page && limit ? { skip: (page - 1) * limit, take: limit } : {}),
+      }),
+      prisma.product.count({ where }),
+      this.stockValue(shopId),
+    ]);
     const items = products.map((p) => ({
       productId: p.productId,
       sku: p.sku,
@@ -243,7 +252,7 @@ class ReportRepository {
       standardPrice: Number(p.standardPrice),
       stockValue: round2(Number(p.costPrice) * p.stockQty),
     }));
-    return { ...(await this.stockValue(shopId)), items };
+    return { ...summary, total, page: page ?? 1, limit: limit ?? total, items };
   }
 
   async expensesByCategory(range: DateRange, shopId?: number) {
@@ -287,7 +296,11 @@ class ReportRepository {
         where: { status: 'approved', approvedAt: { gte: from, lt: to }, ...shopWhere },
         select: { expenseId: true, expenseNo: true, title: true, category: true, amount: true, approvedAt: true },
       }),
-      !shopId || shopId === 1 ? prisma.cashAdjustment.findMany({ where: { occurredAt: { gte: from, lt: to } } }) : Promise.resolve([]),
+      prisma.$queryRaw<any[]>`
+        SELECT adjustment_id AS adjustmentId, type, amount, note, occurred_at AS occurredAt
+        FROM cash_adjustments
+        WHERE occurred_at >= ${from} AND occurred_at < ${to}
+        ${shopId ? Prisma.sql`AND (shop_id = ${shopId} OR (shop_id IS NULL AND ${shopId} = 1))` : Prisma.empty}`,
     ]);
 
     return [
@@ -329,13 +342,22 @@ class ReportRepository {
     };
   }
 
-  addAdjustment(data: { type: string; amount: number; note?: string; occurredAt: Date }, createdBy: number) {
-    return prisma.cashAdjustment.create({ data: { ...data, type: data.type as any, note: data.note || null, createdBy } });
+  async addAdjustment(data: { type: string; amount: number; note?: string; occurredAt: Date; shopId?: number }, createdBy: number) {
+    const row = await prisma.cashAdjustment.create({
+      data: { type: data.type as any, amount: data.amount, note: data.note || null, occurredAt: data.occurredAt, createdBy },
+    });
+    if (data.shopId) {
+      await prisma.$executeRaw`UPDATE cash_adjustments SET shop_id = ${data.shopId} WHERE adjustment_id = ${row.adjustmentId}`;
+    }
+    return row;
   }
 
-  async deleteAdjustment(adjustmentId: number) {
-    const exists = await prisma.cashAdjustment.count({ where: { adjustmentId } });
-    if (!exists) throw notFound('Entry not found');
+  async deleteAdjustment(adjustmentId: number, shopId?: number) {
+    const rows = await prisma.$queryRaw<any[]>`
+      SELECT adjustment_id FROM cash_adjustments
+      WHERE adjustment_id = ${adjustmentId}
+      ${shopId ? Prisma.sql`AND (shop_id = ${shopId} OR (shop_id IS NULL AND ${shopId} = 1))` : Prisma.empty}`;
+    if (!rows.length) throw notFound('Entry not found');
     return prisma.cashAdjustment.delete({ where: { adjustmentId } });
   }
 
@@ -352,15 +374,16 @@ class ReportRepository {
 
   async pendingApprovals(shopId?: number) {
     const shopWhere = shopId ? { shopId } : {};
-    const [stockImports, stockAdjustments, expenses, slips, codToCollect, errorsOpen] = await Promise.all([
+    const [stockImports, stockAdjustments, expenses, slips, codToCollect, errorsOpen, pendingShops] = await Promise.all([
       prisma.stockImport.count({ where: { status: 'pending', ...shopWhere } }),
       prisma.stockAdjustment.count({ where: { status: 'pending', ...shopWhere } }),
       prisma.expense.count({ where: { status: 'pending', ...shopWhere } }),
       prisma.order.count({ where: { status: 'pending_payment', slipStatus: 'pending_review', ...shopWhere } }),
       prisma.order.count({ where: { paymentMethod: 'cod', paidAt: null, status: 'shipped', ...shopWhere } }),
       prisma.errorLog.count({ where: { resolvedAt: null } }),
+      prisma.shop.count({ where: { isActive: false, deletedAt: null } }),
     ]);
-    return { stockImports, stockAdjustments, expenses, slipsToCheck: slips, codToCollect, errorsOpen };
+    return { stockImports, stockAdjustments, expenses, slipsToCheck: slips, codToCollect, errorsOpen, pendingShops };
   }
 }
 

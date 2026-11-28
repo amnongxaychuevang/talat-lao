@@ -89,6 +89,9 @@ export interface StockReport {
   stockValue: number;
   stockPieces: number;
   skuCount: number;
+  total: number;
+  page: number;
+  limit: number;
   items: StockRow[];
 }
 

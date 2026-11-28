@@ -8,8 +8,8 @@
       <h1 class="text-xl font-bold">{{ isNotFound ? $t('error_page.not_found_title') : $t('error_page.error_title') }}</h1>
       <p class="text-sm text-ink-muted">{{ isNotFound ? $t('error_page.not_found_body') : $t('error_page.error_body') }}</p>
       <div class="flex flex-wrap justify-center gap-2 pt-2">
-        <button v-if="!isNotFound" type="button" class="btn-secondary" @click="retry">{{ $t('error_page.retry') }}</button>
-        <button type="button" class="btn-primary" @click="goHome">{{ $t('error_page.go_home') }}</button>
+        <button v-if="!isNotFound" type="button" class="btn-secondary" @click="retry"><AppIcon name="refresh" class="h-4 w-4" />{{ $t('error_page.retry') }}</button>
+        <button type="button" class="btn-primary" @click="goHome"><AppIcon name="home" class="h-4 w-4" />{{ $t('error_page.go_home') }}</button>
       </div>
     </section>
   </main>

@@ -3,7 +3,7 @@
     <!-- A purchase order on A4, to print or save as PDF for the supplier -->
     <div class="mx-auto mb-4 flex max-w-[210mm] justify-between gap-2 px-4 print:hidden">
       <button type="button" class="btn-primary" :disabled="!po" @click="print"><AppIcon name="print" class="h-4 w-4" />{{ $t('receipt.print') }}</button>
-      <button type="button" class="btn-secondary" @click="close">{{ $t('common.close') }}</button>
+      <button type="button" class="btn-secondary" @click="close"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.close') }}</button>
     </div>
     <p v-if="error" class="mx-auto max-w-[210mm] px-4 text-sm text-danger">{{ error }}</p>
     <article v-else-if="po" class="mx-auto max-w-[210mm] bg-white text-black p-[14mm] shadow print:shadow-none text-[13px] leading-relaxed">

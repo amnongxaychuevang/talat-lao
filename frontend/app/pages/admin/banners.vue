@@ -55,11 +55,11 @@
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">ລາວ</span></span>
+            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">(ພາສາລາວ)</span></span>
             <input v-model.trim="form.title" class="input-field" maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">English</span></span>
+            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">(ພາສາອັງກິດ)</span></span>
             <input v-model.trim="form.titleEn" class="input-field" maxlength="150">
           </label>
         </div>
@@ -86,8 +86,8 @@
         <FormError :message="formError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="editorOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="banner-form" class="btn-primary" :disabled="saving">{{ saving ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="editorOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="banner-form" class="btn-primary" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>

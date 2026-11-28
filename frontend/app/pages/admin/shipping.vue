@@ -37,7 +37,7 @@
               <span v-else class="text-ink-subtle">—</span>
             </td>
             <td><label class="flex items-center gap-2 text-sm"><input v-model="r.isActive" type="checkbox" >{{ r.isActive ? $t('shipping.on') : $t('shipping.off') }}</label></td>
-            <td class="text-right"><button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)">{{ $t('common.save') }}</button></td>
+            <td class="text-right"><button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)"><AppIcon name="check" class="h-4 w-4" />{{ $t('common.save') }}</button></td>
           </tr>
         </tbody>
       </table>
@@ -55,7 +55,7 @@
         <input v-model.trim="r.trackingUrl" type="url" class="input-field font-mono text-sm" maxlength="300" placeholder="https://…/track?no={no}" :aria-label="$t('tracking.url_for', { courier: $t(`courier.${r.courier}`) })" >
         <span class="flex items-center justify-end gap-2">
           <a v-if="trackingLink(r.trackingUrl, 'TEST123')" :href="trackingLink(r.trackingUrl, 'TEST123')!" target="_blank" rel="noopener noreferrer" class="btn-ghost px-2 text-sm">{{ $t('tracking.try') }}</a>
-          <button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)">{{ $t('common.save') }}</button>
+          <button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)"><AppIcon name="check" class="h-4 w-4" />{{ $t('common.save') }}</button>
         </span>
       </div>
     </section>

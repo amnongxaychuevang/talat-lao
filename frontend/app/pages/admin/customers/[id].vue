@@ -64,7 +64,7 @@
             <form class="flex flex-wrap items-center gap-2" @submit.prevent="adjustPoints">
               <input v-model.number="adjust.points" type="number" step="1" class="input-field w-24 h-9 py-0 text-right tnum" :placeholder="$t('points.adjust_points')" :aria-label="$t('points.adjust_points')" required>
               <input v-model.trim="adjust.note" class="input-field w-40 h-9 py-0" maxlength="255" :placeholder="$t('points.adjust_note')" :aria-label="$t('points.adjust_note')" required>
-              <button type="submit" class="btn-secondary h-9" :disabled="adjust.busy">{{ $t('points.adjust') }}</button>
+              <button type="submit" class="btn-secondary h-9" :disabled="adjust.busy"><AppIcon name="check" class="h-4 w-4" />{{ $t('points.adjust') }}</button>
             </form>
           </template>
         </PointsHistory>
@@ -76,7 +76,7 @@
           <div class="flex items-center gap-2">
             <input v-model="discount" type="number" min="0" max="99" step="0.5" inputmode="decimal" class="input-field w-28 text-right tnum" :placeholder="$t('customer.discount_none')" :aria-label="$t('customer.discount_title')" >
             <span class="font-semibold">%</span>
-            <button type="submit" class="btn-primary ml-auto" :disabled="savingDiscount">{{ savingDiscount ? $t('common.saving') : $t('common.save') }}</button>
+            <button type="submit" class="btn-primary ml-auto" :disabled="savingDiscount"><AppIcon name="check" class="h-4 w-4" />{{ savingDiscount ? $t('common.saving') : $t('common.save') }}</button>
           </div>
         </form>
 
@@ -84,11 +84,11 @@
         <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveProfile">
           <h2 class="font-bold">{{ $t('customer.profile') }}</h2>
           <input v-model.trim="profile.fullName" class="input-field" :placeholder="$t('auth.full_name')" :aria-label="$t('auth.full_name')" maxlength="150" >
-          <input v-model.trim="profile.phone" class="input-field tnum" :placeholder="$t('checkout.phone')" :aria-label="$t('checkout.phone')" maxlength="20" >
+          <PhoneInput v-model="profile.phone" />
           <AddressFields :model-value="address" :required="false" />
           <input v-model="profile.password" type="password" class="input-field" :placeholder="$t('customer.new_password')" :aria-label="$t('customer.new_password')" minlength="6" maxlength="100" autocomplete="new-password" >
           <FormError :message="profileError" />
-          <button type="submit" class="btn-primary self-start" :disabled="savingProfile">{{ savingProfile ? $t('common.saving') : $t('common.save') }}</button>
+          <button type="submit" class="btn-primary self-start" :disabled="savingProfile"><AppIcon name="check" class="h-4 w-4" />{{ savingProfile ? $t('common.saving') : $t('common.save') }}</button>
         </form>
         </div>
       </div>
@@ -112,8 +112,8 @@
         <FormError :message="tierError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="tiersOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="tier-form" class="btn-primary" :disabled="savingTiers">{{ savingTiers ? $t('common.saving') : $t('common.save') }}</button>
+        <button type="button" class="btn-secondary" @click="tiersOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="tier-form" class="btn-primary" :disabled="savingTiers"><AppIcon name="check" class="h-4 w-4" />{{ savingTiers ? $t('common.saving') : $t('common.save') }}</button>
       </template>
     </AppModal>
   </div>

@@ -3,7 +3,7 @@
     <!-- Screen only: print again or close; the paper below is what comes out of the printer -->
     <div class="mx-auto mb-4 flex w-[80mm] justify-between gap-2 print:hidden">
       <button type="button" class="btn-primary" :disabled="!order" @click="print"><AppIcon name="print" class="h-4 w-4" />{{ $t('receipt.print') }}</button>
-      <button type="button" class="btn-secondary" @click="close">{{ $t('common.close') }}</button>
+      <button type="button" class="btn-secondary" @click="close"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.close') }}</button>
     </div>
 
     <p v-if="error" class="mx-auto w-[80mm] text-sm text-danger">{{ error }}</p>

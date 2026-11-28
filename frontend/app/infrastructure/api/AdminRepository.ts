@@ -13,7 +13,37 @@ export interface AvailableEmployee {
   position: string | null;
 }
 
+export interface EmployeeInput {
+  fullName: string;
+  fullNameEn?: string | null;
+  gender?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  position?: string | null;
+  duty?: string | null;
+  baseSalary?: number | null;
+  hiredAt?: string | null;
+  idCardNo?: string | null;
+  bankAccount?: string | null;
+  province?: string | null;
+  district?: string | null;
+  village?: string | null;
+  address?: string | null;
+}
+
 export interface EmployeeRecord extends AvailableEmployee {
+  fullNameEn?: string | null;
+  gender?: string | null;
+  email?: string | null;
+  duty?: string | null;
+  baseSalary?: number | null;
+  hiredAt?: string | null;
+  idCardNo?: string | null;
+  bankAccount?: string | null;
+  province?: string | null;
+  district?: string | null;
+  village?: string | null;
+  address?: string | null;
   isActive: boolean;
   createdAt: string;
   user: { userId: number; username: string; role: Role; isActive: boolean } | null;
@@ -30,12 +60,12 @@ export const adminRepository = {
     return res.data.employees;
   },
 
-  async createEmployee(input: { fullName: string; phone?: string | null; position?: string | null }) {
+  async createEmployee(input: EmployeeInput) {
     const res = await useApiClient()<ApiResponse<{ employee: EmployeeRecord }>>(API_ENDPOINTS.employees.list, { method: 'POST', body: input });
     return res.data.employee;
   },
 
-  async updateEmployee(employeeId: number, input: { fullName?: string; phone?: string | null; position?: string | null; isActive?: boolean }) {
+  async updateEmployee(employeeId: number, input: Partial<EmployeeInput> & { isActive?: boolean }) {
     const res = await useApiClient()<ApiResponse<{ employee: EmployeeRecord }>>(path(API_ENDPOINTS.employees.detail, { id: employeeId }), { method: 'PUT', body: input });
     return res.data.employee;
   },

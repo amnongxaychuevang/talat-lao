@@ -8,14 +8,14 @@
       <ExportButtons class="shrink-0" :path="exportTarget.path" :filters="exportTarget.filters" :file-name="exportTarget.file" printable />
     </div>
 
-    <div class="flex gap-1 border-b border-line overflow-x-auto" role="tablist">
+    <div class="flex gap-1 overflow-x-auto" role="tablist">
       <button
-        v-for="tab in TABS"
+        v-for="tab in visibleTabs"
         :key="tab"
         type="button"
         role="tab"
         :aria-selected="active === tab"
-        :class="['px-4 py-2 text-sm font-semibold border-b-2 -mb-px whitespace-nowrap', active === tab ? 'border-primary text-primary-ink' : 'border-transparent text-ink-muted hover:text-ink']"
+        :class="['px-4 py-2 text-sm font-semibold border-b-2 whitespace-nowrap', active === tab ? 'border-primary text-primary-ink' : 'border-transparent text-ink-muted hover:text-ink']"
         @click="open(tab)"
       >{{ $t(`report.tab_${tab}`) }}</button>
     </div>
@@ -25,15 +25,15 @@
 
     <!-- Profit & loss -->
     <template v-else-if="active === 'summary' && summary">
-      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <section :class="['grid grid-cols-2 gap-4', isPlatformConsole ? 'lg:grid-cols-3' : 'lg:grid-cols-4']">
         <StatCard :label="$t('report.net_sales')" :value="f.money(summary.netSales)" icon="chart" />
         <StatCard :label="$t('report.gross_profit')" :value="f.money(summary.grossProfit)" :hint="`${$t('report.gross_margin')} ${f.percent(summary.grossMargin)}`" icon="wallet" tone="success" />
-        <StatCard :label="$t('report.net_profit')" :value="f.money(summary.netProfit)" icon="wallet" :tone="summary.netProfit < 0 ? 'danger' : 'success'" />
-        <StatCard :label="$t('report.cash_balance')" :value="f.money(summary.cashBalance)" icon="bank" :tone="summary.cashBalance < 0 ? 'danger' : 'primary'" />
+        <StatCard v-if="!isPlatformConsole" :label="$t('report.net_profit')" :value="f.money(summary.netProfit)" icon="wallet" :tone="summary.netProfit < 0 ? 'danger' : 'success'" />
+        <StatCard v-if="!isPlatformConsole" :label="$t('report.cash_balance')" :value="f.money(summary.cashBalance)" icon="bank" :tone="summary.cashBalance < 0 ? 'danger' : 'primary'" />
         <StatCard :label="$t('report.orders')" :value="f.number(summary.orderCount)" icon="receipt" />
         <StatCard :label="$t('report.aov')" :value="f.money(summary.averageOrderValue)" icon="receipt" />
         <StatCard :label="$t('report.buyers')" :value="f.number(summary.buyingCustomers)" :hint="$t('report.customers_total', { count: summary.totalCustomers })" icon="users" />
-        <StatCard :label="$t('report.stock_value')" :value="f.money(summary.stockValue)" :hint="$t('report.pieces', { count: summary.stockPieces })" icon="box" />
+        <StatCard v-if="!isPlatformConsole" :label="$t('report.stock_value')" :value="f.money(summary.stockValue)" :hint="$t('report.pieces', { count: summary.stockPieces })" icon="box" />
       </section>
 
       <section class="panel max-w-2xl">
@@ -44,9 +44,11 @@
           <div class="flex justify-between font-semibold border-t border-line pt-2"><dt>{{ $t('report.net_sales') }}</dt><dd>{{ f.money(summary.netSales) }}</dd></div>
           <div class="flex justify-between text-ink-muted"><dt>− {{ $t('report.cogs') }}</dt><dd>{{ f.money(summary.costOfGoods) }}</dd></div>
           <div class="flex justify-between font-semibold border-t border-line pt-2"><dt>{{ $t('report.gross_profit') }} ({{ f.percent(summary.grossMargin) }})</dt><dd>{{ f.money(summary.grossProfit) }}</dd></div>
-          <div class="flex justify-between text-ink-muted"><dt>− {{ $t('report.expenses') }}</dt><dd>{{ f.money(summary.expenses) }}</dd></div>
-          <div v-if="summary.stockWriteOff" class="flex justify-between text-ink-muted"><dt>− {{ $t('report.stock_write_off') }}</dt><dd>{{ f.money(summary.stockWriteOff) }}</dd></div>
-          <div :class="['flex justify-between text-base font-bold border-t border-line pt-2', summary.netProfit < 0 ? 'text-danger' : 'text-success']"><dt>{{ $t('report.net_profit') }}</dt><dd>{{ f.money(summary.netProfit) }}</dd></div>
+          <template v-if="!isPlatformConsole">
+            <div class="flex justify-between text-ink-muted"><dt>− {{ $t('report.expenses') }}</dt><dd>{{ f.money(summary.expenses) }}</dd></div>
+            <div v-if="summary.stockWriteOff" class="flex justify-between text-ink-muted"><dt>− {{ $t('report.stock_write_off') }}</dt><dd>{{ f.money(summary.stockWriteOff) }}</dd></div>
+            <div :class="['flex justify-between text-base font-bold border-t border-line pt-2', summary.netProfit < 0 ? 'text-danger' : 'text-success']"><dt>{{ $t('report.net_profit') }}</dt><dd>{{ f.money(summary.netProfit) }}</dd></div>
+          </template>
           <div class="flex justify-between text-xs text-ink-subtle pt-2"><dt>{{ $t('report.shipping_collected') }}</dt><dd>{{ f.money(summary.shippingCollected) }}</dd></div>
           <div class="flex justify-between text-xs text-ink-subtle"><dt>{{ $t('report.money_received') }}</dt><dd>{{ f.money(summary.moneyReceived) }}</dd></div>
         </dl>
@@ -63,7 +65,7 @@
         <table class="data-table w-full min-w-max">
           <thead><tr><th>{{ $t('order.date') }}</th><th class="text-right">{{ $t('report.orders') }}</th><th class="text-right">{{ $t('report.net_sales') }}</th><th class="text-right">{{ $t('report.cogs') }}</th><th class="text-right">{{ $t('report.gross_profit') }}</th></tr></thead>
           <tbody>
-            <tr v-for="d in [...days].reverse()" :key="d.day" :class="d.orders ? '' : 'text-ink-subtle'">
+            <tr v-for="d in pagedDays" :key="d.day" :class="d.orders ? '' : 'text-ink-subtle'">
               <td class="tnum">{{ f.date(d.day) }}</td>
               <td class="text-right tnum">{{ d.orders }}</td>
               <td class="text-right tnum">{{ f.money(d.netSales) }}</td>
@@ -82,6 +84,16 @@
           </tfoot>
         </table>
       </div>
+      <PaginationBar
+        v-if="days.length > dailyLimit"
+        :current-page="dailyPage"
+        :total-pages="Math.ceil(days.length / dailyLimit)"
+        :total="days.length"
+        :page-size="dailyLimit"
+        :loading="loading"
+        @update:page="(p) => (dailyPage = p)"
+        @update:page-size="(n) => { dailyLimit = n; dailyPage = 1; }"
+      />
     </section>
 
     <!-- Best sellers -->
@@ -89,16 +101,27 @@
       <EmptyState v-if="!top.length" />
       <div v-else class="px-5 py-4 border-b border-line">
         <h2 class="text-sm font-bold mb-3">{{ $t('chart.top_sales') }}</h2>
-        <BarList :rows="[...top].sort((x, y) => y.sales - x.sales).slice(0, 10).map((p) => ({ key: String(p.productId), label: `${p.sku} · ${productLabel(p)}`, value: p.sales }))" :title="$t('chart.top_sales')" :format="f.money" />
+        <BarList
+          featured
+          :rows="[...top].sort((x, y) => y.sales - x.sales).slice(0, 10).map((p) => ({
+            key: String(p.productId),
+            label: productLabel(p),
+            hint: `${(p as any).shopName ? `${(p as any).shopName} · ` : ''}${p.sku} · ຂາຍ ${f.number(p.qty)} ອັນ · ກຳໄລ ${f.money(p.profit)}`,
+            value: p.sales,
+          }))"
+          :title="$t('chart.top_sales')"
+          :format="f.money"
+        />
       </div>
       <div v-if="top.length" class="overflow-x-auto">
         <table class="data-table w-full min-w-max">
-          <thead><tr><th class="w-12">#</th><th>{{ $t('product.sku') }}</th><th>{{ $t('product.name') }}</th><th class="text-right">{{ $t('order.qty') }}</th><th class="text-right">{{ $t('report.net_sales') }}</th><th class="text-right">{{ $t('report.cogs') }}</th><th class="text-right">{{ $t('report.gross_profit') }}</th></tr></thead>
+          <thead><tr><th class="w-12">#</th><th>{{ $t('product.sku') }}</th><th>{{ $t('product.name') }}</th><th>{{ $t('product_page.shop') }}</th><th class="text-right">{{ $t('order.qty') }}</th><th class="text-right">{{ $t('report.net_sales') }}</th><th class="text-right">{{ $t('report.cogs') }}</th><th class="text-right">{{ $t('report.gross_profit') }}</th></tr></thead>
           <tbody>
-            <tr v-for="p in top" :key="p.productId">
+            <tr v-for="p in pagedTop" :key="p.productId">
               <td class="tnum text-ink-subtle">{{ p.rank }}</td>
               <td class="font-mono text-xs">{{ p.sku }}</td>
               <td>{{ productLabel(p) }}</td>
+              <td><span v-if="(p as any).shopName" class="badge-neutral">{{ (p as any).shopName }}</span><span v-else class="text-ink-subtle">—</span></td>
               <td class="text-right tnum">{{ f.number(p.qty) }}</td>
               <td class="text-right tnum">{{ f.money(p.sales) }}</td>
               <td class="text-right tnum text-ink-muted">{{ f.money(p.cost) }}</td>
@@ -107,14 +130,24 @@
           </tbody>
         </table>
       </div>
+      <PaginationBar
+        v-if="top.length > productsLimit"
+        :current-page="productsPage"
+        :total-pages="Math.ceil(top.length / productsLimit)"
+        :total="top.length"
+        :page-size="productsLimit"
+        :loading="loading"
+        @update:page="(p) => (productsPage = p)"
+        @update:page-size="(n) => { productsLimit = n; productsPage = 1; }"
+      />
     </section>
 
     <!-- Stock value: cost × quantity -->
     <template v-else-if="active === 'stock' && stock">
-      <div class="flex flex-wrap gap-4 text-sm">
-        <span>{{ $t('report.stock_value') }}: <strong class="tnum">{{ f.money(stock.stockValue) }}</strong></span>
-        <span>{{ $t('report.pieces', { count: stock.stockPieces }) }}</span>
-        <span>{{ $t('report.sku_count', { count: stock.skuCount }) }}</span>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <StatCard :label="$t('report.stock_value')" :value="f.money(stock.stockValue)" icon="wallet" tone="primary" />
+        <StatCard label="ຈຳນວນສິນຄ້າໃນຄັງ" :value="$t('report.pieces', { count: f.number(stock.stockPieces) })" icon="box" />
+        <StatCard label="ລາຍການສິນຄ້າ (SKU)" :value="$t('report.sku_count', { count: f.number(stock.skuCount) })" icon="tag" />
       </div>
       <section class="panel overflow-hidden">
         <div class="overflow-x-auto">
@@ -122,7 +155,7 @@
             <thead><tr><th class="w-12">#</th><th>{{ $t('product.sku') }}</th><th>{{ $t('product.name') }}</th><th>{{ $t('product.category') }}</th><th class="text-right">{{ $t('product.stock') }}</th><th class="text-right">{{ $t('product.cost') }}</th><th class="text-right">{{ $t('report.stock_value') }}</th></tr></thead>
             <tbody>
               <tr v-for="(s, i) in stock.items" :key="s.productId">
-                <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
+                <td class="tnum text-ink-subtle">{{ (stockPage - 1) * stockLimit + i + 1 }}</td>
                 <td class="font-mono text-xs">{{ s.sku }}</td>
                 <td>{{ productLabel(s) }}</td>
                 <td class="text-ink-muted">{{ ($i18n.locale === 'en' && s.categoryEn) || s.category || '—' }}</td>
@@ -130,17 +163,37 @@
                 <td class="text-right tnum text-ink-muted">{{ f.money(s.costPrice) }}</td>
                 <td class="text-right tnum font-semibold">{{ f.money(s.stockValue) }}</td>
               </tr>
+              <tr v-if="!stock.items.length"><td colspan="7"><EmptyState compact /></td></tr>
             </tbody>
           </table>
         </div>
+        <PaginationBar
+          :current-page="stockPage"
+          :total-pages="Math.ceil((stock.total ?? stock.items.length) / stockLimit)"
+          :total="stock.total ?? stock.items.length"
+          :page-size="stockLimit"
+          :loading="loading"
+          @update:page="onStockPageChange"
+          @update:page-size="onStockLimitChange"
+        />
       </section>
     </template>
 
     <!-- Expenses by category -->
-    <section v-else-if="active === 'expenses' && expenses" class="panel max-w-2xl overflow-hidden">
+    <section v-else-if="active === 'expenses' && expenses" class="panel max-w-3xl overflow-hidden">
       <div v-if="expenses.byCategory.length" class="px-5 py-4 border-b border-line">
         <h2 class="text-sm font-bold mb-3">{{ $t('chart.expenses_by_category') }}</h2>
-        <BarList :rows="expenses.byCategory.map((e) => ({ key: e.category, label: $t(`expenseCategory.${e.category}`), value: e.total }))" :title="$t('chart.expenses_by_category')" :format="f.money" />
+        <BarList
+          featured
+          :rows="expenses.byCategory.map((e) => ({
+            key: e.category,
+            label: $t(`expenseCategory.${e.category}`),
+            hint: `${e.count} ລາຍການ`,
+            value: e.total,
+          }))"
+          :title="$t('chart.expenses_by_category')"
+          :format="f.money"
+        />
       </div>
       <table class="data-table w-full">
         <thead><tr><th>{{ $t('expense.category') }}</th><th class="text-right">{{ $t('expense.count') }}</th><th class="text-right">{{ $t('expense.amount') }}</th></tr></thead>
@@ -173,12 +226,20 @@ import { useSearch } from '../../composables/useSearch';
 import { getErrorMessage } from '../../utils/errors';
 import { onLiveWork, onOrderActivity } from '../../composables/useOrderAlerts';
 import { useProductLabel } from '../../composables/useProductLabel';
+import { useAuthStore } from '../../application/stores/auth';
 
+const authStore = useAuthStore();
 const productLabel = useProductLabel();
 definePageMeta({ layout: 'admin' });
 
 type Tab = 'summary' | 'daily' | 'products' | 'stock' | 'expenses';
 const TABS: Tab[] = ['summary', 'daily', 'products', 'stock', 'expenses'];
+const isPlatformConsole = computed(() => authStore.isPlatformAdmin && !authStore.isSupportingShop);
+const visibleTabs = computed<Tab[]>(() =>
+  isPlatformConsole.value
+    ? ['summary', 'daily', 'products']
+    : TABS,
+);
 
 const { t } = useI18n();
 const f = useFormat();
@@ -190,7 +251,8 @@ const router = useRouter();
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const fromQuery = () => {
   const q = route.query;
-  const tab = TABS.includes(q.tab as Tab) ? (q.tab as Tab) : 'summary';
+  const allowed = visibleTabs.value;
+  const tab = allowed.includes(q.tab as Tab) ? (q.tab as Tab) : 'summary';
   const from = typeof q.from === 'string' && DAY.test(q.from) ? q.from : `${today.slice(0, 7)}-01`;
   const to = typeof q.to === 'string' && DAY.test(q.to) ? q.to : today;
   return { tab, from, to };
@@ -206,6 +268,34 @@ const days = ref<DailyRow[]>([]);
 const top = ref<TopProduct[]>([]);
 const stock = ref<StockReport | null>(null);
 const expenses = ref<ExpenseReport | null>(null);
+
+// Server-side pagination for stock value report (`GET /reports/stock?search=&page=&limit=`)
+const stockPage = ref(1);
+const stockLimit = ref(20);
+const onStockPageChange = (p: number) => {
+  stockPage.value = p;
+  void load();
+};
+const onStockLimitChange = (n: number) => {
+  stockLimit.value = n;
+  stockPage.value = 1;
+  void load();
+};
+
+const dailyPage = ref(1);
+const dailyLimit = ref(20);
+const reversedDays = computed(() => [...days.value].reverse());
+const pagedDays = computed(() => {
+  const start = (dailyPage.value - 1) * dailyLimit.value;
+  return reversedDays.value.slice(start, start + dailyLimit.value);
+});
+
+const productsPage = ref(1);
+const productsLimit = ref(20);
+const pagedTop = computed(() => {
+  const start = (productsPage.value - 1) * productsLimit.value;
+  return top.value.slice(start, start + productsLimit.value);
+});
 
 // One column per day; the tooltip adds profit and order count.
 const dailyPoints = computed<ColumnPoint[]>(() => days.value.map((d) => ({
@@ -226,10 +316,19 @@ const load = async () => {
   try {
     const r = { from: range.from, to: range.to };
     if (active.value === 'summary') summary.value = (await reportRepository.getSummary(r)).summary;
-    else if (active.value === 'daily') days.value = await reportRepository.getDaily(r);
-    else if (active.value === 'products') top.value = await reportRepository.getTopProducts(r);
-    else if (active.value === 'stock') stock.value = await reportRepository.getStock(stockSearch.value);
-    else expenses.value = await reportRepository.getExpenses(r);
+    else if (active.value === 'daily') {
+      days.value = await reportRepository.getDaily(r);
+      dailyPage.value = 1;
+    } else if (active.value === 'products') {
+      top.value = await reportRepository.getTopProducts(r);
+      productsPage.value = 1;
+    } else if (active.value === 'stock') {
+      stock.value = await reportRepository.getStock({
+        search: stockSearch.value,
+        page: stockPage.value,
+        limit: stockLimit.value,
+      });
+    } else expenses.value = await reportRepository.getExpenses(r);
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {
@@ -237,7 +336,10 @@ const load = async () => {
   }
 };
 
-const { input: stockInput, search: stockSearch, onInput: onStockInput, clear: clearStock } = useSearch(load);
+const { input: stockInput, search: stockSearch, onInput: onStockInput, clear: clearStock } = useSearch(() => {
+  stockPage.value = 1;
+  void load();
+});
 
 // The Excel file for whichever tab is open, with the same dates/search.
 const EXPORTS: Record<Tab, { path: string; file: string }> = {

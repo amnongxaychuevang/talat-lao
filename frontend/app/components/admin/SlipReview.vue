@@ -15,7 +15,7 @@
       </dl>
       <div v-if="order.status === 'pending_payment' && order.slipStatus === 'pending_review'" class="flex gap-2">
         <button type="button" class="btn-primary flex-1" :disabled="busy" @click="emit('accept')"><AppIcon name="check" class="h-4 w-4" />{{ $t('slip.accept') }}</button>
-        <button type="button" class="btn-danger flex-1" :disabled="busy" @click="openReject">{{ $t('slip.reject') }}</button>
+        <button type="button" class="btn-danger flex-1" :disabled="busy" @click="openReject"><AppIcon name="close" class="h-4 w-4" />{{ $t('slip.reject') }}</button>
       </div>
     </template>
 
@@ -33,8 +33,8 @@
         <FormError :message="rejectError" />
       </form>
       <template #footer>
-        <button type="button" class="btn-secondary" @click="rejectOpen = false">{{ $t('common.cancel') }}</button>
-        <button type="submit" form="reject-form" class="btn-danger" :disabled="rejecting">{{ rejecting ? $t('common.saving') : $t('slip.reject') }}</button>
+        <button type="button" class="btn-secondary" @click="rejectOpen = false"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}</button>
+        <button type="submit" form="reject-form" class="btn-danger" :disabled="rejecting"><AppIcon name="close" class="h-4 w-4" />{{ rejecting ? $t('common.saving') : $t('slip.reject') }}</button>
       </template>
     </AppModal>
   </section>

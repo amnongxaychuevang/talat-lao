@@ -70,8 +70,7 @@
             <h2 class="font-bold text-base">{{ $t('facebook_ai.pick_page_title') }}</h2>
             <p class="text-xs text-ink-muted">{{ $t('facebook_ai.pick_page_hint') }}</p>
           </div>
-          <button type="button" class="btn-secondary text-xs" @click="clearChoices">
-            {{ $t('common.cancel') }}
+          <button type="button" class="btn-secondary text-xs" @click="clearChoices"><AppIcon name="close" class="h-4 w-4" />{{ $t('common.cancel') }}
           </button>
         </div>
         <div class="grid gap-2 sm:grid-cols-2">
@@ -179,8 +178,7 @@
             {{ subscribeNotice }}
           </div>
 
-          <button type="submit" class="btn-primary self-start" :disabled="saving">
-            {{ saving ? $t('common.saving') : $t('common.save') }}
+          <button type="submit" class="btn-primary self-start" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}
           </button>
         </form>
 

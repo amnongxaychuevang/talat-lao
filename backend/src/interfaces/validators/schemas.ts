@@ -86,27 +86,36 @@ export const resetPasswordSchema = z.object({
 export const staffCreateSchema = z.object({
   username,
   password,
-  role: z.enum(["admin", "employee", "pack_team"]),
+  role: z.enum(["admin", "employee", "pack_team", "customer"]),
   employeeId: z.number().int().positive().optional(),
   fullName: text(150).optional(),
-  phone: phone.optional(),
+  phone: phone.optional().or(z.literal("")),
 });
 export const employeeCreateSchema = z.object({
   fullName: text(150),
-  phone: phone.optional().nullable(),
+  fullNameEn: text(150).optional().nullable(),
+  gender: text(20).optional().nullable(),
+  phone: phone.optional().nullable().or(z.literal("")),
+  email: z.string().trim().email("Invalid email").max(150).optional().nullable().or(z.literal("")),
   position: text(100).optional().nullable(),
+  duty: text(255).optional().nullable(),
+  baseSalary: z.coerce.number().min(0).max(999_999_999).optional().nullable(),
+  hiredAt: z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD").optional().nullable().or(z.literal("")),
+  idCardNo: text(60).optional().nullable(),
+  bankAccount: text(150).optional().nullable(),
+  province: text(100).optional().nullable(),
+  district: text(100).optional().nullable(),
+  village: text(100).optional().nullable(),
+  address: text(255).optional().nullable(),
 });
-export const employeeUpdateSchema = z.object({
-  fullName: text(150).optional(),
-  phone: phone.optional().nullable(),
-  position: text(100).optional().nullable(),
+export const employeeUpdateSchema = employeeCreateSchema.partial().extend({
   isActive: z.boolean().optional(),
 });
 export const staffUpdateSchema = z.object({
-  role: z.enum(["admin", "employee", "pack_team"]).optional(),
+  role: z.enum(["admin", "employee", "pack_team", "customer"]).optional(),
   password: password.optional(),
   fullName: text(150).optional(),
-  phone: phone.optional(),
+  phone: phone.optional().or(z.literal("")),
 });
 export const accountStatusSchema = z.object({
   isActive: z.boolean(),

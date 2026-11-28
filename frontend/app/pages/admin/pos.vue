@@ -117,9 +117,9 @@
         </label>
         <template v-if="form.courier !== 'pickup'">
           <input v-model.trim="form.recipientName" class="input-field" :placeholder="$t('checkout.recipient')" :aria-label="$t('checkout.recipient')" maxlength="150" >
-          <input v-model.trim="form.contactPhone" class="input-field tnum" :placeholder="$t('checkout.phone')" :aria-label="$t('checkout.phone')" maxlength="20" >
+          <PhoneInput v-model="form.contactPhone" :placeholder="$t('checkout.phone')" />
           <input v-model.trim="form.destinationBranch" class="input-field" :placeholder="$t('checkout.destination_branch')" :aria-label="$t('checkout.destination_branch')" maxlength="150" >
-          <textarea v-model.trim="form.shippingAddress" rows="3" class="input-field" :placeholder="customer ? $t('pos.address_default') : $t('order.ship_to')" :aria-label="$t('order.ship_to')" maxlength="1000" />
+          <AddressFields :model-value="posAddress" :required="false" />
         </template>
         <label class="flex items-center justify-between gap-2">
           <span class="text-sm font-semibold">{{ $t('order.discount') }}</span>
@@ -155,6 +155,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import { useRouter } from 'vue-router';
 import CustomerPicker from '../../components/admin/CustomerPicker.vue';
 import ProductPicker from '../../components/admin/ProductPicker.vue';
+import AddressFields from '../../components/shop/AddressFields.vue';
+import { emptyAddress, formatAddress } from '../../domain/models/Address';
 import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
 import { orderRepository } from '../../infrastructure/api/OrderRepository';
 import { customerRepository } from '../../infrastructure/api/CustomerRepository';
@@ -188,6 +190,10 @@ const tiers = ref(new Map<number, PriceTier[]>());
 const memberDiscount = ref<number | null>(null);
 const lines = ref<{ product: Product; qty: number }[]>([]);
 const form = reactive({ courier: 'pickup' as Courier, recipientName: '', contactPhone: '', shippingAddress: '', destinationBranch: '', discount: 0, staffNote: '', paid: false, cod: false });
+const posAddress = reactive(emptyAddress());
+watch(posAddress, (a) => {
+  form.shippingAddress = formatAddress(a);
+}, { deep: true });
 const chosenRate = computed(() => (form.courier === 'pickup' ? undefined : rates.value.find((r) => r.courier === form.courier)));
 watch(chosenRate, (r) => { if (!r?.codEnabled) form.cod = false; });
 const busy = ref(false);
@@ -259,6 +265,7 @@ const resetBill = async () => {
   form.recipientName = '';
   form.contactPhone = '';
   form.shippingAddress = '';
+  Object.assign(posAddress, emptyAddress());
   form.destinationBranch = '';
   form.discount = 0;
   form.staffNote = '';
@@ -289,6 +296,12 @@ watch(customer, async (c) => {
   memberDiscount.value = null;
   form.recipientName = c?.fullName || '';
   form.contactPhone = c?.phone || '';
+  Object.assign(posAddress, {
+    detail: '',
+    province: (c as any)?.province || '',
+    district: (c as any)?.district || '',
+    village: (c as any)?.village || '',
+  });
   if (!c || !isOnline.value) return;
   try {
     const pricing = await customerRepository.getCustomerPricing(c.userId);

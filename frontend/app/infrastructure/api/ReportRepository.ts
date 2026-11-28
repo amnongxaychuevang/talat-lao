@@ -25,8 +25,9 @@ export const reportRepository = {
     return res.data.products;
   },
 
-  async getStock(search = '') {
-    const res = await useApiClient()<ApiResponse<StockReport>>(withQuery(API_ENDPOINTS.reports.stock, { search }));
+  async getStock(params: { search?: string; page?: number; limit?: number } | string = '') {
+    const query = typeof params === 'string' ? { search: params } : params;
+    const res = await useApiClient()<ApiResponse<StockReport>>(withQuery(API_ENDPOINTS.reports.stock, query));
     return res.data;
   },
 

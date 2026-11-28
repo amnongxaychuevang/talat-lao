@@ -28,11 +28,11 @@ import exportController from '../../../interfaces/controllers/ExportController';
 
 const catalogRoutes = Router();
 
-// Categories
+// Categories (Platform Admin manages master marketplace categories; everyone can list them)
 catalogRoutes.get('/categories', optionalToken, categoryController.list);
-catalogRoutes.post('/categories', verifyToken, SALES, validate(categoryCreateSchema), categoryController.create);
-catalogRoutes.put('/categories/:id', verifyToken, SALES, validate(categoryUpdateSchema), categoryController.update);
-catalogRoutes.delete('/categories/:id', verifyToken, ADMIN, categoryController.remove);
+catalogRoutes.post('/categories', verifyToken, PLATFORM_ADMIN, validate(categoryCreateSchema), categoryController.create);
+catalogRoutes.put('/categories/:id', verifyToken, PLATFORM_ADMIN, validate(categoryUpdateSchema), categoryController.update);
+catalogRoutes.delete('/categories/:id', verifyToken, PLATFORM_ADMIN, categoryController.remove);
 
 // Products, Cart & Wishlist
 catalogRoutes.get('/products', optionalToken, productController.list);

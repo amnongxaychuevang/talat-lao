@@ -118,7 +118,8 @@
     "money": "Money",
     "system": "Settings",
     "masterData": "Master data",
-    "users": "Users and roles"
+    "users": "Users and roles",
+    "reports": "Reports"
   },
   "nav": {
     "coupons": "Coupons",
@@ -154,7 +155,12 @@
     "loyalty": "Loyalty points",
     "stock_card": "Stock card",
     "suppliers": "Suppliers",
-    "purchase_orders": "Purchase orders"
+    "purchase_orders": "Purchase orders",
+    "report_summary": "Profit & loss",
+    "report_daily": "Daily sales",
+    "report_products": "Best sellers",
+    "report_stock": "Stock value",
+    "report_expenses": "Expense summary"
   },
   "role": {
     "admin": "Admin",
