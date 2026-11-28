@@ -67,49 +67,87 @@
     <ErrorState v-else-if="error" class="panel" :message="error" retry @retry="load" />
 
     <div v-else class="panel overflow-x-auto">
-      <table class="w-full text-sm">
+      <table class="data-table w-full min-w-max text-sm">
         <thead class="border-b border-line bg-surface-2 text-left text-xs text-ink-muted">
           <tr>
-            <th class="px-4 py-3">ຮ້ານຄ້າ</th>
-            <th class="px-4 py-3">ສະຖານະ</th>
-            <th class="px-4 py-3">ບັນຊີຮັບເງິນຮ້ານ</th>
-            <th class="px-4 py-3 text-right">ອໍເດີ້</th>
-            <th class="px-4 py-3 text-right">ຍອດຂາຍ</th>
-            <th class="px-4 py-3 text-right">ຄອມມິດຊັນ (%)</th>
-            <th class="px-4 py-3 text-right">ຄ່າທຳນຽມ Platform</th>
-            <th class="px-4 py-3 text-right">ຍອດໂອນໃຫ້ຮ້ານ (ສຸດທິ)</th>
-            <th class="px-4 py-3 text-right">ຈັດການ</th>
+            <th class="px-3.5 py-3 w-10 whitespace-nowrap">#</th>
+            <th class="px-3.5 py-3 whitespace-nowrap">ຮ້ານຄ້າ</th>
+            <th class="px-3.5 py-3 whitespace-nowrap">ລິ້ງຮ້ານ</th>
+            <th class="px-3.5 py-3 whitespace-nowrap">ເບີໂທ</th>
+            <th class="px-3.5 py-3 text-center whitespace-nowrap">ສະມາຊິກ</th>
+            <th class="px-3.5 py-3 whitespace-nowrap">ສະຖານະ</th>
+            <th class="px-3.5 py-3 whitespace-nowrap">ບັນຊີຮັບເງິນຮ້ານ</th>
+            <th class="px-3.5 py-3 text-right whitespace-nowrap">ອໍເດີ້</th>
+            <th class="px-3.5 py-3 text-right whitespace-nowrap">ຍອດຂາຍ</th>
+            <th class="px-3.5 py-3 text-right whitespace-nowrap">ຄອມມິດຊັນ (%)</th>
+            <th class="px-3.5 py-3 text-right whitespace-nowrap">ຄ່າທຳນຽມ Platform</th>
+            <th class="px-3.5 py-3 text-right whitespace-nowrap">ຍອດໂອນໃຫ້ຮ້ານ (ສຸດທິ)</th>
+            <th class="px-3.5 py-3 text-right whitespace-nowrap">ຈັດການ</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-line">
-          <tr v-for="s in shops" :key="s.shopId" class="hover:bg-surface-2/60">
-            <td class="px-4 py-3">
-              <p class="font-semibold text-ink">{{ s.name }}</p>
-              <p class="text-xs text-ink-muted">@{{ s.slug }} · {{ s.phone || '—' }} · {{ s.memberCount }} ສະມາຊິກ</p>
+          <tr v-for="(s, idx) in shops" :key="s.shopId" class="hover:bg-surface-2/60">
+            <td class="px-3.5 py-3 tnum text-ink-subtle whitespace-nowrap">{{ idx + 1 }}</td>
+            <td class="px-3.5 py-3 font-semibold text-ink whitespace-nowrap">{{ s.name }}</td>
+            <td class="px-3.5 py-3 font-mono text-xs text-ink-muted whitespace-nowrap">/shop/{{ s.slug }}</td>
+            <td class="px-3.5 py-3 tnum text-ink-muted whitespace-nowrap">{{ s.phone || '—' }}</td>
+            <td class="px-3.5 py-3 text-center tnum whitespace-nowrap">
+              <span class="badge-neutral">{{ s.memberCount }} ຄົນ</span>
             </td>
-            <td class="px-4 py-3">
+            <td class="px-3.5 py-3 whitespace-nowrap">
               <span :class="s.isActive ? 'badge-success' : 'badge-neutral'">
                 {{ s.isActive ? 'ເປີດຂາຍ' : 'ປິດຊົ່ວຄາວ' }}
               </span>
             </td>
-            <td class="px-4 py-3 text-xs">
+            <td class="px-3.5 py-3 text-xs whitespace-nowrap">
               <template v-if="payoutText(s)">
                 <p class="font-semibold text-ink">{{ payoutText(s)?.bank }}</p>
                 <p class="font-mono text-ink-muted tnum">{{ payoutText(s)?.account }}</p>
               </template>
               <span v-else class="text-ink-subtle">ຍັງບໍ່ລະບຸ</span>
             </td>
-            <td class="px-4 py-3 text-right tnum">{{ s.orderCount }}</td>
-            <td class="px-4 py-3 text-right tnum font-medium">{{ f.money(s.grossSales) }}</td>
-            <td class="px-4 py-3 text-right tnum">{{ s.commissionRate }}%</td>
-            <td class="px-4 py-3 text-right tnum font-semibold text-primary-ink">{{ f.money(s.commissionAmount) }}</td>
-            <td class="px-4 py-3 text-right tnum font-bold text-success">{{ f.money(s.grossSales - s.commissionAmount) }}</td>
-            <td class="px-4 py-3 text-right whitespace-nowrap">
-              <div class="inline-flex items-center gap-2">
-                <button type="button" class="btn-primary px-2.5 py-1 text-xs" @click="enterShop(s)"><AppIcon name="dashboard" class="h-3.5 w-3.5" />ເຂົ້າຈັດການຮ້ານ</button>
-                <NuxtLink :to="`/shop/${s.slug}`" class="btn-ghost px-2 py-1 text-xs"><AppIcon name="external" class="h-3.5 w-3.5" />ໜ້າຮ້ານ</NuxtLink>
-                <button type="button" class="btn-secondary px-2.5 py-1 text-xs" @click="openEdit(s)"><AppIcon name="edit" class="h-3.5 w-3.5" />ແກ້ໄຂ</button>
-                <button type="button" class="btn-secondary px-2.5 py-1 text-xs" @click="openMembers(s)"><AppIcon name="users" class="h-3.5 w-3.5" />ທີມງານ</button>
+            <td class="px-3.5 py-3 text-right tnum whitespace-nowrap">{{ s.orderCount }}</td>
+            <td class="px-3.5 py-3 text-right tnum font-medium whitespace-nowrap">{{ f.money(s.grossSales) }}</td>
+            <td class="px-3.5 py-3 text-right tnum whitespace-nowrap">{{ s.commissionRate }}%</td>
+            <td class="px-3.5 py-3 text-right tnum font-semibold text-primary-ink whitespace-nowrap">{{ f.money(s.commissionAmount) }}</td>
+            <td class="px-3.5 py-3 text-right tnum font-bold text-success whitespace-nowrap">{{ f.money(s.grossSales - s.commissionAmount) }}</td>
+            <td class="px-3.5 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex items-center justify-end gap-1">
+                <button
+                  type="button"
+                  class="btn-primary w-8 h-8 p-0 justify-center"
+                  title="ເຂົ້າຈັດການຮ້ານ"
+                  aria-label="ເຂົ້າຈັດການຮ້ານ"
+                  @click="enterShop(s)"
+                >
+                  <AppIcon name="dashboard" class="h-4 w-4" />
+                </button>
+                <NuxtLink
+                  :to="`/shop/${s.slug}`"
+                  class="btn-ghost w-8 h-8 p-0 justify-center"
+                  title="ເບິ່ງໜ້າຮ້ານ"
+                  aria-label="ເບິ່ງໜ້າຮ້ານ"
+                >
+                  <AppIcon name="external" class="h-4 w-4" />
+                </NuxtLink>
+                <button
+                  type="button"
+                  class="btn-ghost w-8 h-8 p-0 justify-center"
+                  title="ແກ້ໄຂຂໍ້ມູນຮ້ານ / ຄອມມິດຊັນ"
+                  aria-label="ແກ້ໄຂ"
+                  @click="openEdit(s)"
+                >
+                  <AppIcon name="edit" class="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  class="btn-ghost w-8 h-8 p-0 justify-center"
+                  title="ຈັດການທີມງານ"
+                  aria-label="ທີມງານ"
+                  @click="openMembers(s)"
+                >
+                  <AppIcon name="users" class="h-4 w-4" />
+                </button>
               </div>
             </td>
           </tr>
