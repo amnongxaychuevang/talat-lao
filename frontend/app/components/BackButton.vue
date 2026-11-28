@@ -12,14 +12,25 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter, type RouteLocationRaw } from 'vue-router';
+import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
 
 const props = withDefaults(defineProps<{ fallback?: RouteLocationRaw }>(), { fallback: '/' });
 const router = useRouter();
+const route = useRoute();
 
 const goBack = () => {
-  // Vue Router keeps the previous in-site page in history.state.back (null on a fresh tab or shared link).
-  if (window.history.state?.back) router.back();
+  const back = typeof window !== 'undefined' ? String(window.history.state?.back ?? '') : '';
+  const backPath = back.split('?')[0] || '';
+  const blockedBack =
+    !backPath ||
+    backPath === route.path ||
+    backPath === '/admin' ||
+    backPath.startsWith('/admin/') ||
+    backPath.startsWith('/account') ||
+    backPath === '/sell' ||
+    (route.path === '/login' && (backPath === '/login' || backPath === '/register' || backPath === '/forgot-password'));
+
+  if (!blockedBack) router.back();
   else void router.push(props.fallback);
 };
 </script>
