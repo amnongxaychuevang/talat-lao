@@ -141,7 +141,7 @@
           <div class="flex justify-between text-lg font-bold"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(grandTotal) }}</dd></div>
         </dl>
         <FormError :message="error" />
-        <button type="submit" class="btn-primary min-h-11" :disabled="busy || !lines.length">
+        <button type="submit" class="btn-primary" :disabled="busy || !lines.length">
           {{ busy ? $t('common.saving') : isOnline ? $t('pos.create') : $t('pos.save_offline') }}
         </button>
       </aside>

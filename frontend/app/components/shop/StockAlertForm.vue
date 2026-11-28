@@ -16,7 +16,7 @@
         placeholder="name@example.com"
         :aria-label="$t('checkout.email')"
       >
-      <button type="submit" class="btn-secondary h-11 border-primary text-primary-ink" :class="auth.isCustomer ? 'w-full' : ''" :disabled="busy">
+      <button type="submit" class="btn-secondary border-primary text-primary-ink" :class="auth.isCustomer ? 'w-full' : ''" :disabled="busy">
         <AppIcon name="bell" class="h-4 w-4" />{{ $t('stockAlert.ask') }}
       </button>
     </form>

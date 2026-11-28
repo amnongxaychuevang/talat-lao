@@ -141,7 +141,7 @@ onMounted(async () => {
 }
 .auth-form-pane :deep(.input-field),
 .auth-form-pane :deep(.btn-primary) {
-  @apply h-11 sm:h-9;
+  @apply h-9;
 }
 .auth-form-pane :deep(.btn-primary:active:not(:disabled)),
 .auth-form-pane :deep(.btn-secondary:active:not(:disabled)) {

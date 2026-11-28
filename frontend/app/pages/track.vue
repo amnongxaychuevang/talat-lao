@@ -66,7 +66,7 @@
           <span class="text-sm font-semibold">{{ $t('checkout.phone') }}</span>
           <PhoneInput v-model="phone" required />
         </label>
-        <button type="submit" class="btn-primary w-full min-h-11" :disabled="loading">
+        <button type="submit" class="btn-primary w-full" :disabled="loading">
           <AppIcon name="search" class="h-4 w-4" />{{ loading ? $t('common.loading') : $t('track.find') }}
         </button>
         <ErrorState v-if="error" :message="error" />

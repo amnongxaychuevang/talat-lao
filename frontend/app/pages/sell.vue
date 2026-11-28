@@ -133,7 +133,7 @@
 
         <button
           type="button"
-          class="btn-primary px-8 h-11 text-sm"
+          class="btn-primary px-6 text-sm"
           @click="creating = true"
         >
           <AppIcon name="plus" class="h-4 w-4" />{{ $t('my_shop.create_btn') }}

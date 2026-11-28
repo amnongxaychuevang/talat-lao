@@ -200,7 +200,7 @@
       >
         <label
           v-if="order.slipStatus !== 'pending_review' && order.slipStatus !== 'verified'"
-          class="btn-primary h-10 min-h-0 px-3 cursor-pointer justify-center"
+          class="btn-primary px-3 cursor-pointer justify-center"
         >
           <AppIcon name="upload" class="h-4 w-4 shrink-0" />
           <span class="truncate">{{ uploading ? $t('common.saving') : $t('order.upload_slip') }}</span>
@@ -209,7 +209,7 @@
         <button
           v-if="cancel && customerMayCancel(order)"
           type="button"
-          class="btn-secondary h-10 min-h-0 px-3 text-danger border-danger-line hover:bg-danger-soft justify-center"
+          class="btn-secondary px-3 text-danger border-danger-line hover:bg-danger-soft justify-center"
           :disabled="cancelling"
           @click="cancelOrder"
         >
