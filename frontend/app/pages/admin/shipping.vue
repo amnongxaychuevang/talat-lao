@@ -22,25 +22,36 @@
             <tr v-for="(r, i) in rates" :key="r.courier">
               <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
               <td class="font-semibold whitespace-nowrap">{{ $t(`courier.${r.courier}`) }}</td>
-              <td><input v-model.trim="r.label" class="input-field w-36" maxlength="60" ></td>
-              <td class="text-right"><input v-model.number="r.baseFee" type="number" min="0" step="0.01" class="input-field w-22 text-right tnum" ></td>
-              <td class="text-right"><input v-model.number="r.extraPerItem" type="number" min="0" step="0.01" class="input-field w-20 text-right tnum" ></td>
+              <td>
+                <input v-model.trim="r.label" class="input-field !w-36 !h-8 !min-h-0 !px-2.5 !py-1 !text-xs" maxlength="60" >
+              </td>
+              <td class="text-right">
+                <input v-model.number="r.baseFee" type="number" min="0" step="0.01" class="input-field !w-24 !h-8 !min-h-0 !px-2.5 !py-1 !text-xs text-right tnum ml-auto" >
+              </td>
+              <td class="text-right">
+                <input v-model.number="r.extraPerItem" type="number" min="0" step="0.01" class="input-field !w-20 !h-8 !min-h-0 !px-2.5 !py-1 !text-xs text-right tnum ml-auto" >
+              </td>
               <td class="text-right tnum text-ink-muted whitespace-nowrap">{{ f.money(shippingFee(r, 3)) }}</td>
               <td>
-                <input v-if="r.courier !== 'pickup'" v-model.trim="r.originBranch" class="input-field w-36" maxlength="150" :placeholder="$t('shipping.origin_branch_hint')" :aria-label="$t('shipping.origin_branch')" >
+                <input v-if="r.courier !== 'pickup'" v-model.trim="r.originBranch" class="input-field !w-36 !h-8 !min-h-0 !px-2.5 !py-1 !text-xs" maxlength="150" :placeholder="$t('shipping.origin_branch_hint')" :aria-label="$t('shipping.origin_branch')" >
                 <span v-else class="text-ink-subtle">—</span>
               </td>
               <td>
-                <span v-if="r.courier !== 'pickup'" class="flex items-center gap-2 whitespace-nowrap">
-                  <input v-model="r.codEnabled" type="checkbox" :aria-label="$t('cod.setting')" >
-                  <input v-model.number="r.codFee" type="number" min="0" step="0.01" class="input-field w-22 text-right tnum" :disabled="!r.codEnabled" :aria-label="$t('cod.fee')" :title="$t('cod.fee')" >
+                <span v-if="r.courier !== 'pickup'" class="inline-flex items-center gap-2 whitespace-nowrap">
+                  <input v-model="r.codEnabled" type="checkbox" class="rounded text-primary focus:ring-primary h-4 w-4" :aria-label="$t('cod.setting')" >
+                  <input v-model.number="r.codFee" type="number" min="0" step="0.01" class="input-field !w-24 !h-8 !min-h-0 !px-2.5 !py-1 !text-xs text-right tnum" :disabled="!r.codEnabled" :aria-label="$t('cod.fee')" :title="$t('cod.fee')" >
                 </span>
                 <span v-else class="text-ink-subtle">—</span>
               </td>
-              <td class="whitespace-nowrap"><label class="flex items-center gap-1.5 text-sm"><input v-model="r.isActive" type="checkbox" >{{ r.isActive ? $t('shipping.on') : $t('shipping.off') }}</label></td>
+              <td class="whitespace-nowrap">
+                <label class="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                  <input v-model="r.isActive" type="checkbox" class="rounded text-primary focus:ring-primary h-4 w-4" >
+                  <span>{{ r.isActive ? $t('shipping.on') : $t('shipping.off') }}</span>
+                </label>
+              </td>
               <td class="text-right whitespace-nowrap pr-4">
-                <button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)">
-                  <AppIcon name="check" class="h-4 w-4" />{{ $t('common.save') }}
+                <button type="button" class="btn-primary !h-8 !min-h-0 !px-2.5 !text-xs" :disabled="savingCourier === r.courier" @click="save(r)">
+                  <AppIcon name="check" class="h-3.5 w-3.5" />{{ $t('common.save') }}
                 </button>
               </td>
             </tr>
@@ -56,12 +67,12 @@
         <h2 class="font-bold">{{ $t('tracking.title') }}</h2>
         <p class="text-xs text-ink-subtle">{{ $t('tracking.hint') }}</p>
       </div>
-      <div v-for="r in rates.filter((x) => x.courier !== 'pickup')" :key="r.courier" class="grid gap-2 sm:grid-cols-[10rem_1fr_10rem] sm:items-center">
-        <span class="text-sm font-semibold">{{ $t(`courier.${r.courier}`) }}</span>
-        <input v-model.trim="r.trackingUrl" type="url" class="input-field font-mono text-sm" maxlength="300" placeholder="https://…/track?no={no}" :aria-label="$t('tracking.url_for', { courier: $t(`courier.${r.courier}`) })" >
+      <div v-for="r in rates.filter((x) => x.courier !== 'pickup')" :key="r.courier" class="grid gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-center">
+        <span class="text-xs font-semibold">{{ $t(`courier.${r.courier}`) }}</span>
+        <input v-model.trim="r.trackingUrl" type="url" class="input-field !h-8 !min-h-0 !px-2.5 !py-1 font-mono !text-xs" maxlength="300" placeholder="https://…/track?no={no}" :aria-label="$t('tracking.url_for', { courier: $t(`courier.${r.courier}`) })" >
         <span class="flex items-center justify-end gap-2">
-          <a v-if="trackingLink(r.trackingUrl, 'TEST123')" :href="trackingLink(r.trackingUrl, 'TEST123')!" target="_blank" rel="noopener noreferrer" class="btn-ghost px-2 text-sm">{{ $t('tracking.try') }}</a>
-          <button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)"><AppIcon name="check" class="h-4 w-4" />{{ $t('common.save') }}</button>
+          <a v-if="trackingLink(r.trackingUrl, 'TEST123')" :href="trackingLink(r.trackingUrl, 'TEST123')!" target="_blank" rel="noopener noreferrer" class="btn-ghost !h-8 !min-h-0 px-2 !text-xs">{{ $t('tracking.try') }}</a>
+          <button type="button" class="btn-primary !h-8 !min-h-0 !px-2.5 !text-xs" :disabled="savingCourier === r.courier" @click="save(r)"><AppIcon name="check" class="h-3.5 w-3.5" />{{ $t('common.save') }}</button>
         </span>
       </div>
     </section>
