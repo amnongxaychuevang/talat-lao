@@ -200,34 +200,36 @@
         <button type="submit" class="btn-primary self-end" :disabled="saving"><AppIcon name="check" class="h-4 w-4" />{{ saving ? $t('common.saving') : $t('common.save') }}</button>
       </form>
 
-      <section class="panel p-5 flex flex-col gap-3 items-center text-center">
-        <h2 class="font-bold self-start">{{ $t('shopProfile.logo') }}</h2>
-        <img v-if="logo" :src="logo" :alt="$t('shopProfile.logo')" class="w-32 h-32 object-contain rounded-xl border border-line bg-white">
-        <div v-else class="w-32 h-32 rounded-xl border border-dashed border-line-strong flex items-center justify-center">
-          <BrandLogo mark-only size="md" />
-        </div>
-        <div class="flex flex-wrap items-center justify-center gap-2">
-          <label class="btn-secondary cursor-pointer">
-            <AppIcon name="upload" class="h-4 w-4" />{{ logo ? $t('shopProfile.logo_change') : $t('shopProfile.logo_upload') }}
-            <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="saving" @change="uploadLogo">
-          </label>
-          <button v-if="logo" type="button" class="btn-secondary text-danger" :disabled="saving" @click="removeLogo"><AppIcon name="trash" class="h-4 w-4" />{{ $t('common.delete') }}</button>
-        </div>
-        <p class="text-xs text-ink-subtle">{{ $t('shopProfile.logo_hint') }}</p>
-      </section>
+      <div class="flex flex-col gap-5">
+        <section class="panel p-5 flex flex-col gap-3 items-center text-center">
+          <h2 class="font-bold self-start">{{ $t('shopProfile.logo') }}</h2>
+          <img v-if="logo" :src="logo" :alt="$t('shopProfile.logo')" class="w-32 h-32 object-contain rounded-xl border border-line bg-white">
+          <div v-else class="w-32 h-32 rounded-xl border border-dashed border-line-strong flex items-center justify-center">
+            <BrandLogo mark-only size="md" />
+          </div>
+          <div class="flex flex-wrap items-center justify-center gap-2">
+            <label class="btn-secondary cursor-pointer">
+              <AppIcon name="upload" class="h-4 w-4" />{{ logo ? $t('shopProfile.logo_change') : $t('shopProfile.logo_upload') }}
+              <input type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" :disabled="saving" @change="uploadLogo">
+            </label>
+            <button v-if="logo" type="button" class="btn-secondary text-danger" :disabled="saving" @click="removeLogo"><AppIcon name="trash" class="h-4 w-4" />{{ $t('common.delete') }}</button>
+          </div>
+          <p class="text-xs text-ink-subtle">{{ $t('shopProfile.logo_hint') }}</p>
+        </section>
 
-      <!-- Order e-mails to customers: on when the server has SMTP settings -->
-      <section class="panel p-5 flex flex-col gap-3 lg:col-start-2">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="font-bold">{{ $t('email.title') }}</h2>
-          <span :class="shared?.emailEnabled ? 'badge-success' : 'badge-neutral'">{{ shared?.emailEnabled ? $t('email.on') : $t('email.off') }}</span>
-        </div>
-        <p class="text-xs text-ink-subtle">{{ shared?.emailEnabled ? $t('email.on_hint') : $t('email.off_hint') }}</p>
-        <form v-if="shared?.emailEnabled" class="flex flex-col gap-2" @submit.prevent="sendTest">
-          <input v-model.trim="testTo" type="email" class="input-field" required maxlength="255" placeholder="you@example.com" :aria-label="$t('email.test_to')">
-          <button type="submit" class="btn-secondary self-start" :disabled="testing"><AppIcon name="send" class="h-4 w-4" />{{ testing ? $t('common.saving') : $t('email.send_test') }}</button>
-        </form>
-      </section>
+        <!-- Order e-mails to customers: on when the server has SMTP settings -->
+        <section class="panel p-5 flex flex-col gap-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-bold">{{ $t('email.title') }}</h2>
+            <span :class="shared?.emailEnabled ? 'badge-success' : 'badge-neutral'">{{ shared?.emailEnabled ? $t('email.on') : $t('email.off') }}</span>
+          </div>
+          <p class="text-xs text-ink-subtle">{{ shared?.emailEnabled ? $t('email.on_hint') : $t('email.off_hint') }}</p>
+          <form v-if="shared?.emailEnabled" class="flex flex-col gap-2" @submit.prevent="sendTest">
+            <input v-model.trim="testTo" type="email" class="input-field" required maxlength="255" placeholder="you@example.com" :aria-label="$t('email.test_to')">
+            <button type="submit" class="btn-secondary self-start" :disabled="testing"><AppIcon name="send" class="h-4 w-4" />{{ testing ? $t('common.saving') : $t('email.send_test') }}</button>
+          </form>
+        </section>
+      </div>
     </div>
   </div>
 </template>
