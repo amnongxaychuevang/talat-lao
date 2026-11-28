@@ -4,7 +4,7 @@
     type="button"
     :class="[
       'inline-flex items-center justify-center rounded-full transition-colors',
-      floating ? 'h-9 w-9 bg-surface/90 shadow-sm backdrop-blur hover:bg-surface' : 'h-10 w-10 border border-line-strong bg-surface hover:bg-surface-2',
+      floating ? 'h-9 w-9 bg-surface/90 shadow-sm backdrop-blur hover:bg-surface' : 'h-9 w-9 border border-line-strong bg-surface hover:bg-surface-2',
       on ? 'text-danger' : 'text-ink-muted hover:text-danger',
     ]"
     :aria-pressed="on"

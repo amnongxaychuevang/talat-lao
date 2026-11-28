@@ -8,8 +8,8 @@
       <button
         type="button"
         :class="compact
-          ? 'w-10 h-10 rounded-full border border-[#dadce0] bg-white hover:bg-surface-2 inline-flex items-center justify-center transition-colors disabled:opacity-60'
-          : 'w-full h-10 px-4 rounded-md border border-[#dadce0] bg-white text-ink font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-surface-2 transition-colors disabled:opacity-60'"
+          ? 'w-9 h-9 rounded-full border border-[#dadce0] bg-white hover:bg-surface-2 inline-flex items-center justify-center transition-colors disabled:opacity-60'
+          : 'w-full h-9 px-4 rounded-md border border-[#dadce0] bg-white text-ink font-semibold text-sm inline-flex items-center justify-center gap-2 hover:bg-surface-2 transition-colors disabled:opacity-60'"
         :aria-label="label"
         :title="label"
         :disabled="busy"

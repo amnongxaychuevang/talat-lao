@@ -277,7 +277,7 @@
               v-model="draft"
               type="text"
               maxlength="2000"
-              :class="['input-field w-full h-10 text-sm rounded-full pl-4', draft.trim() ? 'pr-4' : 'pr-10']"
+              :class="['input-field w-full h-9 text-sm rounded-full pl-4', draft.trim() ? 'pr-4' : 'pr-10']"
               :placeholder="$t('chat.input_placeholder')"
               @input="onInput"
             >
@@ -295,7 +295,7 @@
           </div>
           <button
             type="submit"
-            class="btn-primary h-10 w-10 p-0 rounded-full shrink-0 flex items-center justify-center"
+            class="btn-primary h-9 w-9 p-0 rounded-full shrink-0 flex items-center justify-center"
             :disabled="!draft.trim() || sending"
             :aria-label="$t('chat.send')"
           >
