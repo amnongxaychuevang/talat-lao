@@ -101,7 +101,7 @@
               <td class="font-mono text-xs">{{ line.sku }}</td>
               <td>{{ line.name }}</td>
               <td class="text-right tnum text-ink-muted">{{ line.stockQty }}</td>
-              <td class="text-right"><input v-model.number="line.qtyChange" type="number" step="1" class="input-field w-28 text-right tnum" required></td>
+              <td class="text-right"><input v-model.number="line.qtyChange" type="number" step="1" class="input-field !w-24 text-right tnum ml-auto" required></td>
               <td :class="['text-right tnum font-semibold', line.stockQty + (line.qtyChange || 0) < 0 ? 'text-danger' : '']">{{ line.stockQty + (line.qtyChange || 0) }}</td>
               <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
             </tr>

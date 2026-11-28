@@ -1,5 +1,5 @@
 <template>
-  <div class="max-w-3xl flex flex-col gap-5 page-enter">
+  <div class="max-w-4xl flex flex-col gap-5 page-enter">
     <div class="flex items-center justify-between gap-2">
       <SearchInput v-model="search" class="min-w-0 flex-1 sm:max-w-xs" :placeholder="$t('category.search_placeholder')" @clear="search = ''" />
       <button type="submit" form="category-form" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap" :disabled="saving"><AppIcon name="plus" class="h-4 w-4" />{{ $t('common.add') }}</button>
@@ -34,9 +34,9 @@
           <tbody>
             <tr v-for="(c, i) in filtered" :key="c.categoryId">
               <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
-              <td><input v-model.trim="c.name" class="input-field min-w-40" maxlength="100" @change="update(c, { name: c.name })" ></td>
-              <td><input v-model.trim="c.nameEn" class="input-field min-w-40" maxlength="100" lang="en" :placeholder="c.name" @change="update(c, { nameEn: c.nameEn || null })" ></td>
-              <td class="text-right"><input v-model.number="c.sortOrder" type="number" class="input-field w-20 text-right tnum" @change="update(c, { sortOrder: c.sortOrder })" ></td>
+              <td><input v-model.trim="c.name" class="input-field !w-48" maxlength="100" @change="update(c, { name: c.name })" ></td>
+              <td><input v-model.trim="c.nameEn" class="input-field !w-48" maxlength="100" lang="en" :placeholder="c.name" @change="update(c, { nameEn: c.nameEn || null })" ></td>
+              <td class="text-right"><input v-model.number="c.sortOrder" type="number" class="input-field !w-20 text-right tnum ml-auto" @change="update(c, { sortOrder: c.sortOrder })" ></td>
               <td class="whitespace-nowrap">
                 <button type="button" :class="c.isActive ? 'badge-success' : 'badge-neutral'" @click="update(c, { isActive: !c.isActive })">
                   {{ c.isActive ? $t('product.on_sale') : $t('product.hidden') }}

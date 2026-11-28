@@ -98,7 +98,7 @@
                 <td class="font-mono text-xs">{{ line.product.sku }}</td>
                 <td>{{ line.product.name }}</td>
                 <td :class="['text-right tnum', (line.product.stockQty ?? 0) < line.qty ? 'text-danger font-semibold' : 'text-ink-muted']">{{ line.product.stockQty }}</td>
-                <td class="text-right"><input v-model.number="line.qty" type="number" min="1" class="input-field w-24 text-right tnum" ></td>
+                <td class="text-right"><input v-model.number="line.qty" type="number" min="1" class="input-field !w-20 text-right tnum ml-auto" ></td>
                 <td class="text-right tnum">{{ f.money(unit(line)) }}</td>
                 <td class="text-right tnum font-semibold">{{ f.money(unit(line) * (line.qty || 0)) }}</td>
                 <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
@@ -123,7 +123,7 @@
         </template>
         <label class="flex items-center justify-between gap-2">
           <span class="text-sm font-semibold">{{ $t('order.discount') }}</span>
-          <input v-model.number="form.discount" type="number" min="0" step="0.01" class="input-field w-32 text-right tnum" >
+          <input v-model.number="form.discount" type="number" min="0" step="0.01" class="input-field !w-28 !h-8 !text-xs text-right tnum" >
         </label>
         <textarea v-model.trim="form.staffNote" rows="2" class="input-field" :placeholder="$t('bill.staff_note')" :aria-label="$t('bill.staff_note')" maxlength="1000" />
         <label class="flex items-center gap-2 text-sm">

@@ -37,11 +37,11 @@
         <div class="grid gap-3 xl:grid-cols-2">
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
-            <textarea v-model="form.body" rows="14" class="input-field leading-6" maxlength="20000" :placeholder="$t(`infoPage.hint_${current.slug}`)" />
+            <textarea v-model="form.body" rows="10" class="input-field leading-6" maxlength="20000" :placeholder="$t(`infoPage.hint_${current.slug}`)" />
           </label>
           <label class="flex flex-col gap-1.5">
             <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
-            <textarea v-model="form.bodyEn" rows="14" class="input-field leading-6" maxlength="20000" />
+            <textarea v-model="form.bodyEn" rows="10" class="input-field leading-6" maxlength="20000" />
           </label>
         </div>
         <p class="text-xs text-ink-subtle">{{ current.slug === 'contact' ? $t('infoPage.contact_note') : $t('infoPage.text_note') }}</p>

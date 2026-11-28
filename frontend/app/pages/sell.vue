@@ -148,7 +148,7 @@
           class="panel p-5 flex flex-col justify-between gap-4 hover:border-line-strong transition-all"
         >
           <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-13 h-13 rounded-full bg-surface-2 border border-line overflow-hidden flex items-center justify-center shrink-0">
+            <div class="w-12 h-12 rounded-full bg-surface-2 border border-line overflow-hidden flex items-center justify-center shrink-0">
               <img v-if="s.logoUrl" :src="resolveUrl(s.logoUrl) || undefined" alt="" class="w-full h-full object-cover" >
               <span v-else class="text-base font-bold text-primary">{{ s.name.slice(0, 1).toUpperCase() }}</span>
             </div>

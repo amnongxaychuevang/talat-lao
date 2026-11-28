@@ -63,21 +63,21 @@
                   <td class="font-mono text-xs">{{ line.sku }}</td>
                   <td>{{ line.name }}</td>
                   <td class="text-right">
-                    <input v-if="editable" v-model.number="line.qty" type="number" min="1" class="input-field w-20 text-right tnum" >
+                    <input v-if="editable" v-model.number="line.qty" type="number" min="1" class="input-field !w-20 text-right tnum ml-auto" >
                     <span v-else class="tnum">{{ line.qty }}</span>
                   </td>
                   <td class="text-right">
-                    <input v-if="editable" v-model.number="line.unitPrice" type="number" min="0" step="0.01" class="input-field w-24 text-right tnum" :placeholder="$t('bill.auto_price')" >
+                    <input v-if="editable" v-model.number="line.unitPrice" type="number" min="0" step="0.01" class="input-field !w-24 text-right tnum ml-auto" :placeholder="$t('bill.auto_price')" >
                     <span v-else class="tnum">{{ f.money(line.unitPrice) }}</span>
                   </td>
                   <td>
-                    <select v-if="editable" v-model="line.status" class="input-field">
+                    <select v-if="editable" v-model="line.status" class="input-field !w-28">
                       <option v-for="s in ITEM_STATUSES" :key="s" :value="s">{{ $t(`itemStatus.${s}`) }}</option>
                     </select>
                     <span v-else-if="line.status !== 'normal'" class="badge-info">{{ $t(`itemStatus.${line.status}`) }}</span>
                   </td>
                   <td>
-                    <input v-if="editable" v-model="line.note" class="input-field min-w-32" maxlength="255" >
+                    <input v-if="editable" v-model="line.note" class="input-field !w-40" maxlength="255" >
                     <span v-else class="text-xs text-ink-muted">{{ line.note }}</span>
                   </td>
                   <td class="text-right tnum font-semibold">{{ f.money(previewLine(line)) }}</td>
@@ -112,13 +112,13 @@
               <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(previewSubtotal) }}</dd></div>
               <div class="flex justify-between items-center gap-2">
                 <dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success">🎟️ {{ order.couponCode }}</span></dt>
-                <dd><input v-model.number="bill.discount" type="number" min="0" step="0.01" class="input-field w-28 text-right tnum" :disabled="!editable" ></dd>
+                <dd><input v-model.number="bill.discount" type="number" min="0" step="0.01" class="input-field !w-28 !h-8 !text-xs text-right tnum" :disabled="!editable" ></dd>
               </div>
               <!-- Part of the discount came from the customer's loyalty points -->
               <p v-if="order.pointsUsed" class="-mt-1 text-right text-xs text-ink-subtle">{{ $t('points.used_on_bill', { count: f.number(order.pointsUsed) }) }} · −{{ f.money(order.pointsDiscount) }}</p>
               <div class="flex justify-between items-center gap-2">
                 <dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt>
-                <dd><input v-model.number="bill.shippingCost" type="number" min="0" step="0.01" class="input-field w-28 text-right tnum" :disabled="!editable" ></dd>
+                <dd><input v-model.number="bill.shippingCost" type="number" min="0" step="0.01" class="input-field !w-28 !h-8 !text-xs text-right tnum" :disabled="!editable" ></dd>
               </div>
               <div class="flex justify-between text-base font-bold pt-2 border-t border-line">
                 <dt>{{ $t('checkout.total') }}</dt>
@@ -229,9 +229,9 @@
                   <span class="block font-mono text-[11px] text-ink-subtle">{{ l.sku }}<template v-if="l.status !== 'normal'"> · {{ $t(`itemStatus.${l.status}`) }}</template></span>
                 </td>
                 <td class="text-right tnum">{{ l.left }} / {{ l.sold }}</td>
-                <td class="text-right"><input v-model.number="l.qty" type="number" min="0" :max="l.left" class="input-field w-20 text-right tnum" :disabled="!l.left" ></td>
+                <td class="text-right"><input v-model.number="l.qty" type="number" min="0" :max="l.left" class="input-field !w-20 text-right tnum ml-auto" :disabled="!l.left" ></td>
                 <td>
-                  <select v-model="l.restock" class="input-field" :disabled="!l.left" :aria-label="$t('returns.condition')">
+                  <select v-model="l.restock" class="input-field !w-40" :disabled="!l.left" :aria-label="$t('returns.condition')">
                     <option :value="true">{{ $t('returns.restock') }}</option>
                     <option :value="false">{{ $t('returns.damaged') }}</option>
                   </select>

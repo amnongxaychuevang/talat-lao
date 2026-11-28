@@ -92,16 +92,16 @@
             <tr v-for="(line, i) in lines" :key="line.key">
               <td class="font-mono text-xs">{{ line.sku }}</td>
               <td>{{ line.name }}</td>
-              <td class="text-right"><input v-model.number="line.qty" type="number" min="1" class="input-field w-24 text-right tnum" required ></td>
+              <td class="text-right"><input v-model.number="line.qty" type="number" min="1" class="input-field !w-20 text-right tnum ml-auto" required ></td>
               <!-- Only products that track expiry: the date is required, the lot optional -->
               <template v-if="anyExpiry">
                 <template v-if="line.tracksExpiry">
-                  <td><DateInput v-model="line.expiryDate" input-class="w-36 tnum" required :aria-label="$t('expiry.date')" /></td>
-                  <td><input v-model.trim="line.lotNo" class="input-field w-28 font-mono text-xs" maxlength="60" :aria-label="$t('expiry.lot')" ></td>
+                  <td><DateInput v-model="line.expiryDate" input-class="!w-36 !h-8 !text-xs tnum" required :aria-label="$t('expiry.date')" /></td>
+                  <td><input v-model.trim="line.lotNo" class="input-field !w-28 font-mono text-xs" maxlength="60" :aria-label="$t('expiry.lot')" ></td>
                 </template>
                 <td v-else colspan="2" class="text-ink-subtle">—</td>
               </template>
-              <td v-if="authStore.isAdmin" class="text-right"><input v-model.number="line.costPerUnit" type="number" min="0" step="0.01" class="input-field w-28 text-right tnum" required ></td>
+              <td v-if="authStore.isAdmin" class="text-right"><input v-model.number="line.costPerUnit" type="number" min="0" step="0.01" class="input-field !w-28 text-right tnum ml-auto" required ></td>
               <td v-if="authStore.isAdmin" class="text-right tnum">{{ f.money((line.costPerUnit || 0) * (line.qty || 0)) }}</td>
               <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
             </tr>

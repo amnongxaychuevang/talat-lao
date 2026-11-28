@@ -98,8 +98,8 @@
               <tr v-for="(l, i) in lines" :key="l.productId">
                 <td class="font-mono text-xs">{{ l.sku }}</td>
                 <td>{{ l.name }}</td>
-                <td class="text-right"><input v-model.number="l.qty" type="number" min="1" class="input-field w-24 text-right tnum" required></td>
-                <td class="text-right"><input v-model.number="l.costPerUnit" type="number" min="0" step="0.01" class="input-field w-32 text-right tnum" required></td>
+                <td class="text-right"><input v-model.number="l.qty" type="number" min="1" class="input-field !w-20 text-right tnum ml-auto" required></td>
+                <td class="text-right"><input v-model.number="l.costPerUnit" type="number" min="0" step="0.01" class="input-field !w-28 text-right tnum ml-auto" required></td>
                 <td class="text-right tnum font-semibold">{{ f.money((l.qty || 0) * (l.costPerUnit || 0)) }}</td>
                 <td><button type="button" class="btn-ghost px-1.5 text-danger" :aria-label="$t('shop.remove')" @click="lines.splice(i, 1)"><AppIcon name="trash" class="h-4 w-4" /></button></td>
               </tr>

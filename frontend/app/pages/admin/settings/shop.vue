@@ -85,9 +85,9 @@
               <span class="text-sm font-semibold">{{ $t(`shopProfile_ext.day_${d.day}`) }}</span>
             </label>
             <template v-if="d.enabled">
-              <input v-model="d.open" type="time" class="input-field w-28 text-sm" :disabled="!d.enabled">
+              <input v-model="d.open" type="time" class="input-field !w-28 !h-8 !min-h-0 !px-2.5 !text-xs tnum" :disabled="!d.enabled">
               <span class="text-ink-subtle text-sm">–</span>
-              <input v-model="d.close" type="time" class="input-field w-28 text-sm" :disabled="!d.enabled">
+              <input v-model="d.close" type="time" class="input-field !w-28 !h-8 !min-h-0 !px-2.5 !text-xs tnum" :disabled="!d.enabled">
             </template>
             <span v-else class="text-xs text-ink-subtle">ປິດ</span>
           </div>

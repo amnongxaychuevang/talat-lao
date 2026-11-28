@@ -108,13 +108,6 @@
   tfoot td {
     @apply px-3 py-1.5 text-[13px] leading-5;
   }
-  /* Row buttons sit inside the 20px line, so a row with actions is as tall as one without. */
-  tbody td :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-accent, .icon-btn, .icon-btn-success, .icon-btn-danger) {
-    @apply min-h-7 py-0 -my-1 align-top;
-  }
-  tbody td .input-field {
-    @apply min-h-7 py-0.5 -my-1;
-  }
   tbody tr {
     border-bottom: 1px solid rgb(var(--line));
   }
@@ -438,6 +431,20 @@
   }
   :where(.data-table) tbody td {
     @apply px-3 py-1.5;
+  }
+
+  /* Compact controls inside table rows so rows never look tall or bloated */
+  :where(tbody td) .input-field {
+    @apply h-8 min-h-0 px-2.5 py-0 text-xs;
+  }
+  :where(tbody td) select.input-field {
+    @apply pr-7;
+  }
+  :where(tbody td) :is(.btn-primary, .btn-secondary, .btn-ghost, .btn-danger, .btn-accent) {
+    @apply h-8 min-h-0 px-2.5 py-0 text-xs;
+  }
+  :where(tbody td) :is(.icon-btn, .icon-btn-success, .icon-btn-danger) {
+    @apply w-7 h-7 min-h-0 py-0;
   }
 
   /* ── Avatar ──────────────────────────────────────────── */

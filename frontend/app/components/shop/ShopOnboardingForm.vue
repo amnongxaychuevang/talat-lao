@@ -47,7 +47,7 @@
 
           <div class="absolute left-1/2 md:left-6 -bottom-11 md:-bottom-12 -translate-x-1/2 md:translate-x-0">
             <div class="relative">
-              <div class="w-24 h-24 md:w-26 md:h-26 rounded-full border-4 border-surface bg-gradient-to-br from-[#CFD9E8] to-[#DCE8F2] shadow-md overflow-hidden flex items-center justify-center">
+              <div class="w-24 h-24 md:w-28 md:h-28 rounded-full border-4 border-surface bg-gradient-to-br from-[#CFD9E8] to-[#DCE8F2] shadow-md overflow-hidden flex items-center justify-center">
                 <img v-if="form.logoUrl" :src="resolveUrl(form.logoUrl)" alt="" class="w-full h-full object-cover" >
                 <AppIcon v-else name="store" class="h-9 w-9 text-primary/50" />
               </div>
