@@ -1,21 +1,10 @@
 <template>
-  <div class="max-w-3xl flex flex-col gap-5 page-enter">
+  <div class="max-w-5xl page-enter">
     <LoadingSpinner v-if="loading" />
     <ErrorState v-else-if="error" class="panel" :message="error" retry @retry="load" />
-    <template v-else>
-      <!-- Summary: how many of the must-haves are done -->
-      <section :class="['panel p-5 flex items-center gap-4', missingRequired ? 'border-warning-line' : 'border-success-line']">
-        <span :class="['w-12 h-12 shrink-0 rounded-full flex items-center justify-center', missingRequired ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success']">
-          <AppIcon :name="missingRequired ? 'alert' : 'check'" class="h-6 w-6" />
-        </span>
-        <div>
-          <h2 class="font-bold">{{ missingRequired ? $t('readiness.not_ready', { count: missingRequired }) : $t('readiness.ready') }}</h2>
-          <p class="text-sm text-ink-muted">{{ $t('readiness.summary', { done: checks.filter((c) => c.ok).length, total: checks.length }) }}</p>
-        </div>
-      </section>
-
-      <ul class="panel divide-y divide-line">
-        <li v-for="c in checks" :key="c.key" class="flex items-start gap-3 px-5 py-3.5">
+    <div v-else class="grid gap-5 lg:grid-cols-[1fr_20rem] items-start">
+      <ul class="panel divide-y divide-line order-2 lg:order-1">
+        <li v-for="c in checks" :key="c.key" class="flex items-start gap-3 px-5 py-3">
           <span :class="['mt-0.5 w-6 h-6 shrink-0 rounded-full flex items-center justify-center', c.ok ? 'bg-success-soft text-success' : c.level === 'required' ? 'bg-danger-soft text-danger' : 'bg-warning-soft text-warning']">
             <AppIcon :name="c.ok ? 'check' : c.level === 'required' ? 'close' : 'alert'" class="h-3.5 w-3.5" />
           </span>
@@ -26,10 +15,21 @@
             </p>
             <p v-if="!c.ok" class="text-xs text-ink-muted mt-0.5">{{ $t(`readiness.${c.key}_how`) }}</p>
           </div>
-          <NuxtLink v-if="!c.ok && FIX[c.key]" :to="FIX[c.key]!" class="btn-secondary px-3 text-sm shrink-0">{{ $t('readiness.fix') }}</NuxtLink>
+          <NuxtLink v-if="!c.ok && FIX[c.key]" :to="FIX[c.key]!" class="btn-secondary !h-8 !min-h-0 px-3 !text-xs shrink-0">{{ $t('readiness.fix') }}</NuxtLink>
         </li>
       </ul>
-    </template>
+
+      <!-- Summary on the right column: how many of the must-haves are done -->
+      <section :class="['panel p-5 flex items-center gap-4 order-1 lg:order-2 lg:sticky lg:top-24', missingRequired ? 'border-warning-line' : 'border-success-line']">
+        <span :class="['w-11 h-11 shrink-0 rounded-full flex items-center justify-center', missingRequired ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success']">
+          <AppIcon :name="missingRequired ? 'alert' : 'check'" class="h-5 w-5" />
+        </span>
+        <div class="min-w-0">
+          <h2 class="font-bold text-sm sm:text-base">{{ missingRequired ? $t('readiness.not_ready', { count: missingRequired }) : $t('readiness.ready') }}</h2>
+          <p class="text-xs sm:text-sm text-ink-muted mt-0.5">{{ $t('readiness.summary', { done: checks.filter((c) => c.ok).length, total: checks.length }) }}</p>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
 
