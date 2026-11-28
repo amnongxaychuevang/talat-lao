@@ -33,25 +33,25 @@
             <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
               <AppIcon name="receipt" class="h-3.5 w-3.5" />
             </span>
-            <span class="truncate">ສັ່ງຊື້</span>
+            <span class="truncate">{{ $t('track.step_ordered') }}</span>
           </div>
           <div class="flex flex-col items-center gap-1">
             <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
               <AppIcon name="check" class="h-3.5 w-3.5" />
             </span>
-            <span class="truncate">ຢືນຢັນ</span>
+            <span class="truncate">{{ $t('track.step_confirmed') }}</span>
           </div>
           <div class="flex flex-col items-center gap-1">
             <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
               <AppIcon name="box" class="h-3.5 w-3.5" />
             </span>
-            <span class="truncate">ແພັກເຄື່ອງ</span>
+            <span class="truncate">{{ $t('track.step_packing') }}</span>
           </div>
           <div class="flex flex-col items-center gap-1">
             <span class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center text-primary-ink">
               <AppIcon name="truck" class="h-3.5 w-3.5" />
             </span>
-            <span class="truncate">ຈັດສົ່ງ</span>
+            <span class="truncate">{{ $t('track.step_delivering') }}</span>
           </div>
         </div>
       </div>

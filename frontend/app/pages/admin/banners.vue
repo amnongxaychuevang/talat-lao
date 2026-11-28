@@ -55,11 +55,11 @@
         </div>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">(ພາສາລາວ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">({{ $t('common.lang_lao') }})</span></span>
             <input v-model.trim="form.title" class="input-field" maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">(ພາສາອັງກິດ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('banner.title') }} <span class="font-normal text-ink-subtle">({{ $t('common.lang_en') }})</span></span>
             <input v-model.trim="form.titleEn" class="input-field" maxlength="150">
           </label>
         </div>

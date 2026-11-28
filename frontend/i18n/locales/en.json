@@ -84,7 +84,11 @@
     "last_page": "Last page",
     "actions": "Actions",
     "optional": "optional",
-    "back": "Back"
+    "back": "Back",
+    "lang_lao": "Lao",
+    "lang_en": "English",
+    "view_storefront": "View Storefront",
+    "direct_account_no_employee": "— Create direct account (unlinked) —"
   },
   "dialog": {
     "success": "Done",
@@ -144,7 +148,7 @@
     "facebook_ai": "Facebook AI",
     "stockAdjustments": "Stock adjustments",
     "expiry": "Expiry dates",
-    "shops": "Shops (Platform)",
+    "shops": "Shops management",
     "shop_profile": "Shop profile",
     "info_pages": "Information pages",
     "roles": "Roles and permissions",
@@ -246,7 +250,12 @@
     "village": "Village",
     "village_hint": "Village name",
     "choose_province": "Choose a province",
-    "choose_district": "Choose a district"
+    "choose_district": "Choose a district",
+    "unit_no": "Unit",
+    "house_no": "House No.",
+    "unit_placeholder": "e.g. 05",
+    "house_placeholder": "e.g. 128",
+    "shop_cover": "Shop Cover Photo"
   },
   "shop": {
     "clear_search": "Clear the search, show all products",
@@ -335,7 +344,11 @@
     "delivery_title": "Recipient & Courier Details",
     "delivery_cf_hint": "Choose your courier and destination branch to update the total transfer amount",
     "save_delivery": "Save delivery & update total",
-    "delivery_saved": "Delivery details and total amount updated"
+    "delivery_saved": "Delivery details and total amount updated",
+    "step_ordered": "Ordered",
+    "step_confirmed": "Confirmed",
+    "step_packing": "Packing",
+    "step_delivering": "Delivering"
   },
   "order": {
     "pay_by": "Please transfer and attach the slip before {time}, or the order will be cancelled",
@@ -851,7 +864,15 @@
     "expenses_by_category": "Approved expenses by category",
     "sales_trend": "Sales and profit",
     "days": "{count} days",
-    "no_sales": "No sales in the last {count} days"
+    "no_sales": "No sales in the last {count} days",
+    "total": "Total",
+    "daily_avg": "Daily Avg",
+    "peak": "Peak ({label})",
+    "curve": "📈 Curve",
+    "bar": "📊 Bar",
+    "share": "🍩 Share",
+    "share_of_total": "{percent}% of total",
+    "details": "Details"
   },
   "slipReject": {
     "amount": "Amount does not match",
@@ -1517,7 +1538,8 @@
     "day_thu": "Thu",
     "day_fri": "Fri",
     "day_sat": "Sat",
-    "day_sun": "Sun"
+    "day_sun": "Sun",
+    "day_closed": "Closed"
   },
   "shop_approval": {
     "pending": "Pending Approval",
@@ -1533,5 +1555,67 @@
     "progress": "Saving {done}/{total}...",
     "done": "Added {count} variants successfully!",
     "partial": "Done {done}/{total} — some variants had errors"
+  },
+  "platform_shops": {
+    "title": "Platform Shops",
+    "subtitle": "Monitor sales, configure commission rates, and manage shop teams",
+    "create_shop": "+ Create New Shop",
+    "pending_banner": "⏳ Pending approval: {count} shops",
+    "close": "Close",
+    "view_approve": "View / Approve",
+    "col_shop": "Shop",
+    "col_link": "Shop Link",
+    "col_phone": "Phone",
+    "col_members": "Members",
+    "col_status": "Status",
+    "col_payout_account": "Payout Account",
+    "col_orders": "Orders",
+    "col_sales": "Sales",
+    "col_commission_rate": "Commission (%)",
+    "col_platform_fee": "PLATFORM Fee",
+    "col_net_payout": "Net Payout to Shop",
+    "col_actions": "Actions",
+    "col_id": "ID",
+    "total_shops": "Total Shops",
+    "active_count": "({count} active)",
+    "total_gross_sales": "Total Marketplace GMV",
+    "total_commission": "Platform Commission Fee",
+    "total_net_payout": "Net Payout to Shops (After Commission)",
+    "members_count": "{count} members",
+    "status_active": "Active",
+    "status_inactive": "Inactive",
+    "not_specified": "Not specified",
+    "btn_enter_shop": "Enter Shop Management",
+    "btn_view_shop": "View Storefront",
+    "btn_edit_shop": "Edit Shop / Commission",
+    "btn_manage_members": "Manage Team",
+    "edit_modal_title": "Edit Shop / Commission",
+    "field_name": "Shop Name",
+    "field_phone": "Phone",
+    "field_commission": "Commission Rate (%)",
+    "field_active": "Active for sale",
+    "members_modal_title": "Team: {name}",
+    "member_username_placeholder": "Username",
+    "add_member": "+ Add",
+    "remove_member": "Remove",
+    "no_members": "No members"
+  },
+  "platform_dashboard": {
+    "all_shops": "🏪 All Marketplace Shops",
+    "shops_count": "{count} shops",
+    "active_shops": "{count} active",
+    "pending_shops": "⏳ Shops Pending Approval",
+    "pending_click_hint": "Click to review/approve",
+    "all_approved": "All shops approved",
+    "total_gmv": "💰 Total Marketplace GMV",
+    "all_orders_count": "{count} total orders",
+    "platform_revenue": "🏛️ Platform Commission Revenue",
+    "commission_calculated": "Calculated by shop rate %",
+    "top_shops_title": "🏪 Top Shops by Sales",
+    "shop_orders_hint": "{orders} orders · Commission {commission}",
+    "todo_pending_shops": "Shops pending approval",
+    "todo_all_shops": "Total registered shops",
+    "supporting_shop_banner": "🏪 Managing shop: {name}",
+    "back_to_platform": "Back to Platform"
   }
 }

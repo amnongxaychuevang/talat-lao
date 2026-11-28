@@ -6,24 +6,24 @@
       <!-- Platform Admin Overview: marketplace-level KPIs and top shops -->
       <section v-if="authStore.isPlatformAdmin && !authStore.isSupportingShop && platformShops.length" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <NuxtLink to="/admin/shops" class="stat-card hover:bg-surface-2/60 transition-colors">
-          <p class="text-xs font-semibold text-ink-muted">🏪 ຮ້ານຄ້າທັງໝົດໃນຕະຫຼາດ</p>
-          <p class="text-base sm:text-lg font-bold text-ink tnum">{{ platformShops.length }} ຮ້ານ</p>
-          <p class="text-[11px] text-success">ເປີດຂາຍ {{ platformShops.filter((s) => s.isActive).length }} ຮ້ານ</p>
+          <p class="text-xs font-semibold text-ink-muted">{{ $t('platform_dashboard.all_shops') }}</p>
+          <p class="text-base sm:text-lg font-bold text-ink tnum">{{ $t('platform_dashboard.shops_count', { count: platformShops.length }) }}</p>
+          <p class="text-[11px] text-success">{{ $t('platform_dashboard.active_shops', { count: platformShops.filter((s) => s.isActive).length }) }}</p>
         </NuxtLink>
         <NuxtLink to="/admin/shops" class="stat-card hover:bg-surface-2/60 transition-colors">
-          <p class="text-xs font-semibold text-ink-muted">⏳ ຮ້ານລໍຖ້າອະນຸມັດ</p>
-          <p :class="['text-base sm:text-lg font-bold tnum', pendingShopCount ? 'text-warning' : 'text-ink']">{{ pendingShopCount }} ຮ້ານ</p>
-          <p class="text-[11px] text-ink-subtle">{{ pendingShopCount ? 'ກົດເພື່ອກວດສອບ/ອະນຸມັດ' : 'ອະນຸມັດຄົບທຸກຮ້ານແລ້ວ' }}</p>
+          <p class="text-xs font-semibold text-ink-muted">{{ $t('platform_dashboard.pending_shops') }}</p>
+          <p :class="['text-base sm:text-lg font-bold tnum', pendingShopCount ? 'text-warning' : 'text-ink']">{{ $t('platform_dashboard.shops_count', { count: pendingShopCount }) }}</p>
+          <p class="text-[11px] text-ink-subtle">{{ pendingShopCount ? $t('platform_dashboard.pending_click_hint') : $t('platform_dashboard.all_approved') }}</p>
         </NuxtLink>
         <div class="stat-card">
-          <p class="text-xs font-semibold text-ink-muted">💰 ຍອດຂາຍລວມທຸກຮ້ານ (GMV)</p>
+          <p class="text-xs font-semibold text-ink-muted">{{ $t('platform_dashboard.total_gmv') }}</p>
           <p class="text-base sm:text-lg font-bold text-primary-ink tnum">{{ f.money(platformGrossSales) }}</p>
-          <p class="text-[11px] text-ink-subtle">{{ f.number(platformOrderCount) }} ອໍເດີ້ທັງໝົດ</p>
+          <p class="text-[11px] text-ink-subtle">{{ $t('platform_dashboard.all_orders_count', { count: f.number(platformOrderCount) }) }}</p>
         </div>
         <div class="stat-card">
-          <p class="text-xs font-semibold text-ink-muted">🏛️ ລາຍຮັບຄ່າຄອມມິດຊັນ Platform</p>
+          <p class="text-xs font-semibold text-ink-muted">{{ $t('platform_dashboard.platform_revenue') }}</p>
           <p class="text-base sm:text-lg font-bold text-success tnum">{{ f.money(platformCommission) }}</p>
-          <p class="text-[11px] text-ink-subtle">ຄິດໄລ່ຕາມ % ຂອງແຕ່ລະຮ້ານ</p>
+          <p class="text-[11px] text-ink-subtle">{{ $t('platform_dashboard.commission_calculated') }}</p>
         </div>
       </section>
 
@@ -188,7 +188,7 @@
         <!-- Platform Admin: Top Shops by Sales; Shop Owner: Low Stock alerts -->
         <section v-if="isPlatformConsole" class="panel overflow-hidden">
           <header class="px-4 py-2.5 border-b border-line flex items-center justify-between gap-3">
-            <h2 class="text-sm font-bold">🏪 ອັນດັບຮ້ານຄ້າຍອດຂາຍສູງສຸດ</h2>
+            <h2 class="text-sm font-bold">{{ $t('platform_dashboard.top_shops_title') }}</h2>
             <NuxtLink to="/admin/shops" class="text-xs font-semibold text-primary-ink hover:underline whitespace-nowrap">{{ $t('dashboard.see_all') }}</NuxtLink>
           </header>
           <EmptyState v-if="!platformShops.length" compact />
@@ -198,10 +198,10 @@
             :rows="[...platformShops].sort((a, b) => b.grossSales - a.grossSales).slice(0, 5).map((s) => ({
               key: String(s.shopId),
               label: s.name,
-              hint: `${f.number(s.orderCount)} ອໍເດີ · ຄອມມິດຊັນ ${f.money(s.commissionAmount)}`,
+              hint: $t('platform_dashboard.shop_orders_hint', { orders: f.number(s.orderCount), commission: f.money(s.commissionAmount) }),
               value: s.grossSales,
             }))"
-            title="ອັນດັບຮ້ານຄ້າຍອດຂາຍສູງສຸດ"
+            :title="$t('platform_dashboard.top_shops_title')"
             :format="f.money"
           />
         </section>
@@ -281,8 +281,8 @@ const todo = computed(() => {
   if (!d) return [];
   if (isPlatformConsole.value) {
     return [
-      { key: 'pending_shops', to: '/admin/shops', label: 'ຮ້ານຄ້າລໍຖ້າອະນຸມັດ', count: pendingShopCount.value, tone: 'badge-warning' },
-      { key: 'active_shops', to: '/admin/shops', label: 'ຮ້ານຄ້າທັງໝົດໃນລະບົບ', count: platformShops.value.length, tone: 'badge-info' },
+      { key: 'pending_shops', to: '/admin/shops', label: t('platform_dashboard.todo_pending_shops'), count: pendingShopCount.value, tone: 'badge-warning' },
+      { key: 'active_shops', to: '/admin/shops', label: t('platform_dashboard.todo_all_shops'), count: platformShops.value.length, tone: 'badge-info' },
       { key: 'errors', to: '/admin/error-logs', label: t('errors.todo'), count: d.pending.errorsOpen ?? 0, tone: 'badge-danger' },
       { key: 'customers', to: '/admin/customers', label: t('nav.customers'), count: d.month?.totalCustomers ?? 0, tone: 'badge-info' },
       { key: 'reviews', to: '/admin/reviews', label: t('nav.reviews'), count: 0, tone: 'badge-neutral' },

@@ -5,14 +5,14 @@
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span class="inline-flex items-center gap-1.5 text-ink-muted">
           <span class="w-2.5 h-2.5 rounded-xs bg-primary inline-block" />
-          <span>ລວມ: <strong class="text-ink tnum">{{ format(totalValue) }}</strong></span>
+          <span>{{ $t('chart.total') }}: <strong class="text-ink tnum">{{ format(totalValue) }}</strong></span>
         </span>
         <span v-if="avgValue > 0" class="inline-flex items-center gap-1.5 text-ink-muted">
           <span class="w-3 border-t-2 border-dashed border-amber-500 inline-block" />
-          <span>ສະເລ່ຍ/ມື້: <strong class="text-ink tnum">{{ format(Math.round(avgValue)) }}</strong></span>
+          <span>{{ $t('chart.daily_avg') }}: <strong class="text-ink tnum">{{ format(Math.round(avgValue)) }}</strong></span>
         </span>
         <span v-if="peak !== null && points[peak]!.value > 0" class="inline-flex items-center gap-1 text-ink-muted">
-          <span>ສູງສຸດ ({{ points[peak]!.label }}): <strong class="text-primary-ink tnum">{{ format(points[peak]!.value) }}</strong></span>
+          <span>{{ $t('chart.peak', { label: points[peak]!.label }) }}: <strong class="text-primary-ink tnum">{{ format(points[peak]!.value) }}</strong></span>
         </span>
       </div>
 
@@ -23,14 +23,14 @@
           :class="['px-2 py-0.5 rounded-xs transition-colors', mode === 'area' ? 'bg-surface text-primary-ink shadow-2xs' : 'text-ink-muted hover:text-ink']"
           @click="mode = 'area'"
         >
-          📈 ເສັ້ນໂຄ້ງ
+          {{ $t('chart.curve') }}
         </button>
         <button
           type="button"
           :class="['px-2 py-0.5 rounded-xs transition-colors', mode === 'bar' ? 'bg-surface text-primary-ink shadow-2xs' : 'text-ink-muted hover:text-ink']"
           @click="mode = 'bar'"
         >
-          📊 ແທ່ງ
+          {{ $t('chart.bar') }}
         </button>
       </div>
     </div>

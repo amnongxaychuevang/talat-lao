@@ -84,7 +84,11 @@
     "last_page": "ໜ້າສຸດທ້າຍ",
     "actions": "ການດຳເນີນການ",
     "optional": "ບໍ່ບັງຄັບ",
-    "back": "ກັບຄືນ"
+    "back": "ກັບຄືນ",
+    "lang_lao": "ພາສາລາວ",
+    "lang_en": "ພາສາອັງກິດ",
+    "view_storefront": "ເບິ່ງໜ້າຮ້ານ",
+    "direct_account_no_employee": "— ສ້າງບັນຊີໂດຍກົງ (ບໍ່ຜູກພະນັກງານ) —"
   },
   "dialog": {
     "success": "ສຳເລັດ",
@@ -246,7 +250,12 @@
     "village": "ບ້ານ",
     "village_hint": "ຊື່ບ້ານ",
     "choose_province": "ເລືອກແຂວງ",
-    "choose_district": "ເລືອກເມືອງ"
+    "choose_district": "ເລືອກເມືອງ",
+    "unit_no": "ໜ່ວຍ",
+    "house_no": "ເຮືອນເລກທີ",
+    "unit_placeholder": "ເຊັ່ນ 05",
+    "house_placeholder": "ເຊັ່ນ 128",
+    "shop_cover": "ຮູບປົກຮ້ານ (Cover)"
   },
   "shop": {
     "clear_search": "ລ້າງການຄົ້ນຫາ ເບິ່ງສິນຄ້າທັງໝົດ",
@@ -335,7 +344,11 @@
     "delivery_title": "ຂໍ້ມູນຜູ້ຮັບ & ບໍລິສັດຂົນສົ່ງ",
     "delivery_cf_hint": "ກະລຸນາເລືອກຂົນສົ່ງ ແລະ ປ້ອນສາຂາປາຍທາງເພື່ອຄິດໄລ່ຍອດໂອນລວມຄ່າສົ່ງ",
     "save_delivery": "ບັນທຶກຂົນສົ່ງ & ຄິດໄລ່ຍອດລວມ",
-    "delivery_saved": "ບັນທຶກຂໍ້ມູນຈັດສົ່ງ ແລະ ອັບເດດຍອດໂອນແລ້ວ"
+    "delivery_saved": "ບັນທຶກຂໍ້ມູນຈັດສົ່ງ ແລະ ອັບເດດຍອດໂອນແລ້ວ",
+    "step_ordered": "ສັ່ງຊື້",
+    "step_confirmed": "ຢືນຢັນ",
+    "step_packing": "ແພັກເຄື່ອງ",
+    "step_delivering": "ຈັດສົ່ງ"
   },
   "order": {
     "pay_by": "ກະລຸນາໂອນ ແລະ ແນບສະລິບກ່ອນ {time} ບໍ່ດັ່ງນັ້ນບິນຈະຖືກຍົກເລີກເອງ",
@@ -851,7 +864,15 @@
     "expenses_by_category": "ລາຍຈ່າຍທີ່ອະນຸມັດ ແຍກຕາມປະເພດ",
     "sales_trend": "ຍອດຂາຍ ແລະ ກຳໄລ",
     "days": "{count} ວັນ",
-    "no_sales": "ຍັງບໍ່ມີຍອດຂາຍໃນ {count} ວັນຜ່ານມາ"
+    "no_sales": "ຍັງບໍ່ມີຍອດຂາຍໃນ {count} ວັນຜ່ານມາ",
+    "total": "ລວມ",
+    "daily_avg": "ສະເລ່ຍ/ມື້",
+    "peak": "ສູງສຸດ ({label})",
+    "curve": "📈 ເສັ້ນໂຄ້ງ",
+    "bar": "📊 ແທ່ງ",
+    "share": "🍩 ສັດສ່ວນ",
+    "share_of_total": "{percent}% ຂອງທັງໝົດ",
+    "details": "ລາຍລະອຽດ"
   },
   "slipReject": {
     "amount": "ຍອດເງິນບໍ່ກົງ",
@@ -1517,7 +1538,8 @@
     "day_thu": "ພະຫັດ",
     "day_fri": "ສຸກ",
     "day_sat": "ເສົາ",
-    "day_sun": "ອາທິດ"
+    "day_sun": "ອາທິດ",
+    "day_closed": "ປິດ"
   },
   "shop_approval": {
     "pending": "ລໍຖ້າການອະນຸມັດ",
@@ -1533,5 +1555,67 @@
     "progress": "ກຳລັງບັນທຶກ {done}/{total}...",
     "done": "ເພີ່ມ {count} variants ສຳເລັດ!",
     "partial": "ສຳເລັດ {done}/{total} — ບາງ variant ມີຂໍ້ຜິດພາດ"
+  },
+  "platform_shops": {
+    "title": "ຈັດການຮ້ານຄ້າທັງໝົດ",
+    "subtitle": "ກວດສອບຍອດຂາຍ, ຕັ້ງຄ່າຄອມມິດຊັນ ແລະ ຈັດການທີມງານຂອງແຕ່ລະຮ້ານ",
+    "create_shop": "+ ສ້າງຮ້ານຄ້າໃໝ່",
+    "pending_banner": "⏳ ຮ້ານລໍຖ້າອະນຸມັດ: {count} ຮ້ານ",
+    "close": "ປິດ",
+    "view_approve": "ເບິ່ງ / ອະນຸມັດ",
+    "col_shop": "ຮ້ານຄ້າ",
+    "col_link": "ລິ້ງຮ້ານ",
+    "col_phone": "ເບີໂທ",
+    "col_members": "ສະມາຊິກ",
+    "col_status": "ສະຖານະ",
+    "col_payout_account": "ບັນຊີຮັບເງິນຮ້ານ",
+    "col_orders": "ອໍເດີ້",
+    "col_sales": "ຍອດຂາຍ",
+    "col_commission_rate": "ຄອມມິດຊັນ (%)",
+    "col_platform_fee": "ຄ່ານາຍໜ້າ PLATFORM",
+    "col_net_payout": "ຍອດໂອນໃຫ້ຮ້ານ (ສຸດທິ)",
+    "col_actions": "ຈັດການ",
+    "col_id": "ID",
+    "total_shops": "ຮ້ານຄ້າທັງໝົດ",
+    "active_count": "({count} ເປີດ)",
+    "total_gross_sales": "ຍອດຂາຍລວມທຸກຮ້ານ",
+    "total_commission": "ຄ່າຄອມມິດຊັນ Platform",
+    "total_net_payout": "ຍອດສຸດທິໂອນໃຫ້ຮ້ານຄ້າ (ຫຼັງຫັກຄອມມິດຊັນ)",
+    "members_count": "{count} ຄົນ",
+    "status_active": "ເປີດຂາຍ",
+    "status_inactive": "ປິດຊົ່ວຄາວ",
+    "not_specified": "ຍັງບໍ່ລະບຸ",
+    "btn_enter_shop": "ເຂົ້າຈັດການຮ້ານ",
+    "btn_view_shop": "ເບິ່ງໜ້າຮ້ານ",
+    "btn_edit_shop": "ແກ້ໄຂຂໍ້ມູນຮ້ານ / ຄອມມິດຊັນ",
+    "btn_manage_members": "ຈັດການທີມງານ",
+    "edit_modal_title": "ແກ້ໄຂຂໍ້ມູນຮ້ານ / Commission",
+    "field_name": "ຊື່ຮ້ານຄ້າ",
+    "field_phone": "ເບີໂທ",
+    "field_commission": "ຄ່າຄອມມິດຊັນ (%)",
+    "field_active": "ເປີດໃຫ້ຂາຍ (Active)",
+    "members_modal_title": "ທີມງານ: {name}",
+    "member_username_placeholder": "ຊື່ຜູ້ໃຊ້ (username)",
+    "add_member": "+ ເພີ່ມ",
+    "remove_member": "ລຶບອອກ",
+    "no_members": "ບໍ່ມີສະມາຊິກ"
+  },
+  "platform_dashboard": {
+    "all_shops": "🏪 ຮ້ານຄ້າທັງໝົດໃນຕະຫຼາດ",
+    "shops_count": "{count} ຮ້ານ",
+    "active_shops": "ເປີດຂາຍ {count} ຮ້ານ",
+    "pending_shops": "⏳ ຮ້ານລໍຖ້າອະນຸມັດ",
+    "pending_click_hint": "ກົດເພື່ອກວດສອບ/ອະນຸມັດ",
+    "all_approved": "ອະນຸມັດຄົບທຸກຮ້ານແລ້ວ",
+    "total_gmv": "💰 ຍອດຂາຍລວມທຸກຮ້ານ (GMV)",
+    "all_orders_count": "{count} ອໍເດີ້ທັງໝົດ",
+    "platform_revenue": "🏛️ ລາຍຮັບຄ່າຄອມມິດຊັນ Platform",
+    "commission_calculated": "ຄິດໄລ່ຕາມ % ຂອງແຕ່ລະຮ້ານ",
+    "top_shops_title": "🏪 ອັນດັບຮ້ານຄ້າຍອດຂາຍສູງສຸດ",
+    "shop_orders_hint": "{orders} ອໍເດີ · ຄອມມິດຊັນ {commission}",
+    "todo_pending_shops": "ຮ້ານຄ້າລໍຖ້າອະນຸມັດ",
+    "todo_all_shops": "ຮ້ານຄ້າທັງໝົດໃນລະບົບ",
+    "supporting_shop_banner": "🏪 ກຳລັງຈັດການຮ້ານ: {name}",
+    "back_to_platform": "ກັບສູ່ Platform"
   }
 }

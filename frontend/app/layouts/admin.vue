@@ -3,14 +3,14 @@
     <template #topbar>
       <div v-if="authStore.isSupportingShop" class="flex items-center gap-2 rounded-lg border border-primary bg-primary-soft px-2.5 py-1 text-xs">
         <span class="font-semibold text-primary-ink">
-          🏪 ກຳລັງຈັດການຮ້ານ: {{ authStore.activeShop?.name || `#${authStore.activeShopId}` }}
+          {{ $t('platform_dashboard.supporting_shop_banner', { name: authStore.activeShop?.name || `#${authStore.activeShopId}` }) }}
         </span>
         <button
           type="button"
           class="rounded bg-primary px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-primary-hover transition-colors"
           @click="onExitSupport"
         >
-          ກັບສູ່ Platform
+          {{ $t('platform_dashboard.back_to_platform') }}
         </button>
       </div>
       <div v-else-if="authStore.shops.length" class="flex items-center gap-2">

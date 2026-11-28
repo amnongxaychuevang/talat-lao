@@ -26,21 +26,21 @@
       <form v-if="current" class="panel p-5 flex flex-col gap-3" @submit.prevent="save">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_lao') }})</span></span>
             <input v-model.trim="form.title" class="input-field" maxlength="120" required>
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.title') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_en') }})</span></span>
             <input v-model.trim="form.titleEn" class="input-field" maxlength="120">
           </label>
         </div>
         <div class="grid gap-3 xl:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_lao') }})</span></span>
             <textarea v-model="form.body" rows="10" class="input-field leading-6" maxlength="20000" :placeholder="$t(`infoPage.hint_${current.slug}`)" />
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('infoPage.body') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_en') }})</span></span>
             <textarea v-model="form.bodyEn" rows="10" class="input-field leading-6" maxlength="20000" />
           </label>
         </div>

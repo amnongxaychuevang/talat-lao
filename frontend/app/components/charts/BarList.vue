@@ -4,7 +4,7 @@
     <div v-if="featured && rows.length" class="flex flex-wrap items-center justify-between gap-2">
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <div class="px-2.5 py-1 rounded-md bg-surface-2/80 border border-line flex items-center gap-1.5">
-          <span class="text-ink-subtle">ຍອດລວມ:</span>
+          <span class="text-ink-subtle">{{ $t('chart.total') }}:</span>
           <strong class="font-bold text-ink tnum">{{ format(total) }}</strong>
         </div>
         <div v-if="rows[0]" class="px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/25 flex items-center gap-1.5 max-w-xs">
@@ -23,7 +23,7 @@
           ]"
           @click="featuredMode = 'donut'"
         >
-          <span>🍩 ສັດສ່ວນ</span>
+          <span>{{ $t('chart.share') }}</span>
         </button>
         <button
           type="button"
@@ -33,7 +33,7 @@
           ]"
           @click="featuredMode = 'curve'"
         >
-          <span>📈 ເສັ້ນໂຄ້ງ</span>
+          <span>{{ $t('chart.curve') }}</span>
         </button>
       </div>
     </div>
@@ -96,7 +96,7 @@
           <div class="text-right shrink-0">
             <span class="block text-xs font-extrabold text-ink tnum whitespace-nowrap">{{ format(row.value) }}</span>
             <span class="inline-block text-[10px] font-semibold text-ink-subtle tnum">
-              {{ shareOf(row.value) }}% ຂອງທັງໝົດ
+              {{ $t('chart.share_of_total', { percent: shareOf(row.value) }) }}
             </span>
           </div>
         </div>
@@ -118,8 +118,11 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import ColumnChart, { type ColumnPoint } from './ColumnChart.vue';
 import DonutChart from './DonutChart.vue';
+
+const { t } = useI18n();
 
 const props = defineProps<{
   rows: { key: string; label: string; value: number; hint?: string }[];
@@ -145,8 +148,8 @@ const columnPoints = computed<ColumnPoint[]>(() =>
     label: `#${i + 1} ${r.label.length > 14 ? `${r.label.slice(0, 14)}…` : r.label}`,
     value: r.value,
     details: [
-      ...(r.hint ? [{ label: 'ລາຍລະອຽດ', value: r.hint }] : []),
-      { label: 'ສັດສ່ວນ', value: `${shareOf(r.value)}%` },
+      ...(r.hint ? [{ label: t('chart.details'), value: r.hint }] : []),
+      { label: t('chart.share'), value: `${shareOf(r.value)}%` },
     ],
   })),
 );

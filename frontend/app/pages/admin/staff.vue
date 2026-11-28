@@ -70,7 +70,7 @@
         <label v-if="!editing" class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('staff.select_employee') }} <span class="font-normal text-ink-subtle">({{ $t('common.optional') }})</span></span>
           <select v-model="form.employeeId" class="input-field">
-            <option :value="null">— ສ້າງບັນຊີໂດຍກົງ (ບໍ່ຜູກພະນັກງານ) —</option>
+            <option :value="null">{{ $t('common.direct_account_no_employee') }}</option>
             <option v-for="emp in availableEmployees" :key="emp.employeeId" :value="emp.employeeId">
               {{ emp.fullName }}{{ emp.position ? ` (${emp.position})` : '' }}{{ emp.phone ? ` · ${emp.phone}` : '' }}
             </option>

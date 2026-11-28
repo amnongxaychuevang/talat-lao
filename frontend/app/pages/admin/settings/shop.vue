@@ -7,11 +7,11 @@
       <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveVendorShop">
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_lao') }})</span></span>
             <input v-model.trim="vendorForm.name" class="input-field" required maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_en') }})</span></span>
             <input v-model.trim="vendorForm.nameEn" class="input-field" maxlength="150">
           </label>
         </div>
@@ -61,12 +61,12 @@
               <input v-model.trim="vendorAddress.village" class="input-field" maxlength="100" :placeholder="$t('address.village')">
             </label>
             <label class="flex flex-col gap-1.5 min-w-0">
-              <span class="text-sm font-semibold">ໜ່ວຍ</span>
-              <input v-model.trim="vendorForm.unitNo" class="input-field" maxlength="30" placeholder="ເຊັ່ນ 05">
+              <span class="text-sm font-semibold">{{ $t('address.unit_no') }}</span>
+              <input v-model.trim="vendorForm.unitNo" class="input-field" maxlength="30" :placeholder="$t('address.unit_placeholder')">
             </label>
             <label class="flex flex-col gap-1.5 min-w-0">
-              <span class="text-sm font-semibold">ເຮືອນເລກທີ</span>
-              <input v-model.trim="vendorForm.houseNo" class="input-field" maxlength="50" placeholder="ເຊັ່ນ 128">
+              <span class="text-sm font-semibold">{{ $t('address.house_no') }}</span>
+              <input v-model.trim="vendorForm.houseNo" class="input-field" maxlength="50" :placeholder="$t('address.house_placeholder')">
             </label>
           </div>
 
@@ -89,7 +89,7 @@
               <span class="text-ink-subtle text-sm">–</span>
               <input v-model="d.close" type="time" class="input-field !w-28 !h-8 !min-h-0 !px-2.5 !text-xs tnum" :disabled="!d.enabled">
             </template>
-            <span v-else class="text-xs text-ink-subtle">ປິດ</span>
+            <span v-else class="text-xs text-ink-subtle">{{ $t('shopProfile_ext.day_closed') }}</span>
           </div>
         </div>
 
@@ -116,7 +116,7 @@
         </section>
 
         <section class="panel p-5 flex flex-col gap-3 items-center text-center">
-          <h2 class="font-bold self-start">ຮູບປົກຮ້ານ (Cover)</h2>
+          <h2 class="font-bold self-start">{{ $t('address.shop_cover') }}</h2>
           <img v-if="vendorCover" :src="vendorCover" alt="Cover" class="w-full h-28 object-cover rounded-xl border border-line bg-white">
           <div v-else class="w-full h-28 rounded-xl border border-dashed border-line-strong flex items-center justify-center text-ink-subtle text-xs">
             Cover
@@ -140,33 +140,33 @@
         <!-- Lao first; English shows to visitors who chose English (empty = the Lao text) -->
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_lao') }})</span></span>
             <input v-model.trim="form.name" class="input-field" maxlength="80">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.name') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_en') }})</span></span>
             <input v-model.trim="form.nameEn" class="input-field" maxlength="80">
           </label>
         </div>
         <p class="-mt-1 text-xs text-ink-subtle">{{ $t('shopProfile.name_hint', { brand: $t('layout.brand') }) }}</p>
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_lao') }})</span></span>
             <input v-model.trim="form.tagline" class="input-field" maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.tagline') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_en') }})</span></span>
             <input v-model.trim="form.taglineEn" class="input-field" maxlength="150">
           </label>
         </div>
         <AddressFields :model-value="platformAddress" :required="false" />
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">(ພາສາລາວ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_lao') }})</span></span>
             <input v-model.trim="form.openingHours" class="input-field" maxlength="150">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">(ພາສາອັງກິດ)</span></span>
+            <span class="text-sm font-semibold">{{ $t('shopProfile.opening_hours') }} <span class="text-ink-subtle font-normal">({{ $t('common.lang_en') }})</span></span>
             <input v-model.trim="form.openingHoursEn" class="input-field" maxlength="150">
           </label>
         </div>

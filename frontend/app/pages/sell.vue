@@ -160,7 +160,7 @@
 
           <div class="flex items-center justify-end gap-2 pt-3 border-t border-line">
             <NuxtLink :to="`/shop/${s.slug}`" class="btn-ghost text-xs">
-              <AppIcon name="globe" class="h-3.5 w-3.5" />ເບິ່ງໜ້າຮ້ານ
+              <AppIcon name="globe" class="h-3.5 w-3.5" />{{ $t('common.view_storefront') }}
             </NuxtLink>
             <button
               type="button"
