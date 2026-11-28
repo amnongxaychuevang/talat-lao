@@ -21,6 +21,20 @@ export const ACTIVITY_EVENT = 'shop:activity';
 /** Fired on window when other back-office data changed; `detail` is the area (e.g. 'expense'). */
 export const WORK_EVENT = 'shop:work';
 
+/** Fired on window when any back-office action changes badge counts (e.g. error resolved, shop approved). */
+export const BADGES_EVENT = 'shop:badges';
+
+export function refreshBadges() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(BADGES_EVENT));
+  }
+}
+
+export function onBadgesRefresh(reload: () => void) {
+  onMounted(() => window.addEventListener(BADGES_EVENT, reload));
+  onBeforeUnmount(() => window.removeEventListener(BADGES_EVENT, reload));
+}
+
 /**
  * Reload a page's data when someone else changes one of its areas (the audit entity names:
  * 'stock_import', 'stock_adjustment', 'expense', 'cash_adjustment', 'product', 'category', 'coupon',

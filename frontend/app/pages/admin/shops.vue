@@ -217,7 +217,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { shopRepository, type ShopAdminSummary, type ShopMemberView } from '../../infrastructure/api/ShopRepository';
 import type { ShopMemberRole } from '../../domain/models/User';
-import { onLiveWork, onOrderActivity } from '../../composables/useOrderAlerts';
+import { onLiveWork, onOrderActivity, refreshBadges } from '../../composables/useOrderAlerts';
 import { useDialog } from '../../composables/useDialog';
 import { useFormat } from '../../composables/useFormat';
 import { useAuthStore } from '../../application/stores/auth';
@@ -272,6 +272,7 @@ const approveShop = async (shopId: number) => {
     await shopRepository.update(shopId, { isActive: true });
     shops.value = shops.value.map((s) => s.shopId === shopId ? { ...s, isActive: true } : s);
     void useDialog().success(t('shop_approval.approve_success'));
+    refreshBadges();
   } catch (err) {
     void useDialog().error(getErrorMessage(err));
   } finally {

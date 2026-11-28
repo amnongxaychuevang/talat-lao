@@ -53,7 +53,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import AppShell from '../components/layout/AppShell.vue';
 import OrderAlerts from '../components/admin/OrderAlerts.vue';
-import { onOrderActivity, useOrderAlerts, type OrderAlert } from '../composables/useOrderAlerts';
+import { onBadgesRefresh, onLiveWork, onOrderActivity, useOrderAlerts, type OrderAlert } from '../composables/useOrderAlerts';
 import { useChatSocket } from '../composables/useChatSocket';
 import { useFormat } from '../composables/useFormat';
 import { ADMIN_NAV, canOpen, type AdminFeature } from '../components/layout/adminNav';
@@ -131,6 +131,8 @@ const describe = (a: OrderAlert) => ({
 });
 const { alerts, soundOn, toggleSound, dismiss } = useOrderAlerts(() => void loadBadges(), describe);
 onOrderActivity(() => void loadBadges());
+onBadgesRefresh(() => void loadBadges());
+onLiveWork(['error_log', 'shop', 'stock_import', 'stock_adjustment', 'expense', 'product'], () => void loadBadges());
 const { connect: connectChat } = useChatSocket({
   onMessage() {
     void loadBadges();

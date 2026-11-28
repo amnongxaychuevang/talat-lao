@@ -76,7 +76,7 @@ import { adminRepository } from '../../infrastructure/api/AdminRepository';
 import type { ErrorLog, ErrorStatusFilter } from '../../domain/models/ErrorLog';
 import { useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
-import { onLiveWork } from '../../composables/useOrderAlerts';
+import { onLiveWork, refreshBadges } from '../../composables/useOrderAlerts';
 
 definePageMeta({ layout: 'admin' });
 
@@ -114,6 +114,7 @@ const toggle = async (e: ErrorLog) => {
   try {
     await adminRepository.setErrorResolved(e.errorId, !e.resolvedAt);
     await load();
+    refreshBadges();
   } catch (err) {
     error.value = getErrorMessage(err);
   } finally {
