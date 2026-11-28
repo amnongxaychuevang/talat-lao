@@ -25,6 +25,12 @@
         <svg class="w-4 h-4 text-ink-subtle shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
       </NuxtLink>
 
+      <NuxtLink to="/track" class="menu-row">
+        <span class="menu-icon"><AppIcon name="truck" class="h-4 w-4" /></span>
+        <span class="flex-1 text-sm font-medium text-ink">{{ $t('shop.track_order') }}</span>
+        <svg class="w-4 h-4 text-ink-subtle shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
+      </NuxtLink>
+
       <NuxtLink to="/account/points" class="menu-row">
         <span class="menu-icon"><AppIcon name="star" class="h-4 w-4" /></span>
         <span class="flex-1 text-sm font-medium text-ink">{{ $t('points.title') }}</span>

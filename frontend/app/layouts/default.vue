@@ -14,17 +14,17 @@
           </div>
         </form>
 
-        <!-- Track Order: quick access in the top navbar for both guests and customers -->
+        <!-- Track Order: quick access in the desktop top navbar (mobile uses Center hub & Account menu) -->
         <NuxtLink
           to="/track"
           :class="[
-            'btn-ghost px-2.5 shrink-0 inline-flex items-center gap-1.5 text-sm',
+            'btn-ghost px-2.5 shrink-0 hidden md:inline-flex items-center gap-1.5 text-sm',
             route.path === '/track' ? 'bg-primary-soft text-primary-ink font-semibold' : '',
           ]"
           :title="$t('shop.track_order')"
         >
           <AppIcon name="truck" class="h-4 w-4" />
-          <span class="hidden md:inline">{{ $t('shop.track_order') }}</span>
+          <span>{{ $t('shop.track_order') }}</span>
         </NuxtLink>
 
         <!-- Staff get a visible way back to their own screens -->
