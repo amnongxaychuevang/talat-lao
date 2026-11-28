@@ -1,46 +1,52 @@
 <template>
-  <div class="max-w-6xl flex flex-col gap-5 page-enter">
-    <section class="panel overflow-x-auto">
+  <div class="flex flex-col gap-5 page-enter">
+    <section class="panel overflow-hidden">
       <LoadingSpinner v-if="loading" />
-      <table v-else class="data-table w-full">
-        <thead>
-          <tr>
-            <th class="w-12">#</th>
-            <th>{{ $t('order.courier') }}</th>
-            <th>{{ $t('shipping.label') }}</th>
-            <th class="text-right">{{ $t('shipping.base_fee') }}</th>
-            <th class="text-right">{{ $t('shipping.extra') }}</th>
-            <th class="text-right">{{ $t('shipping.example') }}</th>
-            <th>{{ $t('shipping.origin_branch') }}</th>
-            <th>{{ $t('cod.setting') }}</th>
-            <th>{{ $t('product.status') }}</th>
-            <th class="w-24 text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="(r, i) in rates" :key="r.courier">
-            <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
-            <td class="font-semibold whitespace-nowrap">{{ $t(`courier.${r.courier}`) }}</td>
-            <td><input v-model.trim="r.label" class="input-field min-w-44" maxlength="60" ></td>
-            <td class="text-right"><input v-model.number="r.baseFee" type="number" min="0" step="0.01" class="input-field w-24 text-right tnum" ></td>
-            <td class="text-right"><input v-model.number="r.extraPerItem" type="number" min="0" step="0.01" class="input-field w-24 text-right tnum" ></td>
-            <td class="text-right tnum text-ink-muted">{{ f.money(shippingFee(r, 3)) }}</td>
-            <td>
-              <input v-if="r.courier !== 'pickup'" v-model.trim="r.originBranch" class="input-field min-w-40" maxlength="150" :placeholder="$t('shipping.origin_branch_hint')" :aria-label="$t('shipping.origin_branch')" >
-              <span v-else class="text-ink-subtle">—</span>
-            </td>
-            <td>
-              <span v-if="r.courier !== 'pickup'" class="flex items-center gap-2 whitespace-nowrap">
-                <input v-model="r.codEnabled" type="checkbox" :aria-label="$t('cod.setting')" >
-                <input v-model.number="r.codFee" type="number" min="0" step="0.01" class="input-field w-24 text-right tnum" :disabled="!r.codEnabled" :aria-label="$t('cod.fee')" :title="$t('cod.fee')" >
-              </span>
-              <span v-else class="text-ink-subtle">—</span>
-            </td>
-            <td><label class="flex items-center gap-2 text-sm"><input v-model="r.isActive" type="checkbox" >{{ r.isActive ? $t('shipping.on') : $t('shipping.off') }}</label></td>
-            <td class="text-right"><button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)"><AppIcon name="check" class="h-4 w-4" />{{ $t('common.save') }}</button></td>
-          </tr>
-        </tbody>
-      </table>
+      <div v-else class="overflow-x-auto">
+        <table class="data-table w-full min-w-max">
+          <thead>
+            <tr>
+              <th class="w-10">#</th>
+              <th class="whitespace-nowrap">{{ $t('order.courier') }}</th>
+              <th class="whitespace-nowrap">{{ $t('shipping.label') }}</th>
+              <th class="text-right whitespace-nowrap">{{ $t('shipping.base_fee') }}</th>
+              <th class="text-right whitespace-nowrap">{{ $t('shipping.extra') }}</th>
+              <th class="text-right whitespace-nowrap">{{ $t('shipping.example') }}</th>
+              <th class="whitespace-nowrap">{{ $t('shipping.origin_branch') }}</th>
+              <th class="whitespace-nowrap">{{ $t('cod.setting') }}</th>
+              <th class="whitespace-nowrap">{{ $t('product.status') }}</th>
+              <th class="text-right whitespace-nowrap pr-4">{{ $t('common.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="(r, i) in rates" :key="r.courier">
+              <td class="tnum text-ink-subtle">{{ i + 1 }}</td>
+              <td class="font-semibold whitespace-nowrap">{{ $t(`courier.${r.courier}`) }}</td>
+              <td><input v-model.trim="r.label" class="input-field w-36" maxlength="60" ></td>
+              <td class="text-right"><input v-model.number="r.baseFee" type="number" min="0" step="0.01" class="input-field w-22 text-right tnum" ></td>
+              <td class="text-right"><input v-model.number="r.extraPerItem" type="number" min="0" step="0.01" class="input-field w-20 text-right tnum" ></td>
+              <td class="text-right tnum text-ink-muted whitespace-nowrap">{{ f.money(shippingFee(r, 3)) }}</td>
+              <td>
+                <input v-if="r.courier !== 'pickup'" v-model.trim="r.originBranch" class="input-field w-36" maxlength="150" :placeholder="$t('shipping.origin_branch_hint')" :aria-label="$t('shipping.origin_branch')" >
+                <span v-else class="text-ink-subtle">—</span>
+              </td>
+              <td>
+                <span v-if="r.courier !== 'pickup'" class="flex items-center gap-2 whitespace-nowrap">
+                  <input v-model="r.codEnabled" type="checkbox" :aria-label="$t('cod.setting')" >
+                  <input v-model.number="r.codFee" type="number" min="0" step="0.01" class="input-field w-22 text-right tnum" :disabled="!r.codEnabled" :aria-label="$t('cod.fee')" :title="$t('cod.fee')" >
+                </span>
+                <span v-else class="text-ink-subtle">—</span>
+              </td>
+              <td class="whitespace-nowrap"><label class="flex items-center gap-1.5 text-sm"><input v-model="r.isActive" type="checkbox" >{{ r.isActive ? $t('shipping.on') : $t('shipping.off') }}</label></td>
+              <td class="text-right whitespace-nowrap pr-4">
+                <button type="button" class="btn-primary px-3" :disabled="savingCourier === r.courier" @click="save(r)">
+                  <AppIcon name="check" class="h-4 w-4" />{{ $t('common.save') }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
     </section>
     <p class="text-xs text-ink-subtle">{{ $t('shipping.rule') }} {{ $t('cod.setting_hint') }}</p>
 
