@@ -1,6 +1,7 @@
 <template>
   <!-- Shop front opener when the platform has no banners yet: what TalatLao is, two ways in, three promises -->
-  <section class="relative -mx-3.5 sm:mx-0 overflow-hidden sm:rounded-xl bg-primary text-white">
+  <!-- Phones: flush with the search bar above (cancels the page top padding) and the screen edges -->
+  <section class="relative -mx-3.5 -mt-3.5 sm:mx-0 sm:mt-0 overflow-hidden sm:rounded-xl bg-primary text-white">
     <!-- Soft shapes only for depth; decorative -->
     <div class="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-white/10" aria-hidden="true" />
     <div class="pointer-events-none absolute -bottom-24 right-24 h-56 w-56 rounded-full bg-white/5" aria-hidden="true" />

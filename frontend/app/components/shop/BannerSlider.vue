@@ -3,7 +3,7 @@
        (not while the visitor points at it, and never for "reduce motion"). -->
   <section
     v-if="banners.length"
-    class="relative -mx-4 sm:mx-0"
+    class="relative -mx-3.5 -mt-3.5 sm:mx-0 sm:mt-0"
     :aria-label="$t('banner.region')"
     aria-roledescription="carousel"
     @mouseenter="paused = true"
@@ -43,7 +43,7 @@
   <!-- No banners yet: a built-in opener so the shop front never starts with a bare list -->
   <HomeHero v-else-if="loaded" />
   <!-- Until we know: a block the size of the hero, so the page does not jump when it arrives -->
-  <div v-else class="skeleton !rounded-none sm:!rounded-xl -mx-3.5 sm:mx-0 h-[194px] sm:h-[173px] md:h-[279px]" aria-hidden="true" />
+  <div v-else class="skeleton !rounded-none sm:!rounded-xl -mx-3.5 -mt-3.5 sm:mx-0 sm:mt-0 h-[194px] sm:h-[173px] md:h-[279px]" aria-hidden="true" />
 </template>
 
 <script setup lang="ts">
