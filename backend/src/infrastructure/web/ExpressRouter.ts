@@ -15,6 +15,7 @@ import { healthReport } from '../monitoring/health';
 import billingRoutes from '../../modules/billing/interfaces/billingRoutes';
 import trustRoutes from '../../modules/trust/interfaces/trustRoutes';
 import salesRoutes from '../../modules/sales/interfaces/salesRoutes';
+import communityRoutes from '../../modules/community/interfaces/communityRoutes';
 import facebookRoutes from '../../modules/facebook/interfaces/facebookRoutes';
 import { registerOrderEventHandlers } from '../../modules/orders/application/registerOrderEventHandlers';
 
@@ -43,6 +44,7 @@ router.use(shopRoutes);
 router.use(billingRoutes);
 router.use(trustRoutes);
 router.use(salesRoutes);
+router.use(communityRoutes);
 router.use(facebookRoutes);
 router.use(identityRoutes);
 router.use(catalogRoutes);

@@ -8,6 +8,12 @@
 
     <PushOptIn hide-when-on />
 
+    <!-- Delivered bills with lines still to rate: open the first one straight at its items -->
+    <button v-if="toRate.length" type="button" class="panel px-4 py-3 flex items-center gap-3 text-left border-warning-line bg-warning-soft hover:border-warning" @click="openId = toRate[0]!.orderId">
+      <AppIcon name="star" class="h-5 w-5 text-warning shrink-0" />
+      <span class="flex-1 text-sm"><span class="font-semibold">{{ $t('reviews.to_rate', { count: toRateCount }) }}</span><span class="block text-xs text-ink-muted">{{ $t('reviews.to_rate_hint') }}</span></span>
+    </button>
+
     <div class="flex gap-2 overflow-x-auto scrollbar-none pb-0.5">
       <button v-for="s in filters" :key="s || 'all'" type="button" :class="chip(status === s)" @click="setStatus(s)">
         {{ s ? $t(`orderStatus.${s}`) : $t('common.all') }}
@@ -57,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import CustomerOrderView from '../../components/shop/CustomerOrderView.vue';
 import PushOptIn from '../../components/shop/PushOptIn.vue';
 import { useLiveOrders } from '../../composables/useLiveOrders';
@@ -76,6 +82,9 @@ const page = ref(1);
 const limit = ref(20);
 const status = ref<OrderStatus | ''>('');
 const openId = ref<number | null>(null);
+// Lines the customer may still rate (their delivered bills on this page).
+const toRate = computed(() => orders.value.filter((o) => o.items.some((i) => i.canReview && !i.myReview)));
+const toRateCount = computed(() => toRate.value.reduce((t, o) => t + o.items.filter((i) => i.canReview && !i.myReview).length, 0));
 const loading = ref(false);
 const error = ref('');
 

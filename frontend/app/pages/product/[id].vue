@@ -265,6 +265,8 @@
         <p class="text-xs text-ink-subtle">{{ $t('reviews.who_can') }}</p>
       </section>
 
+      <ProductQuestions :product-id="productId" />
+
       <!-- Other products in the same category -->
       <section v-if="related.length" class="flex flex-col gap-3">
         <div class="flex items-baseline justify-between gap-2">
@@ -316,6 +318,7 @@
   </div>
 </template>
 <script setup lang="ts">
+import ProductQuestions from '../../components/shop/ProductQuestions.vue';
 import ReportProductButton from '../../components/shop/ReportProductButton.vue';
 import Countdown from '../../components/shop/Countdown.vue';
 import { isFlashSale } from '../../domain/models/Sales';

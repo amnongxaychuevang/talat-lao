@@ -14,7 +14,7 @@
           class="h-28 sm:h-40 w-full bg-cover bg-center border-b border-line"
           :style="{ backgroundImage: `url(${resolveUrl(shop.coverUrl)})` }"
         />
-        <div class="p-4 sm:p-5 flex items-center justify-between gap-3">
+        <div class="p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-primary/10 text-primary-ink flex items-center justify-center font-bold text-lg sm:text-xl shrink-0 overflow-hidden border border-line">
               <img v-if="shop.logoUrl" :src="resolveUrl(shop.logoUrl) || undefined" alt="" class="w-full h-full object-cover" >
@@ -32,6 +32,7 @@
             </div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
+            <FollowShopButton :shop-id="shop.shopId" />
             <button
               v-if="!authStore.isStaff"
               type="button"
@@ -93,6 +94,7 @@
 <script setup lang="ts">
 import ShopReviewsList from '../../components/shop/ShopReviewsList.vue';
 import ShopLives from '../../components/shop/ShopLives.vue';
+import FollowShopButton from '../../components/shop/FollowShopButton.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import ProductCard from '../../components/shop/ProductCard.vue';

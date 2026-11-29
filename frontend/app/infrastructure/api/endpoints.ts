@@ -48,6 +48,14 @@ export const API_ENDPOINTS = {
     brands: '/products/brands',
     expiry: '/products/expiry',
   },
+  community: {
+    follow: '/shops/:id/follow',
+    myFollows: '/me/follows',
+    productQuestions: '/products/:id/questions',
+    questions: '/questions',
+    answer: '/questions/:id/answer',
+    hidden: '/questions/:id/hidden',
+  },
   sales: {
     deals: '/deals',
     deal: '/deals/:id',

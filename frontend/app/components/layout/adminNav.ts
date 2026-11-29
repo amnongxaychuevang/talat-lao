@@ -52,6 +52,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
   { key: 'people', icon: 'users', collapsible: true, items: [
     { to: '/admin/customers', key: 'nav.customers', icon: 'users', roles: SALES },
     { to: '/admin/chat', key: 'nav.chat', icon: 'chat', roles: SALES, shopOnly: true },
+    { to: '/admin/questions', key: 'nav.questions', icon: 'chat', roles: SALES, shopOnly: true },
     { to: '/admin/disputes', key: 'nav.disputes', icon: 'flag', roles: SALES },
     { to: '/admin/shop-reviews', key: 'nav.shop_reviews', icon: 'star', roles: ADMIN },
     { to: '/admin/reviews', key: 'nav.reviews', icon: 'star', roles: ADMIN },

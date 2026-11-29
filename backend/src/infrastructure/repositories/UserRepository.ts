@@ -153,6 +153,7 @@ class UserRepository implements IUserRepository {
       prisma.cartSnapshot.deleteMany({ where: { userId } }),
       prisma.customerPrice.deleteMany({ where: { customerId: userId } }),
       prisma.loginEvent.deleteMany({ where: { userId } }),
+      prisma.shopFollow.deleteMany({ where: { userId } }),
       prisma.user.update({
         where: { userId },
         data: {

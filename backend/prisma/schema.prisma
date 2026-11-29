@@ -85,6 +85,9 @@ model User {
   disputes            OrderDispute[]
   deals               BundleDeal[]
   lives               LiveSession[]
+  shopFollows         ShopFollow[]
+  questionsAsked      ProductQuestion[]  @relation("QuestionAsker")
+  questionsAnswered   ProductQuestion[]  @relation("QuestionAnswerer")
 
   @@index([role])
   @@map("users")
@@ -199,6 +202,7 @@ model Product {
   reports       ProductReport[]
   dealProducts  BundleDealProduct[]
   liveItems     LiveItem[]
+  questions     ProductQuestion[]
   productId     Int                 @id @default(autoincrement()) @map("product_id")
   sku           String              @unique @db.VarChar(60)
   name          String              @db.VarChar(200)
@@ -372,6 +376,8 @@ model Order {
   // Where the bill came from beyond the channel: facebook_cf = a "CF" comment or message (Live or post).
   source            String?        @db.VarChar(20)
   liveId            Int?           @map("live_id")
+  // When the customer was asked to review this delivered bill (once).
+  reviewInvitedAt   DateTime?      @map("review_invited_at")
   // Optional: where order e-mails go, and in which language (the customer's at checkout).
   contactEmail      String?        @map("contact_email") @db.VarChar(255)
   noticeLang        String         @default("lo") @map("notice_lang") @db.VarChar(2)
@@ -1212,6 +1218,8 @@ model Shop {
   chatConversations ChatConversation[]
   BundleDeal        BundleDeal[]
   LiveSession       LiveSession[]
+  followers         ShopFollow[]
+  questions         ProductQuestion[]
 
   @@index([isActive])
   @@map("shops")
@@ -1589,4 +1597,42 @@ model LiveItem {
   @@unique([liveId, code])
   @@unique([liveId, productId])
   @@map("live_items")
+}
+
+// A customer follows a shop: told when it goes Live; the shop page shows how many follow it.
+model ShopFollow {
+  userId    Int      @map("user_id")
+  shopId    Int      @map("shop_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  shop Shop @relation(fields: [shopId], references: [shopId], onDelete: Cascade)
+
+  @@id([userId, shopId])
+  @@index([shopId])
+  @@map("shop_follows")
+}
+
+// A public question on a product, answered by the shop (shown on the product page once answered,
+// and to the asker before that). The shop may hide spam.
+model ProductQuestion {
+  questionId Int       @id @default(autoincrement()) @map("question_id")
+  productId  Int       @map("product_id")
+  shopId     Int       @map("shop_id")
+  userId     Int       @map("user_id")
+  question   String    @db.Text
+  answer     String?   @db.Text
+  answeredBy Int?      @map("answered_by")
+  answeredAt DateTime? @map("answered_at")
+  hiddenAt   DateTime? @map("hidden_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  product  Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  shop     Shop    @relation(fields: [shopId], references: [shopId], onDelete: Cascade)
+  asker    User    @relation("QuestionAsker", fields: [userId], references: [userId], onDelete: Cascade)
+  answerer User?   @relation("QuestionAnswerer", fields: [answeredBy], references: [userId], onDelete: SetNull)
+
+  @@index([productId, createdAt])
+  @@index([shopId, answeredAt])
+  @@map("product_questions")
 }

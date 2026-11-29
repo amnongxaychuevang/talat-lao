@@ -75,6 +75,7 @@
                 <NuxtLink to="/account/orders" class="menu-link"><AppIcon name="receipt" class="h-4 w-4" />{{ $t('shop.my_orders') }}</NuxtLink>
                 <NuxtLink to="/account/points" class="menu-link"><AppIcon name="star" class="h-4 w-4" />{{ $t('points.title') }}</NuxtLink>
                 <NuxtLink to="/account/wishlist" class="menu-link"><AppIcon name="heart" class="h-4 w-4" />{{ $t('wishlist.title') }}</NuxtLink>
+                <NuxtLink to="/account/following" class="menu-link"><AppIcon name="store" class="h-4 w-4" />{{ $t('follow.my_title') }}</NuxtLink>
                 <NuxtLink to="/account/profile" class="menu-link"><AppIcon name="user" class="h-4 w-4" />{{ $t('shop.my_profile') }}</NuxtLink>
               </template>
               <div class="sm:hidden flex items-center gap-2 px-3 py-2"><LangSwitch /><ThemeSwitch /></div>

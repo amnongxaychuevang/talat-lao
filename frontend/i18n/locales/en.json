@@ -181,7 +181,8 @@
     "disputes": "Complaints",
     "shop_reviews": "Shop reviews",
     "deals": "Buy X get Y",
-    "lives": "Facebook Live"
+    "lives": "Facebook Live",
+    "questions": "Product questions"
   },
   "role": {
     "admin": "Admin",
@@ -1340,7 +1341,9 @@
     "hide": "Hide",
     "rating": "Rating",
     "none_admin": "No reviews yet",
-    "see_bill": "See bill"
+    "see_bill": "See bill",
+    "to_rate": "{count} item(s) waiting for your rating",
+    "to_rate_hint": "Tap to rate them and help other shoppers"
   },
   "wishlist": {
     "title": "Wishlist",
@@ -2094,5 +2097,37 @@
     "point_pay": "Pay the shop directly",
     "point_delivery": "Delivery nationwide",
     "point_track": "Track your order 24/7"
+  },
+  "follow": {
+    "follow": "Follow",
+    "following": "Following",
+    "unfollow": "Unfollow",
+    "my_title": "Shops I follow",
+    "none": "You do not follow any shop yet. Tap Follow on a shop page.",
+    "since": "Following since {date}",
+    "how": "Shops you follow notify you when they go Live (turn on notifications on this device first)."
+  },
+  "questions": {
+    "title": "Questions & answers",
+    "count": "{count} answered",
+    "placeholder": "Ask the shop about this product, e.g. Is size L available?",
+    "hint": "Questions are shown to everyone once the shop answers",
+    "ask": "Ask",
+    "sign_in": "Sign in",
+    "sign_in_suffix": "to ask the shop",
+    "none": "No questions yet",
+    "q": "Q",
+    "a": "A",
+    "waiting": "Waiting for the shop (only you can see it)",
+    "you": "You",
+    "filter_open": "Open",
+    "filter_answered": "Answered",
+    "filter_all": "All",
+    "none_open": "No open questions",
+    "none_admin": "No questions yet",
+    "answer": "Answer",
+    "edit_answer": "Edit answer",
+    "answer_placeholder": "The shop's answer (visible to everyone)",
+    "send_answer": "Send answer"
   }
 }

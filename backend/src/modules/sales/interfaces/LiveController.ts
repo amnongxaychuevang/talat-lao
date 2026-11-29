@@ -2,6 +2,7 @@ import prisma from '../../../infrastructure/database/PrismaClient';
 import { fail, notFound } from '../../../domain/errors';
 import { audit, idParam, requireShopId, shopIdOf } from '../../../interfaces/controllers/http';
 import { shopTakesOrders } from '../../../domain/shopPlans';
+import { notifyFollowersLive } from '../../community/interfaces/CommunityController';
 
 // Facebook Live planning: the shop schedules a Live and its line-up (each product with a short code
 // viewers type, "CF A1 x2", and an optional Live price). Starting the Live makes those codes and prices
@@ -155,6 +156,8 @@ class LiveController {
           prisma.liveSession.updateMany({ where: { shopId: before.shopId, status: 'live', liveId: { not: before.liveId } }, data: { status: 'ended', endedAt: new Date() } }),
           prisma.liveSession.update({ where: { liveId: before.liveId }, data: { status: 'live' } }),
         ]);
+        // Followers hear about it once, when the Live first goes on air.
+        if (before.status === 'scheduled') void notifyFollowersLive(before.shopId, before).catch((err) => console.error('Live push failed:', err));
       } else {
         await prisma.liveSession.update({ where: { liveId: before.liveId }, data: { status: 'ended', endedAt: new Date() } });
       }

@@ -140,6 +140,12 @@ frontend/app/
   `deleted_<id>` (inactive) so bills, reviews and chats keep their links. Staff and shop members are refused.
 * **Policy pages**: the seed drafts terms / privacy / returns / sellers **unpublished** and only when missing
   (`prisma/data/legal-drafts.ts`); the platform admin edits and publishes them in /admin/settings/pages.
+* **Community** (`modules/community`, rules in `domain/community.ts`): customers follow shops (`shop_follows`) and get a
+  push when a followed shop's Live first goes on air; product questions (`product_questions`) are public once answered,
+  visible only to the asker before that, answered by that shop's staff (/admin/questions), hidden by its admin;
+  max 10 questions per account per day. Delivered bills of signed-in customers get one review invitation
+  (push + e-mail) 3–30 days after shipping (`orders.review_invited_at`, job `review_invites`); bills shipped before
+  the feature were marked as invited by the migration.
 * UI: icons only (`AppIcon`), no emoji except inside WhatsApp message texts. A scroll box (`overflow-x-auto`) holding
   `sr-only` text must be `relative`, or the hidden text escapes it and widens the phone viewport.
 * Not built (on purpose): courier APIs (wait for real customers), automatic WhatsApp messages (paid Meta API; staff
