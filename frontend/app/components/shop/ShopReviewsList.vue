@@ -1,6 +1,7 @@
 <template>
-  <!-- What buyers said about the shop (only buyers of delivered orders can write one) -->
-  <section class="panel p-5 flex flex-col gap-4">
+  <!-- What buyers said about the shop (only buyers of delivered orders can write one).
+       Hidden until the first review: an empty box only says nobody bought here. -->
+  <section v-if="reviews.length" class="panel p-5 flex flex-col gap-4">
     <div class="flex flex-wrap items-center gap-3">
       <h2 class="text-lg font-bold">{{ $t('shop_review.list_title') }}</h2>
       <span v-if="summary.count" class="inline-flex items-center gap-2">
@@ -9,7 +10,6 @@
         <span class="text-sm text-ink-muted">{{ $t('reviews.count', { count: summary.count }) }}</span>
       </span>
     </div>
-    <p v-if="!loading && !reviews.length" class="text-sm text-ink-muted">{{ $t('shop_review.none_yet') }}</p>
     <ul class="flex flex-col divide-y divide-line">
       <li v-for="r in reviews" :key="r.reviewId" class="py-3 flex flex-col gap-1">
         <div class="flex items-center gap-2">
