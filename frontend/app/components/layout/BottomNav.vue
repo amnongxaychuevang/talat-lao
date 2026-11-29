@@ -1,14 +1,24 @@
 <template>
   <nav
     v-if="!hideBottomNav"
-    class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line pb-[env(safe-area-inset-bottom)]"
+    class="md:hidden fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 rounded-2xl border border-line bg-surface/95 backdrop-blur shadow-lg overflow-hidden"
     :aria-label="$t('bottomNav.label')"
   >
-    <div class="grid grid-cols-5 h-16 max-w-screen-md mx-auto">
+    <div class="relative grid grid-cols-5 h-16 max-w-screen-md mx-auto">
+      <!-- Spotlight: slides to the active tab; decorative only (the tab itself carries aria-current) -->
+      <span
+        v-if="activeIndex >= 0"
+        class="spotlight pointer-events-none absolute inset-y-0 w-1/5"
+        :style="{ left: `${activeIndex * 20}%` }"
+        aria-hidden="true"
+      >
+        <span class="spotlight-cone" />
+        <span class="spotlight-bar" />
+      </span>
       <!-- 1. Home -->
       <NuxtLink
         to="/"
-        class="bottom-tab"
+        class="bottom-tab relative z-10"
         :class="isHome ? 'text-primary-ink font-semibold' : 'text-ink-muted hover:text-ink'"
         :aria-current="isHome ? 'page' : undefined"
       >
@@ -19,7 +29,7 @@
       <!-- 2. Cart -->
       <NuxtLink
         to="/checkout"
-        class="bottom-tab"
+        class="bottom-tab relative z-10"
         :class="isCart ? 'text-primary-ink font-semibold' : 'text-ink-muted hover:text-ink'"
         :aria-current="isCart ? 'page' : undefined"
         :aria-label="`${$t('bottomNav.cart')} · ${$t('shop.cart_pieces', { count: cart.totalQty })}`"
@@ -34,26 +44,21 @@
         <span class="text-[11px] leading-tight truncate max-w-full">{{ $t('bottomNav.cart') }}</span>
       </NuxtLink>
 
-      <!-- 3. Center (highlighted middle hub button) -->
+      <!-- 3. Center (same as the other tabs: the spotlight shows where you are) -->
       <NuxtLink
         to="/center"
-        class="bottom-tab"
+        class="bottom-tab relative z-10"
         :class="isCenter ? 'text-primary-ink font-semibold' : 'text-ink-muted hover:text-ink'"
         :aria-current="isCenter ? 'page' : undefined"
       >
-        <span
-          class="w-9 h-8 rounded-xl flex items-center justify-center transition-colors shadow-sm"
-          :class="isCenter ? 'bg-primary text-white ring-2 ring-primary/25' : 'bg-primary text-white'"
-        >
-          <AppIcon name="globe" class="h-5 w-5 shrink-0" />
-        </span>
+        <AppIcon name="globe" class="h-5 w-5 shrink-0" />
         <span class="text-[11px] leading-tight truncate max-w-full">{{ $t('bottomNav.center') }}</span>
       </NuxtLink>
 
       <!-- 4. My Shop -->
       <NuxtLink
         :to="shopTarget"
-        class="bottom-tab"
+        class="bottom-tab relative z-10"
         :class="isMyShop ? 'text-primary-ink font-semibold' : 'text-ink-muted hover:text-ink'"
         :aria-current="isMyShop ? 'page' : undefined"
       >
@@ -64,7 +69,7 @@
       <!-- 5. My Account -->
       <NuxtLink
         :to="accountTarget"
-        class="bottom-tab"
+        class="bottom-tab relative z-10"
         :class="isMyAccount ? 'text-primary-ink font-semibold' : 'text-ink-muted hover:text-ink'"
         :aria-current="isMyAccount ? 'page' : undefined"
       >
@@ -102,6 +107,9 @@ const isMyAccount = computed(
   () => route.path.startsWith('/account') || route.path === '/login' || route.path === '/register',
 );
 
+// Which tab the spotlight sits on (-1 = none of them, e.g. an info page).
+const activeIndex = computed(() => [isHome, isCart, isCenter, isMyShop, isMyAccount].findIndex((c) => c.value));
+
 const shopTarget = computed(() => {
   if (authStore.isStaff || authStore.shops.length > 0) {
     return homeFor(authStore.effectiveRole);
@@ -119,5 +127,31 @@ const accountTarget = computed(() => {
 <style scoped lang="postcss">
 .bottom-tab {
   @apply flex flex-col items-center justify-center gap-0.5 px-1 min-w-0 transition-colors select-none;
+}
+
+.spotlight {
+  transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* The lamp: a short glowing bar on the top edge */
+.spotlight-bar {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2.5rem;
+  height: 3px;
+  transform: translateX(-50%);
+  border-radius: 0 0 9999px 9999px;
+  background: rgb(var(--primary));
+  box-shadow: 0 0 10px 1px rgb(var(--primary) / 0.7);
+}
+/* Its light: narrow at the lamp, wide at the bottom, fading out */
+.spotlight-cone {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, rgb(var(--primary) / 0.32), rgb(var(--primary) / 0.08) 70%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .spotlight { transition: none; }
 }
 </style>

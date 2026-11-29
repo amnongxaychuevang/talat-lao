@@ -1,5 +1,5 @@
 <template>
-  <div v-if="!authStore.isStaff && isOpen" class="fixed bottom-20 right-4 md:bottom-5 md:right-5 z-50 flex flex-col items-end">
+  <div v-if="!authStore.isStaff && isOpen" class="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-4 md:bottom-5 md:right-5 z-50 flex flex-col items-end">
     <!-- Chat Window -->
     <div
       class="mb-3 w-[calc(100vw-2.5rem)] sm:w-96 h-[30rem] max-h-[calc(100vh-7rem)] bg-surface border border-line rounded-xl shadow-2xl flex flex-col overflow-hidden"

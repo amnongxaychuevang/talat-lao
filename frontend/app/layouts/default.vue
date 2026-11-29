@@ -1,5 +1,5 @@
 <template>
-  <div :class="['min-h-screen bg-canvas text-ink flex flex-col', { 'pb-16 md:pb-0': !onFocusedMobilePage }]">
+  <div :class="['min-h-screen bg-canvas text-ink flex flex-col', { 'pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0': !onFocusedMobilePage }]">
     <header v-if="!onAuthPage" :class="['sticky top-0 z-40 bg-surface border-b border-line', { 'hidden md:block': !showMobileHeader }]">
       <div class="max-w-screen-2xl mx-auto h-14 sm:h-16 px-3 sm:px-6 lg:px-8 flex items-center gap-2 sm:gap-3">
         <!-- The logo is the way back to the shop front (desktop only; mobile uses BottomNav Home) -->
