@@ -106,7 +106,7 @@
           :rows="[...top].sort((x, y) => y.sales - x.sales).slice(0, 10).map((p) => ({
             key: String(p.productId),
             label: productLabel(p),
-            hint: `${(p as any).shopName ? `${(p as any).shopName} · ` : ''}${p.sku} · ຂາຍ ${f.number(p.qty)} ອັນ · ກຳໄລ ${f.money(p.profit)}`,
+            hint: `${(p as any).shopName ? `${(p as any).shopName} · ` : ''}${t('report.top_hint', { sku: p.sku, qty: f.number(p.qty), profit: f.money(p.profit) })}`,
             value: p.sales,
           }))"
           :title="$t('chart.top_sales')"
@@ -146,8 +146,8 @@
     <template v-else-if="active === 'stock' && stock">
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <StatCard :label="$t('report.stock_value')" :value="f.money(stock.stockValue)" icon="wallet" tone="primary" />
-        <StatCard label="ຈຳນວນສິນຄ້າໃນຄັງ" :value="$t('report.pieces', { count: f.number(stock.stockPieces) })" icon="box" />
-        <StatCard label="ລາຍການສິນຄ້າ (SKU)" :value="$t('report.sku_count', { count: f.number(stock.skuCount) })" icon="tag" />
+        <StatCard :label="$t('report.stock_pieces_label')" :value="$t('report.pieces', { count: f.number(stock.stockPieces) })" icon="box" />
+        <StatCard :label="$t('report.sku_label')" :value="$t('report.sku_count', { count: f.number(stock.skuCount) })" icon="tag" />
       </div>
       <section class="panel overflow-hidden">
         <div class="overflow-x-auto">
@@ -188,7 +188,7 @@
           :rows="expenses.byCategory.map((e) => ({
             key: e.category,
             label: $t(`expenseCategory.${e.category}`),
-            hint: `${e.count} ລາຍການ`,
+            hint: t('report.rows_hint', { n: e.count }),
             value: e.total,
           }))"
           :title="$t('chart.expenses_by_category')"

@@ -43,7 +43,7 @@ export interface ShopProfile {
 export type ShopProfileInput = Partial<Omit<ShopProfile, 'logoUrl' | 'shopPhone' | 'updatedAt' | 'emailEnabled'>>;
 
 /** The shop's information pages, in footer order (same set as the server). */
-export const INFO_PAGES = ['about', 'contact', 'shipping', 'returns', 'privacy', 'terms'] as const;
+export const INFO_PAGES = ['about', 'contact', 'shipping', 'returns', 'privacy', 'terms', 'sellers'] as const;
 export type InfoPageSlug = (typeof INFO_PAGES)[number];
 
 /** Plain text, line breaks kept; shown to customers once published. */

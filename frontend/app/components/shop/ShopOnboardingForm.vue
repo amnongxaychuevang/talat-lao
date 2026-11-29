@@ -14,7 +14,7 @@
         </button>
         <div class="hidden md:block">
           <h1 class="text-xl font-extrabold text-ink">{{ $t('my_shop.new_title') }}</h1>
-          <p class="text-xs text-ink-muted">ກະລຸນາປ້ອນຂໍ້ມູນຮ້ານຄ້າຂອງທ່ານ (ຂໍ້ມູນເພີ່ມເຕີມສາມາດປັບປ່ຽນພາຍຫຼັງໄດ້ທຸກເວລາ)</p>
+          <p class="text-xs text-ink-muted">{{ $t('onboarding.intro') }}</p>
         </div>
       </div>
       <h1 class="md:hidden text-base font-bold text-ink">{{ $t('my_shop.new_title') }}</h1>
@@ -30,7 +30,7 @@
             :style="form.coverUrl ? { backgroundImage: `url(${resolveUrl(form.coverUrl)})` } : undefined"
           >
             <div class="hidden md:flex flex-col items-center justify-center h-full text-white/70 pointer-events-none select-none">
-              <span class="text-xs font-medium tracking-wide">ຮູບໜ້າປົກຮ້ານຄ້າ (Cover Banner)</span>
+              <span class="text-xs font-medium tracking-wide">{{ $t('onboarding.cover') }}</span>
             </div>
             <label
               class="absolute right-3 bottom-3 px-3 h-9 rounded-full bg-white/95 hover:bg-white text-ink shadow flex items-center gap-1.5 cursor-pointer text-xs font-semibold transition-transform active:scale-95"
@@ -41,7 +41,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 7h4l2-2h6l2 2h4v12H3V7z" />
                 <circle cx="12" cy="13" r="3.5" />
               </svg>
-              <span class="hidden sm:inline">ປ່ຽນຮູບປົກ</span>
+              <span class="hidden sm:inline">{{ $t('onboarding.change_cover') }}</span>
             </label>
           </div>
 
@@ -160,7 +160,7 @@
               </div>
               <div>
                 <h3 class="text-sm font-bold text-ink">{{ $t('my_shop.address_title') }}</h3>
-                <p class="text-[11px] text-ink-muted">ທີ່ຢູ່ສຳລັບໃຫ້ລູກຄ້າ ແລະ ຂົນສົ່ງຕິດຕໍ່ຮັບສິນຄ້າ</p>
+                <p class="text-[11px] text-ink-muted">{{ $t('onboarding.address_hint') }}</p>
               </div>
             </div>
 
@@ -202,12 +202,12 @@
                 >
               </label>
               <label class="flex flex-col gap-1 min-w-0">
-                <span class="text-xs font-semibold text-ink-muted">ໜ່ວຍ</span>
+                <span class="text-xs font-semibold text-ink-muted">{{ $t('address.unit_no') }}</span>
                 <input
                   v-model.trim="form.unitNo"
                   type="text"
                   maxlength="30"
-                  placeholder="ໜ່ວຍ"
+                  :placeholder="$t('address.unit_no')"
                   class="input-field"
                 >
               </label>
@@ -502,6 +502,7 @@
     <!-- Terms Modal -->
     <AppModal :open="modal === 'terms'" :title="$t('my_shop.terms_link')" size="sm" @update:open="(v) => !v && (modal = null)">
       <p class="text-xs text-ink-muted leading-relaxed">{{ $t('my_shop.terms_body') }}</p>
+      <NuxtLink to="/info/sellers" target="_blank" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary-ink hover:underline">{{ $t('infoPage.slug_sellers') }}<AppIcon name="external" class="h-3.5 w-3.5" /></NuxtLink>
       <template #footer>
         <button type="button" class="btn-primary" @click="modal = null"><AppIcon name="check" class="h-4 w-4" />{{ $t('my_shop.done') }}</button>
       </template>
@@ -510,7 +511,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue';
+import { onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../application/stores/auth';
 import { useAddressLists } from '../../composables/useAddressLists';
@@ -558,14 +559,6 @@ const locationDraft = ref('');
 const activeCourier = ref<'houngAloun' | 'flashExpress'>('houngAloun');
 const courierDraft = ref('');
 const payoutDraft = reactive<ShopPayoutAccount>({ bankName: '', accountName: '', accountNumber: '' });
-
-const localPhone = computed({
-  get: () => form.phone.replace(/^\+?85620/, '').replace(/^020/, ''),
-  set: (v: string) => {
-    const digits = v.replace(/\D/g, '').slice(0, 10);
-    form.phone = digits ? `+85620${digits}` : '';
-  },
-});
 
 const LAO_WORDS: [string, string][] = [
   ['ຮ້ານ', 'shop-'], ['ແຟຊັ່ນ', 'fashion-'], ['ວຽງຈັນ', 'vientiane-'], ['ຫຼວງພະບາງ', 'luangprabang-'],

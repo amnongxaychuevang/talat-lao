@@ -45,7 +45,7 @@
       <!-- Running promotion for this colour/size: price before, price now, until when -->
       <div v-if="product.promoPrice != null && product.promoEndsAt" class="rounded border border-danger-line bg-danger-soft px-3 py-2 text-sm flex flex-wrap items-center justify-between gap-2">
         <span class="font-semibold text-danger">
-          🏷️ {{ $t('shop.promo_badge', { percent: percentOff(product.standardPrice, product.promoPrice) }) }}
+          <AppIcon name="tag" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" /> {{ $t('shop.promo_badge', { percent: percentOff(product.standardPrice, product.promoPrice) }) }}
           <span class="ml-1 line-through font-normal text-ink-subtle tnum">{{ f.money(product.standardPrice) }}</span>
           <span class="ml-1 tnum">{{ f.money(product.promoPrice) }}</span>
         </span>
@@ -54,7 +54,7 @@
 
       <!-- Regular customer: their percent is already in the price shown -->
       <p v-if="product.memberDiscount" class="rounded border border-warning-line bg-warning-soft px-3 py-2 text-sm font-semibold text-warning">
-        🎖️ {{ $t('shop.member_discount', { percent: product.memberDiscount }) }}
+        <AppIcon name="badge" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" /> {{ $t('shop.member_discount', { percent: product.memberDiscount }) }}
       </p>
 
       <div v-if="product.tiers.length" class="rounded border border-success-line bg-success-soft px-3 py-2 text-sm">

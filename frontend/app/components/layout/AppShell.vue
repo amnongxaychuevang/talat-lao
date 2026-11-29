@@ -171,7 +171,7 @@
         </div>
       </header>
 
-      <main class="flex-1 p-4 sm:p-6 lg:p-8">
+      <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
         <slot />
       </main>
     </div>
@@ -179,7 +179,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../application/stores/auth';
@@ -256,7 +256,8 @@ const userName = computed(() => authStore.user?.fullName || authStore.user?.user
 const userInitial = computed(() => (userName.value || '?').charAt(0).toUpperCase());
 const roleLabel = computed(() => {
   if (authStore.isPlatformAdmin) return t('role.admin');
-  if (authStore.activeShop) return 'ເຈົ້າຂອງຮ້ານ';
+  const shopRole = authStore.activeShop?.memberRole;
+  if (shopRole) return te(`shop_role.${shopRole}`) ? t(`shop_role.${shopRole}`) : shopRole;
   const code = authStore.effectiveRole || authStore.user?.role;
   return code && te(`role.${code}`) ? t(`role.${code}`) : code ?? '';
 });

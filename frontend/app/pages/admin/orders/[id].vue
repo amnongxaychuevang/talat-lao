@@ -112,11 +112,11 @@
             <dl class="text-sm space-y-2 tnum">
               <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(previewSubtotal) }}</dd></div>
               <div class="flex justify-between items-center gap-2">
-                <dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success">🎟️ {{ order.couponCode }}</span></dt>
+                <dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success inline-flex items-center gap-1"><AppIcon name="ticket" class="h-3 w-3 inline-block align-[-2px] shrink-0" />{{ order.couponCode }}</span></dt>
                 <dd><input v-model.number="bill.discount" type="number" min="0" step="0.01" class="input-field !w-28 !h-8 !text-xs text-right tnum" :disabled="!editable" ></dd>
               </div>
               <!-- Part of the discount came from the customer's loyalty points -->
-              <p v-if="order.dealDiscount" class="-mt-1 text-right text-xs text-ink-subtle">🎁 {{ order.dealName }} · −{{ f.money(order.dealDiscount) }}</p>
+              <p v-if="order.dealDiscount" class="-mt-1 text-right text-xs text-ink-subtle"><AppIcon name="gift" class="h-3 w-3 inline-block align-[-2px] shrink-0" /> {{ order.dealName }} · −{{ f.money(order.dealDiscount) }}</p>
               <p v-if="order.source === 'facebook_cf'" class="-mt-1 text-right text-xs text-ink-subtle">{{ $t('live.from_cf') }}</p>
               <p v-if="order.pointsUsed" class="-mt-1 text-right text-xs text-ink-subtle">{{ $t('points.used_on_bill', { count: f.number(order.pointsUsed) }) }} · −{{ f.money(order.pointsDiscount) }}</p>
               <div class="flex justify-between items-center gap-2">

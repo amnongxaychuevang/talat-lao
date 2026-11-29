@@ -16,7 +16,7 @@
         <AppIcon v-else name="image" class="h-10 w-10 text-ink-subtle" />
         <!-- Top left: sold out or rank; top right: promotion; bottom left: already in the cart -->
         <span v-if="!group.inStock" class="absolute top-2 left-2 badge-neutral">{{ $t('shop.sold_out') }}</span>
-        <span v-else-if="rank" class="absolute top-2 left-2 card-flag bg-danger">🔥 {{ $t('shop.best_rank', { rank }) }}</span>
+        <span v-else-if="rank" class="absolute top-2 left-2 card-flag bg-danger inline-flex items-center gap-1"><AppIcon name="fire" class="h-3 w-3 inline-block align-[-2px] shrink-0" />{{ $t('shop.best_rank', { rank }) }}</span>
         <span v-if="group.inStock && group.promo" class="absolute top-2 right-2 card-flag bg-warning">{{ $t('shop.promo_badge', { percent: group.promo.percentOff }) }}</span>
         <!-- Buy X get Y free: under the promotion flag when there is one -->
         <span v-if="group.inStock && group.deal" :class="['absolute right-2 card-flag bg-success', group.promo ? 'top-9' : 'top-2']">{{ $t('deal.badge', { buy: group.deal.buyQty, free: group.deal.freeQty }) }}</span>

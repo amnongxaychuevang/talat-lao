@@ -100,7 +100,7 @@
           <AppIcon name="store" class="h-8 w-8" />
         </div>
         <div class="max-w-lg flex flex-col gap-2">
-          <h2 class="text-lg font-extrabold text-ink">ເປີດຮ້ານຄ້າອອນລາຍຂອງທ່ານໃນ {{ brand }}</h2>
+          <h2 class="text-lg font-extrabold text-ink">{{ $t('sell_page.headline', { brand }) }}</h2>
           <p class="text-sm text-ink-muted leading-relaxed">
             {{ $t('my_shop.empty_desc', { brand }) }}
           </p>
@@ -112,22 +112,22 @@
             <div class="w-8 h-8 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
               <AppIcon name="box" class="h-4 w-4" />
             </div>
-            <p class="text-sm font-bold text-ink">ຈັດການສິນຄ້າ & ສະຕັອກ</p>
-            <p class="text-xs text-ink-muted leading-relaxed">ຮອງຮັບທັງການຂາຍໜ້າຮ້ານ (POS), ອໍເດີອອນລາຍ ແລະ ບັດສະຕັອກຄົບວົງຈອນ</p>
+            <p class="text-sm font-bold text-ink">{{ $t('sell_page.f1_title') }}</p>
+            <p class="text-xs text-ink-muted leading-relaxed">{{ $t('sell_page.f1_body') }}</p>
           </div>
           <div class="rounded-xl border border-line bg-surface-2/50 p-4 flex flex-col gap-1.5">
             <div class="w-8 h-8 rounded-lg bg-emerald-500/15 text-emerald-600 flex items-center justify-center">
               <AppIcon name="credit-card" class="h-4 w-4" />
             </div>
-            <p class="text-sm font-bold text-ink">ຮອງຮັບ QR & ເກັບເງິນປາຍທາງ</p>
-            <p class="text-xs text-ink-muted leading-relaxed">ກວດສະລິບໂອນເງິນໄວ ແລະ ເຊື່ອມຕໍ່ຂົນສົ່ງຊັ້ນນຳທົ່ວປະເທດ</p>
+            <p class="text-sm font-bold text-ink">{{ $t('sell_page.f2_title') }}</p>
+            <p class="text-xs text-ink-muted leading-relaxed">{{ $t('sell_page.f2_body') }}</p>
           </div>
           <div class="rounded-xl border border-line bg-surface-2/50 p-4 flex flex-col gap-1.5">
             <div class="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-600 flex items-center justify-center">
               <AppIcon name="chart" class="h-4 w-4" />
             </div>
-            <p class="text-sm font-bold text-ink">ລາຍງານຍອດຂາຍ Real-time</p>
-            <p class="text-xs text-ink-muted leading-relaxed">ຕິດຕາມຍອດຂາຍ, ກຳໄລ-ຂາດທຶນ ແລະ ສິນຄ້າຂາຍດີໄດ້ທຸກມື້</p>
+            <p class="text-sm font-bold text-ink">{{ $t('sell_page.f3_title') }}</p>
+            <p class="text-xs text-ink-muted leading-relaxed">{{ $t('sell_page.f3_body') }}</p>
           </div>
         </div>
 

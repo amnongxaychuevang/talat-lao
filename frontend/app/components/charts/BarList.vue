@@ -8,7 +8,7 @@
           <strong class="font-bold text-ink tnum">{{ format(total) }}</strong>
         </div>
         <div v-if="rows[0]" class="px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/25 flex items-center gap-1.5 max-w-xs">
-          <span class="text-amber-700 dark:text-amber-300 font-bold shrink-0">🥇 #1:</span>
+          <span class="text-amber-700 dark:text-amber-300 font-bold shrink-0"><AppIcon name="star" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" /> #1:</span>
           <strong class="font-bold text-amber-700 dark:text-amber-300 truncate">{{ rows[0].label }}</strong>
           <span class="text-[11px] font-bold text-amber-600 dark:text-amber-400 tnum shrink-0">({{ shareOf(rows[0].value) }}%)</span>
         </div>

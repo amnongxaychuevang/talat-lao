@@ -52,6 +52,7 @@ identityRoutes.post('/auth/forgot-password', loginLimiter, validate(forgotPasswo
 identityRoutes.post('/auth/reset-password', loginLimiter, validate(resetPasswordSchema), authController.resetPassword);
 identityRoutes.get('/auth/me', verifyToken, authController.me);
 identityRoutes.put('/auth/me', verifyToken, validate(profileUpdateSchema), authController.updateMe);
+identityRoutes.post('/auth/delete-account', verifyToken, loginLimiter, validate(z.object({ confirm: z.string().trim().min(1).max(60), password: z.string().max(200).optional() })), authController.deleteMe);
 identityRoutes.post('/auth/change-password', verifyToken, validate(changePasswordSchema), authController.changePassword);
 
 // Two-step sign-in, signed-in devices and sign-in history (any account)

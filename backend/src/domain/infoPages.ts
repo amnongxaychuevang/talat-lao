@@ -1,6 +1,6 @@
 // The information pages a shop has, in the order the footer lists them. The set is fixed:
 // the admin writes them, but does not invent new addresses (keeps links and the menu tidy).
-export const INFO_PAGES = ['about', 'contact', 'shipping', 'returns', 'privacy', 'terms'] as const;
+export const INFO_PAGES = ['about', 'contact', 'shipping', 'returns', 'privacy', 'terms', 'sellers'] as const;
 export type InfoPageSlug = (typeof INFO_PAGES)[number];
 
 export const isInfoPage = (slug: string): slug is InfoPageSlug => (INFO_PAGES as readonly string[]).includes(slug);

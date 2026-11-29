@@ -15,7 +15,7 @@
     </div>
 
     <!-- Pages each role opens (straight from the menu table), then the rules that are not pages -->
-    <section class="panel overflow-x-auto">
+    <section class="panel relative overflow-x-auto">
       <LoadingSpinner v-if="loading" />
       <table v-else class="data-table w-full min-w-max">
         <thead>

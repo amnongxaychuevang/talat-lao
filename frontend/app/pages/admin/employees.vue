@@ -33,11 +33,11 @@
             <tr>
               <th class="w-12">#</th>
               <th>{{ $t('auth.full_name') }}</th>
-              <th>{{ isEn ? 'Position' : 'ຕຳແໜ່ງ' }}</th>
-              <th>{{ isEn ? 'Responsibilities' : 'ໜ້າທີ່ຮັບຜິດຊອບ' }}</th>
+              <th>{{ $t('employees_ext.position') }}</th>
+              <th>{{ $t('employees_ext.responsibilities') }}</th>
               <th>{{ $t('checkout.phone') }}</th>
-              <th class="text-right">{{ isEn ? 'Base salary' : 'ເງິນເດືອນພື້ນຖານ' }}</th>
-              <th>{{ isEn ? 'Start date' : 'ວັນທີເລີ່ມວຽກ' }}</th>
+              <th class="text-right">{{ $t('employees_ext.base_salary') }}</th>
+              <th>{{ $t('employees_ext.start_date') }}</th>
               <th>{{ $t('employees.user_account') }}</th>
               <th>{{ $t('product.status') }}</th>
               <th class="text-right whitespace-nowrap">{{ $t('common.actions') }}</th>
@@ -93,28 +93,28 @@
         <!-- Section 1: ຂໍ້ມູນສ່ວນຕົວ -->
         <div class="flex items-center gap-2 pt-0.5 text-ink">
           <AppIcon name="user" class="h-4 w-4 text-primary" />
-          <span class="text-xs font-bold uppercase tracking-wider">{{ isEn ? 'Personal Information' : 'ຂໍ້ມູນສ່ວນຕົວພະນັກງານ' }}</span>
+          <span class="text-xs font-bold uppercase tracking-wider">{{ $t('employees_ext.personal_information') }}</span>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ isEn ? 'Full name (Lao)' : 'ຊື່ ແລະ ນາມສະກຸນ (ພາສາລາວ)' }} <span class="text-danger">*</span></span>
-            <input v-model.trim="form.fullName" class="input-field" required maxlength="150" :placeholder="isEn ? 'e.g. ນາງ ມະນີວັນ ສີສຸວັນ' : 'ເຊັ່ນ ນາງ ມະນີວັນ ສີສຸວັນ'">
+            <span class="text-sm font-semibold">{{ $t('employees_ext.full_name_lao') }} <span class="text-danger">*</span></span>
+            <input v-model.trim="form.fullName" class="input-field" required maxlength="150" :placeholder="$t('employees_ext.e_g')">
           </label>
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ isEn ? 'Full name (English)' : 'ຊື່ ແລະ ນາມສະກຸນ (ພາສາອັງກິດ)' }}</span>
+            <span class="text-sm font-semibold">{{ $t('employees_ext.full_name_english') }}</span>
             <input v-model.trim="form.fullNameEn" class="input-field" maxlength="150" lang="en" placeholder="e.g. Manivanh Sisouvanh">
           </label>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-3">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ isEn ? 'Gender' : 'ເພດ' }}</span>
+            <span class="text-sm font-semibold">{{ $t('employees_ext.gender') }}</span>
             <select v-model="form.gender" class="input-field">
-              <option value="">— {{ isEn ? 'Select gender' : 'ເລືອກເພດ' }} —</option>
-              <option value="female">{{ isEn ? 'Female' : 'ຍິງ' }}</option>
-              <option value="male">{{ isEn ? 'Male' : 'ຊາຍ' }}</option>
-              <option value="other">{{ isEn ? 'Other' : 'ອື່ນໆ' }}</option>
+              <option value="">— {{ $t('employees_ext.select_gender') }} —</option>
+              <option value="female">{{ $t('employees_ext.female') }}</option>
+              <option value="male">{{ $t('employees_ext.male') }}</option>
+              <option value="other">{{ $t('employees_ext.other') }}</option>
             </select>
           </label>
           <label class="flex flex-col gap-1.5">
@@ -129,11 +129,11 @@
 
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ isEn ? 'ID Document Type' : 'ປະເພດເອກະສານຢັ້ງຢືນ' }}</span>
+            <span class="text-sm font-semibold">{{ $t('employees_ext.id_document_type') }}</span>
             <select v-model="form.idDocType" class="input-field">
-              <option value="id_card">{{ isEn ? 'National ID Card' : 'ບັດປະຈຳຕົວ' }}</option>
-              <option value="family_book">{{ isEn ? 'Family Book' : 'ປຶ້ມສຳມະໂນຄົວ' }}</option>
-              <option value="passport">{{ isEn ? 'Passport' : 'ໜັງສືຜ່ານແດນ (Passport)' }}</option>
+              <option value="id_card">{{ $t('employees_ext.national_id_card') }}</option>
+              <option value="family_book">{{ $t('employees_ext.family_book') }}</option>
+              <option value="passport">{{ $t('employees_ext.passport') }}</option>
             </select>
           </label>
           <label class="flex flex-col gap-1.5">
@@ -187,47 +187,47 @@
         <!-- Section 2: ຕຳແໜ່ງ, ໜ້າທີ່ຮັບຜິດຊອບ ແລະ ເງິນເດືອນ -->
         <div class="flex items-center gap-2 pt-2 text-ink">
           <AppIcon name="shield" class="h-4 w-4 text-primary" />
-          <span class="text-xs font-bold uppercase tracking-wider">{{ isEn ? 'Position, Responsibilities & Employment' : 'ຕຳແໜ່ງ, ໜ້າທີ່ຮັບຜິດຊອບ ແລະ ການຈ້າງງານ' }}</span>
+          <span class="text-xs font-bold uppercase tracking-wider">{{ $t('employees_ext.position_responsibilities_employment') }}</span>
         </div>
 
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ isEn ? 'Position' : 'ຕຳແໜ່ງ' }}</span>
+            <span class="text-sm font-semibold">{{ $t('employees_ext.position') }}</span>
             <select v-model="form.position" class="input-field">
-              <option value="">— {{ isEn ? 'Select position' : 'ເລືອກຕຳແໜ່ງ' }} —</option>
+              <option value="">— {{ $t('employees_ext.select_position') }} —</option>
               <option v-for="pos in POSITIONS" :key="pos.value" :value="pos.value">{{ isEn ? pos.en : pos.lo }}</option>
               <option v-if="form.position && !POSITIONS.some((p) => p.value === form.position)" :value="form.position">{{ form.position }}</option>
             </select>
           </label>
 
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ isEn ? 'Start date' : 'ວັນທີເລີ່ມວຽກ' }}</span>
+            <span class="text-sm font-semibold">{{ $t('employees_ext.start_date') }}</span>
             <input v-model="form.hiredAt" type="date" class="input-field tnum">
           </label>
         </div>
 
         <label class="flex flex-col gap-1.5">
-          <span class="text-sm font-semibold">{{ isEn ? 'Responsibilities' : 'ໜ້າທີ່ຮັບຜິດຊອບ' }}</span>
+          <span class="text-sm font-semibold">{{ $t('employees_ext.responsibilities') }}</span>
           <input
             v-model.trim="form.duty"
             class="input-field"
             maxlength="255"
-            :placeholder="isEn ? 'e.g. POS checkout, verify payment slips, customer chat, stock counting' : 'ເຊັ່ນ: ຂາຍໜ້າຮ້ານ, ກວດສະລິບໂອນເງິນ, ຕອບແຊັດລູກຄ້າ, ນັບສະຕັອກສິນຄ້າ'"
+            :placeholder="$t('employees_ext.e_g_pos_checkout_verify_payment_slips_cu')"
           >
         </label>
 
         <div class="grid gap-3 sm:grid-cols-2">
           <label class="flex flex-col gap-1">
             <div class="flex items-center justify-between">
-              <span class="text-sm font-semibold">{{ isEn ? 'Base salary (₭)' : 'ເງິນເດືອນພື້ນຖານ (₭)' }}</span>
+              <span class="text-sm font-semibold">{{ $t('employees_ext.base_salary_2') }}</span>
               <span v-if="form.baseSalary" class="text-xs font-bold text-primary tnum">{{ f.money(form.baseSalary) }}</span>
             </div>
             <input v-model.number="form.baseSalary" type="number" min="0" step="1000" class="input-field tnum" placeholder="0">
           </label>
 
           <label class="flex flex-col gap-1.5">
-            <span class="text-sm font-semibold">{{ isEn ? 'Salary bank account' : 'ບັນຊີທະນາຄານຮັບເງິນເດືອນ' }}</span>
-            <input v-model.trim="form.bankAccount" class="input-field" maxlength="150" :placeholder="isEn ? 'e.g. BCEL One · 160-12-00-xxxxx' : 'ເຊັ່ນ BCEL One · 160-12-00-xxxxx'">
+            <span class="text-sm font-semibold">{{ $t('employees_ext.salary_bank_account') }}</span>
+            <input v-model.trim="form.bankAccount" class="input-field" maxlength="150" :placeholder="$t('employees_ext.e_g_bcel_one_160_12_00_xxxxx')">
           </label>
         </div>
 
@@ -275,9 +275,9 @@ const loading = ref(false);
 const error = ref('');
 
 const genderLabel = (g?: string | null) => {
-  if (g === 'female') return isEn.value ? 'Female' : 'ຍິງ';
-  if (g === 'male') return isEn.value ? 'Male' : 'ຊາຍ';
-  if (g === 'other') return isEn.value ? 'Other' : 'ອື່ນໆ';
+  if (g === 'female') return t('employees_ext.female');
+  if (g === 'male') return t('employees_ext.male');
+  if (g === 'other') return t('employees_ext.other');
   return '';
 };
 
@@ -332,15 +332,15 @@ const form = reactive({
 });
 
 const idDocNumberLabel = computed(() => {
-  if (form.idDocType === 'family_book') return isEn.value ? 'Family Book No.' : 'ເລກປຶ້ມສຳມະໂນຄົວ';
-  if (form.idDocType === 'passport') return isEn.value ? 'Passport No.' : 'ເລກໜັງສືຜ່ານແດນ (Passport)';
-  return isEn.value ? 'National ID Card No.' : 'ເລກບັດປະຈຳຕົວ';
+  if (form.idDocType === 'family_book') return t('employees_ext.family_book_no');
+  if (form.idDocType === 'passport') return t('employees_ext.passport_no');
+  return t('employees_ext.national_id_card_no');
 });
 
 const idDocNumberPlaceholder = computed(() => {
-  if (form.idDocType === 'family_book') return isEn.value ? 'Enter family book number' : 'ປ້ອນເລກປຶ້ມສຳມະໂນຄົວ';
-  if (form.idDocType === 'passport') return isEn.value ? 'Enter passport number' : 'ປ້ອນເລກພາສປອດ';
-  return isEn.value ? 'Enter national ID card number' : 'ປ້ອນເລກບັດປະຈຳຕົວ';
+  if (form.idDocType === 'family_book') return t('employees_ext.enter_family_book_number');
+  if (form.idDocType === 'passport') return t('employees_ext.enter_passport_number');
+  return t('employees_ext.enter_national_id_card_number');
 });
 
 const parseStoredIdDoc = (raw?: string | null): { type: 'id_card' | 'family_book' | 'passport'; num: string } => {

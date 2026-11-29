@@ -284,7 +284,7 @@
                 <span class="text-sm font-semibold shrink-0">%</span>
               </div>
               <span v-if="hasPromoPrice" class="text-xs tnum text-ink-muted">{{ f.money(form.standardPrice) }} → <strong class="text-danger">{{ f.money(Number(form.promoPrice)) }}</strong></span>
-              <span v-if="belowCost" class="text-xs font-semibold text-danger">⚠️ {{ $t('product.promo_below_cost', { cost: f.money(form.costPrice) }) }}</span>
+              <span v-if="belowCost" class="text-xs font-semibold text-danger inline-flex items-center gap-1"><AppIcon name="alert" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" />{{ $t('product.promo_below_cost', { cost: f.money(form.costPrice) }) }}</span>
             </div>
             <label class="flex flex-col gap-1.5">
               <span class="text-sm font-semibold">{{ $t('product.promo_starts') }} <span class="text-xs font-normal text-ink-subtle">({{ $t('product.promo_starts_hint') }})</span></span>
@@ -364,7 +364,7 @@
     <AppModal v-model:open="bulkOpen" :title="$t('variant_bulk.title')" size="lg">
       <form id="bulk-variant-form" class="flex flex-col gap-3.5" @submit.prevent="saveBulk">
         <div class="rounded-lg border border-line bg-surface-2/60 px-3 py-2 text-xs text-ink-muted">
-          💡 ໃຊ້ສຳລັບເພີ່ມສິນຄ້າ <strong>ລຸ້ນດຽວກັນ ແຕ່ມີຫຼາຍສີ ຫຼື ຫຼາຍໄຊສ໌</strong> ພ້ອມກັນໃນຄັ້ງດຽວ (ເຊັ່ນ: ເສື້ອລຸ້ນດຽວກັນ ມີສີຂາວ M, ຂາວ L, ດຳ XL).
+          {{ $t('product_bulk.intro') }}
         </div>
         <p class="text-xs font-bold text-ink uppercase tracking-wide">{{ $t('variant_bulk.shared_info') }}</p>
         <div class="grid gap-3 sm:grid-cols-2">
@@ -390,9 +390,9 @@
         </div>
 
         <div class="flex items-center justify-between pt-2">
-          <span class="text-sm font-semibold">ລາຍການແຕ່ລະສີ / ໄຊສ໌ ({{ bulkRows.length }} ລາຍການ)</span>
+          <span class="text-sm font-semibold">{{ $t('product_bulk.rows', { n: bulkRows.length }) }}</span>
           <button type="button" class="btn-secondary text-xs px-2.5 py-1" :disabled="bulkSaving" @click="addBulkRow">
-            <AppIcon name="plus" class="h-3.5 w-3.5" />ເພີ່ມແຖວ
+            <AppIcon name="plus" class="h-3.5 w-3.5"  />{{ $t('product_bulk.add_row') }}
           </button>
         </div>
 
@@ -411,8 +411,8 @@
             </thead>
             <tbody class="divide-y divide-line">
               <tr v-for="(row, idx) in bulkRows" :key="idx">
-                <td class="p-2"><input v-model.trim="row.sku" class="input-field w-full font-mono text-xs h-8 px-2" required maxlength="60" placeholder="ເຊັ່ນ TS-WHT-M" :disabled="bulkSaving"></td>
-                <td class="p-2"><input v-model.trim="row.color" class="input-field w-full text-xs h-8 px-2" maxlength="50" placeholder="ເຊັ່ນ ຂາວ" :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.trim="row.sku" class="input-field w-full font-mono text-xs h-8 px-2" required maxlength="60" :placeholder="$t('product_bulk.sku_ph')" :disabled="bulkSaving"></td>
+                <td class="p-2"><input v-model.trim="row.color" class="input-field w-full text-xs h-8 px-2" maxlength="50" :placeholder="$t('product_bulk.color_ph')" :disabled="bulkSaving"></td>
                 <td class="p-2"><input v-model.trim="row.size" class="input-field w-full text-xs h-8 px-2" maxlength="30" placeholder="M, L, XL" :disabled="bulkSaving"></td>
                 <td class="p-2"><input v-model.number="row.standardPrice" type="number" min="0" class="input-field w-24 tnum text-xs h-8 px-2 text-right" required :disabled="bulkSaving"></td>
                 <td class="p-2"><input v-model.number="row.costPrice" type="number" min="0" class="input-field w-24 tnum text-xs h-8 px-2 text-right" :disabled="bulkSaving"></td>

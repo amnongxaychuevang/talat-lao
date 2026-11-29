@@ -135,6 +135,13 @@ frontend/app/
   print a tax invoice with 10 % VAT taken out of prices that include it; amount in Lao words (`domain/models/Invoice.ts`).
   Not a certified e-invoice: confirm the official format with the tax office before relying on it.
 * **PWA**: `public/sw.js` caches only build files and icons, never pages or `/api`; `public/offline.html` when offline.
+* **Closing an account**: customers only (`domain/accountDeletion.ts`, `POST /auth/delete-account`): typed username +
+  password (none for Google/Facebook sign-ups). Personal data and what only they use are removed, the row stays as
+  `deleted_<id>` (inactive) so bills, reviews and chats keep their links. Staff and shop members are refused.
+* **Policy pages**: the seed drafts terms / privacy / returns / sellers **unpublished** and only when missing
+  (`prisma/data/legal-drafts.ts`); the platform admin edits and publishes them in /admin/settings/pages.
+* UI: icons only (`AppIcon`), no emoji except inside WhatsApp message texts. A scroll box (`overflow-x-auto`) holding
+  `sr-only` text must be `relative`, or the hidden text escapes it and widens the phone viewport.
 * Not built (on purpose): courier APIs (wait for real customers), automatic WhatsApp messages (paid Meta API; staff
   use the WhatsApp template button), SMS OTP (no gateway budget).
 

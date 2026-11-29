@@ -97,6 +97,11 @@ export class PrismaBillingRepository implements IBillingRepository {
   pendingCount() {
     return prisma.shopSubscription.count({ where: { status: 'pending' } });
   }
+
+  async approvedTotalSince(since: Date) {
+    const r = await prisma.shopSubscription.aggregate({ _sum: { amount: true }, where: { status: 'approved', reviewedAt: { gte: since } } });
+    return Number(r._sum.amount ?? 0);
+  }
 }
 
 export default new PrismaBillingRepository();

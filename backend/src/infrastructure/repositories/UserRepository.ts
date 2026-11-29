@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import prisma from '../database/PrismaClient';
 import { PAID_STATUSES } from '../../domain/orderRules';
 import { ROLES } from '../../domain/roles';
@@ -136,6 +137,31 @@ class UserRepository implements IUserRepository {
     if (!customer) return null;
     const stats = (await this.purchaseStats([userId], shopId)).get(userId);
     return { ...withPercent(customer), totalOrders: stats?.totalOrders ?? 0, totalSpent: stats?.totalSpent ?? 0, lastOrderAt: stats?.lastOrderAt ?? null };
+  }
+
+  /**
+   * A customer closes their account: personal details and everything only they use are removed; bills,
+   * reviews and chats stay with the shops under the closed name (bills keep their own delivery copy).
+   */
+  closeAccount(userId: number, username: string, passwordHash: string) {
+    return prisma.$transaction([
+      prisma.refreshToken.deleteMany({ where: { userId } }),
+      prisma.pushSubscription.deleteMany({ where: { userId } }),
+      prisma.wishlistItem.deleteMany({ where: { userId } }),
+      prisma.customerAddress.deleteMany({ where: { userId } }),
+      prisma.stockAlert.deleteMany({ where: { userId } }),
+      prisma.cartSnapshot.deleteMany({ where: { userId } }),
+      prisma.customerPrice.deleteMany({ where: { customerId: userId } }),
+      prisma.loginEvent.deleteMany({ where: { userId } }),
+      prisma.user.update({
+        where: { userId },
+        data: {
+          username, passwordHash, isActive: false, googleId: null, facebookId: null, email: null, fullName: null, phone: null,
+          addressDetail: null, province: null, district: null, village: null, discountPercent: null,
+          totpSecret: null, totpEnabledAt: null, totpLastStep: null, totpRecoveryCodes: Prisma.DbNull,
+        },
+      }),
+    ]);
   }
 
   // Orders keep their own name/phone/address copy, so they survive (customer link becomes empty).

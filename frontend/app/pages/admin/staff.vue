@@ -198,7 +198,7 @@ const save = async () => {
         role: form.role,
         ...(form.fullName ? { fullName: form.fullName } : {}),
         ...(form.phone ? { phone: form.phone } : {}),
-      } as any);
+      });
     }
     editorOpen.value = false;
     void load();

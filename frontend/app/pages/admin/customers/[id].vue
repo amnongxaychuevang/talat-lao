@@ -72,7 +72,7 @@
         <!-- Regular customer: percent off everything; never stacks with step prices or promotions -->
         <!-- Account-wide (changes prices in every shop): platform admin only -->
         <form v-if="authStore.isPlatformAdmin" class="panel p-5 flex flex-col gap-3" @submit.prevent="saveDiscount">
-          <h2 class="font-bold">🎖️ {{ $t('customer.discount_title') }}</h2>
+          <h2 class="font-bold inline-flex items-center gap-1.5"><AppIcon name="badge" class="h-4 w-4 inline-block align-[-2px] shrink-0" />{{ $t('customer.discount_title') }}</h2>
           <p class="text-xs text-ink-subtle">{{ $t('customer.discount_hint') }}</p>
           <div class="flex items-center gap-2">
             <input v-model="discount" type="number" min="0" max="99" step="0.5" inputmode="decimal" class="input-field w-28 text-right tnum" :placeholder="$t('customer.discount_none')" :aria-label="$t('customer.discount_title')" >

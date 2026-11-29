@@ -26,7 +26,29 @@
       <LoadingSpinner v-if="loading && !orders.length" />
       <ErrorState v-else-if="error" :message="error" retry @retry="load" />
       <EmptyState v-else-if="!orders.length" :message="$t('order.none')" icon="receipt" />
-      <div v-else class="overflow-x-auto">
+      <!-- Phones: one card per bill (status and total in sight); wider screens: the full table -->
+      <ul v-else class="md:hidden divide-y divide-line">
+        <li v-for="o in orders" :key="o.orderId">
+          <NuxtLink :to="`/admin/orders/${o.orderId}`" class="flex flex-col gap-1.5 px-4 py-3 active:bg-surface-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono font-semibold text-primary-ink truncate">{{ o.orderNo }}</span>
+              <StatusBadge :status="o.status" />
+            </div>
+            <div class="flex items-center justify-between gap-2 text-sm">
+              <span class="truncate">{{ o.recipientName }}<span v-if="o.contactPhone" class="text-ink-subtle tnum"> · {{ o.contactPhone }}</span></span>
+              <span class="tnum font-semibold shrink-0">{{ f.money(o.totalAmount) }}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
+              <span class="tnum">{{ f.dateTime(o.createdAt) }}</span>
+              <span>· {{ $t(o.channel === 'staff' ? 'order.channel_staff' : 'order.channel_online') }}</span>
+              <span class="tnum">· {{ $t('order.qty') }} {{ o.totalQty }}</span>
+              <span v-if="o.paymentMethod === 'cod'" :class="o.paidAt ? 'badge-success' : 'badge-warning'">{{ o.paidAt ? $t('cod.badge_paid') : $t('cod.badge') }}</span>
+              <StatusBadge v-else-if="o.slipStatus && o.slipStatus !== 'none'" :status="o.slipStatus" group="slipStatus" />
+            </div>
+          </NuxtLink>
+        </li>
+      </ul>
+      <div v-if="orders.length && !error" class="hidden md:block overflow-x-auto">
         <table class="data-table w-full min-w-max">
           <thead>
             <tr>

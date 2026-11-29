@@ -22,8 +22,8 @@
         </div>
         <div class="stat-card">
           <p class="text-xs font-semibold text-ink-muted">{{ $t('platform_dashboard.platform_revenue') }}</p>
-          <p class="text-base sm:text-lg font-bold text-success tnum">{{ f.money(platformCommission) }}</p>
-          <p class="text-[11px] text-ink-subtle">{{ $t('platform_dashboard.commission_calculated') }}</p>
+          <p class="text-base sm:text-lg font-bold text-success tnum">{{ f.money(packageIncome) }}</p>
+          <NuxtLink to="/admin/subscriptions" class="text-[11px] text-ink-subtle hover:underline">{{ $t('platform_dashboard.package_income_hint', { count: pendingPayments }) }}</NuxtLink>
         </div>
       </section>
 
@@ -250,6 +250,7 @@ import BarList from '../../components/charts/BarList.vue';
 import { useLocalized } from '../../composables/useLocalized';
 import { reportRepository } from '../../infrastructure/api/ReportRepository';
 import { shopRepository, type ShopAdminSummary } from '../../infrastructure/api/ShopRepository';
+import { billingRepository } from '../../infrastructure/api/BillingRepository';
 import type { DailyRow, Dashboard } from '../../domain/models/Report';
 import { ORDER_STATUSES } from '../../domain/models/Order';
 import { shopToday, useFormat } from '../../composables/useFormat';
@@ -266,7 +267,9 @@ const cf = ref<CfReport | null>(null);
 const platformShops = ref<ShopAdminSummary[]>([]);
 const pendingShopCount = computed(() => platformShops.value.filter((s) => !s.isActive).length);
 const platformGrossSales = computed(() => platformShops.value.reduce((t, s) => t + s.grossSales, 0));
-const platformCommission = computed(() => platformShops.value.reduce((t, s) => t + s.commissionAmount, 0));
+// Platform income = approved shop packages this month (no commission on sales).
+const packageIncome = ref(0);
+const pendingPayments = ref(0);
 const platformOrderCount = computed(() => platformShops.value.reduce((t, s) => t + s.orderCount, 0));
 const error = ref('');
 
@@ -318,9 +321,6 @@ const todo = computed(() => {
 
 const { pick } = useLocalized();
 
-// This month by category: each one's share of everything sold.
-const categoryTotal = computed(() => (dash.value?.salesByCategory ?? []).reduce((t, c) => t + c.sales, 0));
-const categoryShare = (sales: number) => (categoryTotal.value > 0 ? Math.round((sales / categoryTotal.value) * 100) : 0);
 
 // This month by channel: fixed colours (online = series 1, shop = series 2), shares that add up to 100.
 const CHANNEL_LOOK = { online: 'bg-primary', staff: 'bg-series-2' } as const;
@@ -359,6 +359,9 @@ const load = async () => {
     if (authStore.isAdmin && (!authStore.isPlatformAdmin || authStore.isSupportingShop)) cf.value = await salesRepository.getCfReport().catch(() => null);
     if (authStore.isPlatformAdmin && !authStore.isSupportingShop) {
       platformShops.value = await shopRepository.adminOverview().catch(() => []);
+      const subs = await billingRepository.getSubscriptions({ status: 'pending' }).catch(() => null);
+      packageIncome.value = subs?.incomeThisMonth ?? 0;
+      pendingPayments.value = subs?.pending ?? 0;
     }
     // Money is admin only: the dashboard carries "today" only for admin.
     if (dash.value.today) await loadDays();

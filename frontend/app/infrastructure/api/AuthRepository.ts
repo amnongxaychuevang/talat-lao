@@ -97,6 +97,15 @@ export const authRepository = {
     }
   },
 
+  /** Close the signed-in customer's account (typed username; password unless signed up with Google/Facebook). */
+  async deleteAccount(confirm: string, password?: string): Promise<void> {
+    try {
+      await useApiClient()(API_ENDPOINTS.auth.deleteAccount, { method: 'POST', body: { confirm, password } });
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Could not close the account'), { cause: error });
+    }
+  },
+
   async changePassword(currentPassword: string, newPassword: string): Promise<void> {
     try {
       await useApiClient()(API_ENDPOINTS.auth.changePassword, { method: 'POST', body: { currentPassword, newPassword } });

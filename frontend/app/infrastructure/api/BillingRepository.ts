@@ -65,7 +65,7 @@ export const billingRepository = {
 
   // ─── Platform admin ───────────────────────────────────
   async getSubscriptions(q: { status?: SubscriptionStatus | ''; shop?: number; page?: number } = {}) {
-    const res = await useApiClient()<ApiResponse<SubscriptionPage & { pending: number }>>(
+    const res = await useApiClient()<ApiResponse<SubscriptionPage & { pending: number; incomeThisMonth: number }>>(
       withQuery(API_ENDPOINTS.billing.subscriptions, { status: q.status || undefined, shop: q.shop, page: q.page ?? 1 }),
     );
     return res.data;

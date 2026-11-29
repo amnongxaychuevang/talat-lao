@@ -56,8 +56,8 @@
 
     <dl class="px-4 sm:px-5 py-3 sm:py-4 text-sm space-y-1.5 tnum">
       <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(order.subtotal) }}</dd></div>
-      <div v-if="order.dealDiscount" class="flex justify-between"><dt class="text-ink-muted">🎁 {{ order.dealName }}</dt><dd>−{{ f.money(order.dealDiscount) }}</dd></div>
-      <div v-if="(order.discount ?? 0) - (order.pointsDiscount ?? 0) - (order.dealDiscount ?? 0) > 0" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success">🎟️ {{ order.couponCode }}</span></dt><dd>−{{ f.money((order.discount ?? 0) - (order.pointsDiscount ?? 0) - (order.dealDiscount ?? 0)) }}</dd></div>
+      <div v-if="order.dealDiscount" class="flex justify-between"><dt class="text-ink-muted inline-flex items-center gap-1"><AppIcon name="gift" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" />{{ order.dealName }}</dt><dd>−{{ f.money(order.dealDiscount) }}</dd></div>
+      <div v-if="(order.discount ?? 0) - (order.pointsDiscount ?? 0) - (order.dealDiscount ?? 0) > 0" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success"><AppIcon name="ticket" class="h-3 w-3 inline-block align-[-2px] shrink-0" />{{ order.couponCode }}</span></dt><dd>−{{ f.money((order.discount ?? 0) - (order.pointsDiscount ?? 0) - (order.dealDiscount ?? 0)) }}</dd></div>
       <div v-if="order.pointsUsed" class="flex justify-between"><dt class="text-ink-muted">{{ $t('points.used_on_bill', { count: order.pointsUsed }) }}</dt><dd>−{{ f.money(order.pointsDiscount) }}</dd></div>
       <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(order.shippingCost) }}</dd></div>
       <div class="flex justify-between text-base font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(order.totalAmount) }}</dd></div>

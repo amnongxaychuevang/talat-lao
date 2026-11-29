@@ -47,7 +47,7 @@
     "pick_page_title": "Choose Your Shop's Facebook Page",
     "pick_page_hint": "Select the Page you want Gemini AI to manage:",
     "advanced_manual": "Advanced / Manual Token Setup (Developers)",
-    "cf_title": "Facebook Live & Comment Auto-CF Ordering",
+    "cf_title": "How to order fast (CF):",
     "cf_subtitle": "When customers comment or message CF + SKU (e.g. CF {sample} or CF {sample} x2 02055556666), the system automatically creates the bill, reserves stock, and sends the QR payment link to their Inbox.",
     "cf_copy_pin": "Copy Live Pinned Comment",
     "cf_code_col": "CF Command",
@@ -55,7 +55,9 @@
     "feeds_title": "Product Catalog Feeds (Facebook / TikTok / Google Ads)",
     "feeds_subtitle": "Copy these feed URLs into Meta Commerce Manager or Google Merchant Center for automatic Dynamic Product Ads syncing.",
     "feed_fb_xml": "Facebook / TikTok Catalog (XML)",
-    "feed_google_xml": "Google Merchant Center (XML)"
+    "feed_google_xml": "Google Merchant Center (XML)",
+    "cf_line": "• Type CF {sku} = {name} ({price})",
+    "cf_how": "Type CF, the product code and your phone (e.g. CF {sku} 02055556666)"
   },
   "common": {
     "network_error": "Cannot reach the server. Please try again.",
@@ -112,7 +114,12 @@
     "expand_sidebar": "Expand",
     "open_shop": "Shop",
     "back_office": "Back office",
-    "pending_count": "{count} waiting"
+    "pending_count": "{count} waiting",
+    "ticker_1": "TalatLao — quality goods from shops all over Laos",
+    "ticker_2": "Nationwide delivery: Anousith · HAL · Mixay",
+    "ticker_3": "Safe payment: bank QR transfer (BCEL One / LDB) and cash on delivery",
+    "ticker_4": "Track your order any time, day or night",
+    "ticker_5": "Open your shop on TalatLao and sell nationwide"
   },
   "navSection": {
     "overview": "Overview",
@@ -736,7 +743,11 @@
     "dismiss_hint": "The product stays on sale. Note (optional):",
     "resolution": "Reason / note",
     "lift": "Lift take-down",
-    "lift_confirm": "Lift the take-down? The shop can then put the product back on sale itself."
+    "lift_confirm": "Lift the take-down? The shop can then put the product back on sale itself.",
+    "top_hint": "{sku} · {qty} sold · profit {profit}",
+    "stock_pieces_label": "Pieces in stock",
+    "sku_label": "Products (SKU)",
+    "rows_hint": "{n} entries"
   },
   "range": {
     "today": "Today",
@@ -908,11 +919,12 @@
     "total": "Total",
     "daily_avg": "Daily Avg",
     "peak": "Peak ({label})",
-    "curve": "📈 Curve",
-    "bar": "📊 Bar",
-    "share": "🍩 Share",
+    "curve": "Curve",
+    "bar": "Bar",
+    "share": "Share",
     "share_of_total": "{percent}% of total",
-    "details": "Details"
+    "details": "Details",
+    "slices": "{n} groups"
   },
   "slipReject": {
     "amount": "Amount does not match",
@@ -960,7 +972,7 @@
   },
   "coupon": {
     "label": "Coupon code",
-    "placeholder": "e.g. KHAIDEE10",
+    "placeholder": "e.g. TALAT10",
     "apply": "Apply",
     "discount": "Discount ({code})",
     "refused_not_found": "No such code",
@@ -996,7 +1008,7 @@
     "up_to": "up to {amount}",
     "always": "Always",
     "hint": "Customers type the code at checkout. Off the goods of the whole bill (not shipping), one code per bill. Checked and counted by the system.",
-    "code_auto": "Leave empty for a generated code (or type one, e.g. KHAIDEE10)",
+    "code_auto": "Leave empty for a generated code (or type one, e.g. TALAT10)",
     "type_free_shipping": "Free shipping",
     "free_shipping_hint": "Takes off the whole shipping of the bill.",
     "per_customer": "Uses per customer",
@@ -1193,7 +1205,9 @@
     "body": "Text",
     "text_note": "Plain text; line breaks show as typed. Empty English = the Lao text is shown.",
     "contact_note": "WhatsApp, email, Facebook, address and opening hours from \"Shop profile\" show under this text by themselves.",
-    "publish": "Publish for customers (linked in the footer)"
+    "publish": "Publish for customers (linked in the footer)",
+    "slug_sellers": "Terms for sellers",
+    "hint_sellers": "Opening a shop, packages, banned goods, refunds, suspension…"
   },
   "roles": {
     "fixed_note": "There are three staff roles. What each may do is set in the system and checked on every request (screen and server). To give someone access, change their account’s role on \"User accounts\".",
@@ -1554,7 +1568,9 @@
     "apply_all_days": "Apply to all days",
     "validation_name": "Please enter a shop name",
     "validation_slug": "Please enter a valid English shop link",
-    "validation_terms": "Please accept the Terms & Conditions"
+    "validation_terms": "Please accept the Terms & Conditions",
+    "member_of": "You are a member of {n} shop(s)",
+    "open_prompt": "Open a shop on the marketplace to start selling"
   },
   "profile_menu": {
     "personal_address": "Profile & Delivery Address",
@@ -1640,25 +1656,29 @@
     "member_username_placeholder": "Username",
     "add_member": "+ Add",
     "remove_member": "Remove",
-    "no_members": "No members"
+    "no_members": "No members",
+    "plans_expiring": "Packages ending within 7 days",
+    "plans_expired": "Packages ended / none",
+    "col_plan": "Package"
   },
   "platform_dashboard": {
-    "all_shops": "🏪 All Marketplace Shops",
+    "all_shops": "All Marketplace Shops",
     "shops_count": "{count} shops",
     "active_shops": "{count} active",
     "pending_shops": "⏳ Shops Pending Approval",
     "pending_click_hint": "Click to review/approve",
     "all_approved": "All shops approved",
-    "total_gmv": "💰 Total Marketplace GMV",
+    "total_gmv": "Total Marketplace GMV",
     "all_orders_count": "{count} total orders",
-    "platform_revenue": "🏛️ Platform Commission Revenue",
+    "platform_revenue": "Package income this month",
     "commission_calculated": "Calculated by shop rate %",
-    "top_shops_title": "🏪 Top Shops by Sales",
+    "top_shops_title": "Top Shops by Sales",
     "shop_orders_hint": "{orders} orders · Commission {commission}",
     "todo_pending_shops": "Shops pending approval",
     "todo_all_shops": "Total registered shops",
-    "supporting_shop_banner": "🏪 Managing shop: {name}",
-    "back_to_platform": "Back to Platform"
+    "supporting_shop_banner": "Managing shop: {name}",
+    "back_to_platform": "Back to Platform",
+    "package_income_hint": "{count} payments to review"
   },
   "billing": {
     "state_active": "Open",
@@ -1935,7 +1955,10 @@
     "conversion": "CF → paid rate",
     "revenue": "Paid sales",
     "last_30_days": "Last 30 days",
-    "from_cf": "From Facebook CF"
+    "from_cf": "From Facebook CF",
+    "status_scheduled": "Scheduled",
+    "status_live": "Live now",
+    "status_ended": "Ended"
   },
   "invoice": {
     "action": "Invoice",
@@ -1974,5 +1997,86 @@
     "hint": "Open it fast from your home screen",
     "ios_hint": "Tap Share, then \"Add to Home Screen\"",
     "install": "Install"
+  },
+  "account_delete": {
+    "title": "Delete account",
+    "subtitle": "Close this account for good",
+    "removed": "Your name, phone, e-mail, saved addresses and wishlist are removed; remaining points can no longer be used.",
+    "kept": "Past bills stay with the shops as sales records, no longer linked to you.",
+    "final": "This cannot be undone. To shop again you sign up anew.",
+    "type_username": "Type your username ({name}) to confirm",
+    "password": "Password",
+    "password_hint": "Signed up with Google or Facebook and never set a password? Leave it empty.",
+    "button": "Delete my account",
+    "confirm_title": "Delete your account?",
+    "confirm_body": "Your personal details are removed at once and cannot be restored.",
+    "done": "Your account is deleted. Thank you for using TalatLao.",
+    "err_shop": "You are a member of a shop. Leave it or hand it over first.",
+    "err_staff": "Staff accounts are closed by the platform admin.",
+    "err_password": "Password is incorrect",
+    "err_confirm": "The username does not match",
+    "err_generic": "Could not delete the account, try again"
+  },
+  "employees_ext": {
+    "position": "Position",
+    "responsibilities": "Responsibilities",
+    "base_salary": "Base salary",
+    "start_date": "Start date",
+    "personal_information": "Personal Information",
+    "full_name_lao": "Full name (Lao)",
+    "e_g": "e.g. ນາງ ມະນີວັນ ສີສຸວັນ",
+    "full_name_english": "Full name (English)",
+    "gender": "Gender",
+    "select_gender": "Select gender",
+    "female": "Female",
+    "male": "Male",
+    "other": "Other",
+    "id_document_type": "ID Document Type",
+    "national_id_card": "National ID Card",
+    "family_book": "Family Book",
+    "passport": "Passport",
+    "position_responsibilities_employment": "Position, Responsibilities & Employment",
+    "select_position": "Select position",
+    "e_g_pos_checkout_verify_payment_slips_cu": "e.g. POS checkout, verify payment slips, customer chat, stock counting",
+    "base_salary_2": "Base salary (₭)",
+    "salary_bank_account": "Salary bank account",
+    "e_g_bcel_one_160_12_00_xxxxx": "e.g. BCEL One · 160-12-00-xxxxx",
+    "family_book_no": "Family Book No.",
+    "passport_no": "Passport No.",
+    "national_id_card_no": "National ID Card No.",
+    "enter_family_book_number": "Enter family book number",
+    "enter_passport_number": "Enter passport number",
+    "enter_national_id_card_number": "Enter national ID card number"
+  },
+  "sell_page": {
+    "headline": "Open your online shop on {brand}",
+    "f1_title": "Products & stock",
+    "f1_body": "In-store sales (POS), online orders and a full stock card",
+    "f2_title": "QR transfer & cash on delivery",
+    "f2_body": "Quick slip checks and the main couriers nationwide",
+    "f3_title": "Live sales reports",
+    "f3_body": "Follow sales, profit and best sellers every day"
+  },
+  "product_bulk": {
+    "intro": "Add one model in several colours or sizes at once (e.g. the same shirt in white M, white L, black XL).",
+    "rows": "Each colour / size ({n} rows)",
+    "add_row": "Add row",
+    "sku_ph": "e.g. TS-WHT-M",
+    "color_ph": "e.g. White"
+  },
+  "shop_role": {
+    "owner": "Shop owner",
+    "manager": "Shop manager",
+    "staff": "Shop staff",
+    "pack_team": "Packing team"
+  },
+  "onboarding": {
+    "intro": "Enter your shop details (you can change more later at any time)",
+    "cover": "Shop cover picture",
+    "change_cover": "Change cover",
+    "address_hint": "Where customers and couriers reach the shop"
+  },
+  "seo": {
+    "home_description": "TalatLao — an online marketplace of shops across Laos. Easy ordering, pay the shop directly, delivery nationwide."
   }
 }

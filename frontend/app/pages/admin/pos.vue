@@ -45,7 +45,7 @@
       role="status"
     >
       <span>{{ syncNotice.text }}</span>
-      <button type="button" class="btn-ghost px-2 py-0.5 text-xs" @click="syncNotice = null">✕</button>
+      <button type="button" class="btn-ghost px-2 py-0.5 text-xs" :aria-label="$t('common.close')" @click="syncNotice = null"><AppIcon name="close" class="h-3.5 w-3.5" /></button>
     </div>
 
     <form class="grid gap-5 xl:grid-cols-[1fr_24rem] items-start" @submit.prevent="submit">
@@ -298,9 +298,9 @@ watch(customer, async (c) => {
   form.contactPhone = c?.phone || '';
   Object.assign(posAddress, {
     detail: '',
-    province: (c as any)?.province || '',
-    district: (c as any)?.district || '',
-    village: (c as any)?.village || '',
+    province: (c as { province?: string | null } | null)?.province || '',
+    district: (c as { district?: string | null } | null)?.district || '',
+    village: (c as { village?: string | null } | null)?.village || '',
   });
   if (!c || !isOnline.value) return;
   try {

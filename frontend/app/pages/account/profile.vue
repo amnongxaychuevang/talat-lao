@@ -126,12 +126,7 @@
       <div>
         <h2 class="font-bold text-ink">{{ $t('bottomNav.my_shop') }}</h2>
         <p class="text-xs text-ink-muted mt-0.5">
-          <template v-if="locale === 'en'">
-            {{ authStore.shops.length ? `You are a member of ${authStore.shops.length} shop(s)` : 'Open a shop on the marketplace to start selling' }}
-          </template>
-          <template v-else>
-            {{ authStore.shops.length ? `ທ່ານເປັນສະມາຊິກ ${authStore.shops.length} ຮ້ານ` : 'ເປີດຮ້ານຄ້າເທິງແພລດຟອມເພື່ອເລີ່ມຂາຍສິນຄ້າ' }}
-          </template>
+          {{ authStore.shops.length ? $t('my_shop.member_of', { n: authStore.shops.length }) : $t('my_shop.open_prompt') }}
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -146,6 +141,8 @@
 
     <!-- Two-step sign-in, signed-in devices, sign-in history -->
     <SecurityPanel />
+
+    <DeleteAccountPanel v-if="authStore.user?.role === 'customer'" />
 
     <!-- Logout safely at the bottom -->
     <button type="button" class="btn-secondary w-full text-danger hover:bg-danger-soft" @click="logout">
@@ -163,6 +160,7 @@ import { addressFromProfile, addressToProfile, emptyAddress } from '../../domain
 import ChangePasswordForm from '../../components/ChangePasswordForm.vue';
 import AddressBook from '../../components/shop/AddressBook.vue';
 import PushOptIn from '../../components/shop/PushOptIn.vue';
+import DeleteAccountPanel from '../../components/shop/DeleteAccountPanel.vue';
 import { useAuthStore } from '../../application/stores/auth';
 import { authRepository } from '../../infrastructure/api/AuthRepository';
 import { useInfoPageLinks } from '../../composables/useShop';
@@ -170,7 +168,7 @@ import { useLocalized } from '../../composables/useLocalized';
 import { useDialog } from '../../composables/useDialog';
 import { getErrorMessage } from '../../utils/errors';
 
-const { t, locale } = useI18n();
+const { t } = useI18n();
 const router = useRouter();
 const dialog = useDialog();
 const authStore = useAuthStore();

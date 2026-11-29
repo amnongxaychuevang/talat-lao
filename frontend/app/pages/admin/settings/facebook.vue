@@ -369,10 +369,10 @@ const pinnedLiveComment = computed(() => {
   const lines = cfProducts.value
     .filter((p) => (p.stockQty ?? 0) > 0)
     .slice(0, 8)
-    .map((p) => `• ພິມ CF ${p.sku} = ${p.name} (${f.money(p.price ?? p.standardPrice)})`);
+    .map((p) => t('facebook_ai.cf_line', { sku: p.sku, name: p.name, price: f.money(p.price ?? p.standardPrice) }));
   return [
-    '📌 ວິທີສັ່ງຊື້ສິນຄ້າດ່ວນ (CF):',
-    'ພິມ CF ຕາມດ້ວຍລະຫັດສິນຄ້າ ແລະ ເບີໂທ (ຕົວຢ່າງ: CF ' + sampleSku.value + ' 02055556666)',
+    t('facebook_ai.cf_title'),
+    t('facebook_ai.cf_how', { sku: sampleSku.value }),
     ...lines,
   ].join('\n');
 });
@@ -543,7 +543,7 @@ const handleOAuthCallback = async () => {
 };
 
 const disconnect = async () => {
-  if (typeof window !== 'undefined' && !window.confirm(t('facebook_ai.disconnect_confirm'))) return;
+  if (!(await dialog.confirm({ message: t('facebook_ai.disconnect_confirm'), tone: 'danger' }))) return;
   saving.value = true;
   error.value = '';
   subscribeNotice.value = '';

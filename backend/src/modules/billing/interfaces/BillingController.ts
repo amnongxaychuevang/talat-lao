@@ -1,4 +1,5 @@
 import { notFound, forbidden } from '../../../domain/errors';
+import { shopDayKey, shopDayStart } from '../../../domain/shopTime';
 import { daysLeft, planState } from '../../../domain/shopPlans';
 import { audit, idParam, pageParams, requireShopId, roleInShop } from '../../../interfaces/controllers/http';
 import { saveShopImage, removePublicFile, saveSlip, removeSlip, sha256, slipPath } from '../../../infrastructure/storage/FileStorage';
@@ -159,7 +160,7 @@ export class BillingController {
       const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : undefined;
       const shopId = req.query.shop ? idParam(req.query.shop) : undefined;
       const result = await billingRepository.listSubscriptions({ status, shopId, page, limit });
-      res.json({ success: true, data: { ...result, subscriptions: result.subscriptions.map(subscriptionView), pending: await billingRepository.pendingCount() } });
+      res.json({ success: true, data: { ...result, subscriptions: result.subscriptions.map(subscriptionView), pending: await billingRepository.pendingCount(), incomeThisMonth: await billingRepository.approvedTotalSince(shopDayStart(shopDayKey(new Date()).slice(0, 8) + '01')) } });
     } catch (error) {
       next(error);
     }

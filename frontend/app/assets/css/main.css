@@ -478,7 +478,8 @@
   }
 
   /* ── Page fade in ────────────────────────────────────── */
-  .page-enter { animation: fadeSlideUp 0.25s ease both; }
+  /* backwards, not both: a transform left on the page would turn fixed children (toasts) into page-relative ones */
+  .page-enter { animation: fadeSlideUp 0.25s ease backwards; }
 
   .skeleton {
     background: linear-gradient(90deg, rgb(var(--surface-2)) 25%, rgb(var(--line)) 50%, rgb(var(--surface-2)) 75%);

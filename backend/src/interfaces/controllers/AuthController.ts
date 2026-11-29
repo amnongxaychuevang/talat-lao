@@ -16,6 +16,8 @@ import { signResetToken, verifyResetToken } from '../../application/use-cases/au
 import { fail } from '../../domain/errors';
 import { audit, idParam, pageParams } from './http';
 import QRCode from 'qrcode';
+import crypto from 'crypto';
+import { deletionBlock, deletedUsername, type DeletionBlock } from '../../domain/accountDeletion';
 import TwoFactorUseCase from '../../application/use-cases/auth/TwoFactorUseCase';
 import loginEventRepository, { type LoginEventInput } from '../../infrastructure/repositories/LoginEventRepository';
 import { newSecret, verifyCode, otpauthUrl, newRecoveryCodes, hashRecoveryCode } from '../../infrastructure/auth/Totp';
@@ -30,6 +32,13 @@ const twoFactor = new TwoFactorUseCase(userRepository, refreshTokenRepository, {
   newSecret, verifyCode: (secret, code) => verifyCode(secret, code), otpauthUrl, newRecoveryCodes, hashRecoveryCode, seal, open,
   qrDataUrl: (text) => QRCode.toDataURL(text, { margin: 1, width: 240 }),
 });
+
+const DELETION_MESSAGES: Record<DeletionBlock, string> = {
+  not_customer: 'Staff accounts are closed by the platform admin',
+  shop_member: 'Leave or hand over your shop before closing your account',
+  wrong_confirmation: 'Type your username to confirm',
+  wrong_password: 'Password is incorrect',
+};
 
 const clientOf = (req: any) => ({ userAgent: req.headers['user-agent'], ip: req.ip });
 
@@ -256,6 +265,26 @@ class AuthController {
       await refreshTokenRepository.revokeOtherSessions(user.userId, req.user.sessionId ?? null);
       audit(req, 'update', 'user', user.userId, { field: 'password' });
       res.json({ success: true, message: 'Password changed. Please sign in again on your other devices.' });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  /** A customer closes their own account (typed username + password when the account has one). */
+  async deleteMe(req: any, res: any, next: any) {
+    try {
+      const user = await userRepository.findById(req.user.userId);
+      if (!user) throw fail('Account not found', 404);
+      const memberships = (await shopRepo.listForUser(user.userId)).length + (await shopRepo.listPendingOwned(user.userId)).length;
+      // Google / Facebook sign-ups got a random password they never knew: their typed username is the check.
+      const socialOnly = !!(user.googleId || user.facebookId) && !req.body.password;
+      const passwordOk = socialOnly ? null : await bcrypt.compare(String(req.body.password ?? ''), user.passwordHash);
+      const block = deletionBlock({ role: user.role, shopMemberships: memberships, username: user.username, confirm: req.body.confirm, passwordOk });
+      if (block) throw fail(DELETION_MESSAGES[block], block === 'not_customer' || block === 'shop_member' ? 409 : 400);
+      // An unusable hash: nobody can sign in to a closed account.
+      await userRepository.closeAccount(user.userId, deletedUsername(user.userId), `!closed:${crypto.randomBytes(16).toString('hex')}`);
+      audit(req, 'delete', 'user', user.userId, { closedByOwner: true });
+      res.json({ success: true });
     } catch (error) {
       next(error);
     }

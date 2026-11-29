@@ -42,9 +42,9 @@
           </span>
         </template>
         <template v-else>
-          <span class="text-[10px] font-medium text-ink-subtle">{{ totalLabel }}</span>
+          <span class="text-[10px] font-medium text-ink-subtle">{{ totalLabel ?? $t('chart.total') }}</span>
           <span class="text-xs font-extrabold text-ink tnum mt-0.5">{{ format(total) }}</span>
-          <span class="text-[10px] text-ink-muted tnum">{{ slices.length }} ໝວດ</span>
+          <span class="text-[10px] text-ink-muted tnum">{{ $t('chart.slices', { n: slices.length }) }}</span>
         </template>
       </div>
     </div>
@@ -98,7 +98,7 @@ const props = withDefaults(defineProps<{
   format: (value: number) => string;
   totalLabel?: string;
 }>(), {
-  totalLabel: 'ຍອດລວມ',
+  totalLabel: undefined,
 });
 
 const PALETTE = [

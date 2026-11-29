@@ -54,7 +54,7 @@ self.addEventListener('push', (event) => {
   } catch {
     message = { body: event.data ? event.data.text() : '' };
   }
-  event.waitUntil(self.registration.showNotification(message.title || 'ຂາຍດີ', {
+  event.waitUntil(self.registration.showNotification(message.title || 'ຕະຫຼາດລາວ', {
     body: message.body || '',
     tag: message.tag,
     renotify: !!message.tag,

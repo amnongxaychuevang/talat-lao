@@ -63,7 +63,7 @@
               minlength="3"
               maxlength="40"
               pattern="[A-Za-z0-9_\-]+"
-              :placeholder="editing ? 'KHAIDEE10' : $t('coupon.code_auto')"
+              :placeholder="editing ? 'TALAT10' : $t('coupon.code_auto')"
             >
           </label>
           <label class="flex flex-col gap-1.5">

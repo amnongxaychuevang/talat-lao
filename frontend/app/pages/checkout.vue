@@ -189,7 +189,7 @@
         <div class="flex flex-col gap-1.5">
           <span class="text-sm font-semibold">{{ $t('coupon.label') }}</span>
           <div v-if="coupon" class="flex items-center justify-between gap-2 rounded border border-success-line bg-success-soft px-3 py-2 text-sm">
-            <span class="font-semibold text-success">🎟️ {{ coupon.code }}</span>
+            <span class="font-semibold text-success inline-flex items-center gap-1"><AppIcon name="ticket" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" />{{ coupon.code }}</span>
             <button type="button" class="btn-ghost px-2 text-xs" @click="removeCoupon">{{ $t('shop.remove') }}</button>
           </div>
           <div v-else class="flex gap-2">
@@ -212,7 +212,7 @@
         <dl class="text-sm space-y-1.5 tnum">
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(cart.subtotal) }}</dd></div>
           <!-- Buy X get Y free: priced by the server for this cart, per shop -->
-          <div v-for="q in dealQuotes" :key="q.shopId" class="flex justify-between text-success"><dt>🎁 {{ q.applied.map((a) => a.name).join(', ') }}</dt><dd>−{{ f.money(q.discount) }}</dd></div>
+          <div v-for="q in dealQuotes" :key="q.shopId" class="flex justify-between text-success"><dt class="inline-flex items-center gap-1"><AppIcon name="gift" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" />{{ q.applied.map((a) => a.name).join(', ') }}</dt><dd>−{{ f.money(q.discount) }}</dd></div>
           <div v-if="coupon" class="flex justify-between text-success"><dt>{{ $t('coupon.discount', { code: coupon.code }) }}</dt><dd>−{{ f.money(couponDiscount) }}</dd></div>
           <div v-if="pointsUsedNow" class="flex justify-between text-success"><dt>{{ $t('points.used_on_bill', { count: f.number(pointsOffer.points) }) }}</dt><dd>−{{ f.money(pointsOffer.discount) }}</dd></div>
           <div class="flex justify-between">

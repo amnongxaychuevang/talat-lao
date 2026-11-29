@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { importAddresses } from './import-addresses';
 import { DEFAULT_SHIPPING_RATES } from '../src/domain/shipping';
+import { LEGAL_DRAFTS } from './data/legal-drafts';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +19,14 @@ async function main() {
 
   for (const rate of DEFAULT_SHIPPING_RATES) {
     await prisma.shippingRate.upsert({ where: { courier: rate.courier }, update: {}, create: rate as any });
+  }
+
+  // Policy pages: drafts, unpublished, only when missing (an edited page is never touched).
+  for (const page of LEGAL_DRAFTS) {
+    if (!(await prisma.infoPage.findUnique({ where: { slug: page.slug } }))) {
+      await prisma.infoPage.create({ data: { ...page, isPublished: false } });
+      console.log(`Drafted info page "${page.slug}" (unpublished)`);
+    }
   }
 
   if (!(await prisma.province.count())) {

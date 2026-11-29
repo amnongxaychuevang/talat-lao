@@ -47,7 +47,7 @@
     "pick_page_title": "ເລືອກ Facebook Page ຂອງຮ້ານ",
     "pick_page_hint": "ເລືອກ Page ທີ່ຕ້ອງການໃຫ້ Gemini AI ຊ່ວຍຕອບແຊັດ ແລະ ຄອມເມັ້ນ:",
     "advanced_manual": "ຕັ້ງຄ່າຂັ້ນສູງ / ໃສ່ Token ເອງ (ສຳລັບນັກພັດທະນາ)",
-    "cf_title": "ລະບົບ CF ສິນຄ້າອັດຕະໂນມັດ (Facebook Live & Comment CF)",
+    "cf_title": "ວິທີສັ່ງຊື້ສິນຄ້າດ່ວນ (CF):",
     "cf_subtitle": "ລູກຄ້າພິມ CF ຕາມດ້ວຍລະຫັດ SKU ໃຕ້ໄລຟ໌ສົດ ຫຼື ໃນແຊັດ (ເຊັ່ນ CF {sample} ຫຼື CF {sample} x2 02055556666) ລະບົບຈະສ້າງບິນ + ຕັດສະຕັອກທັນທີ ແລະ ສົ່ງລິ້ງໂອນເງິນເຂົ້າ Inbox ອັດຕະໂນມັດ",
     "cf_copy_pin": "ກັອບປີ້ຂໍ້ຄວາມປັກໝຸດໄລຟ໌ສົດ",
     "cf_code_col": "ພິມ CF",
@@ -55,7 +55,9 @@
     "feeds_title": "ລິ້ງ Product Catalog Feed (ສຳລັບຍິງແອດ Facebook / TikTok / Google)",
     "feeds_subtitle": "ຄັດລອກລິ້ງດ້ານລຸ່ມໄປໃສ່ໃນ Meta Commerce Manager ຫຼື Google Merchant Center ເພື່ອດຶງສິນຄ້າໄປຍິງ Dynamic Product Ads ອັດຕະໂນມັດ",
     "feed_fb_xml": "Facebook / TikTok Catalog (XML)",
-    "feed_google_xml": "Google Merchant Center (XML)"
+    "feed_google_xml": "Google Merchant Center (XML)",
+    "cf_line": "• ພິມ CF {sku} = {name} ({price})",
+    "cf_how": "ພິມ CF ຕາມດ້ວຍລະຫັດສິນຄ້າ ແລະ ເບີໂທ (ຕົວຢ່າງ: CF {sku} 02055556666)"
   },
   "common": {
     "network_error": "ເຊື່ອມຕໍ່ລະບົບບໍ່ໄດ້ ກະລຸນາລອງໃໝ່ອີກຄັ້ງ",
@@ -112,7 +114,12 @@
     "expand_sidebar": "ຂະຫຍາຍເມນູ",
     "open_shop": "ໜ້າຮ້ານ",
     "back_office": "ຫຼັງຮ້ານ",
-    "pending_count": "ລໍຖ້າ {count} ລາຍການ"
+    "pending_count": "ລໍຖ້າ {count} ລາຍການ",
+    "ticker_1": "ຕະຫຼາດລາວ (TalatLao) — ຕະຫຼາດອອນລາຍລວມສິນຄ້າຄຸນນະພາບທົ່ວປະເທດລາວ",
+    "ticker_2": "ຈັດສົ່ງທົ່ວປະເທດ: ອະນຸສິດ (Anousith) · ຮຸ່ງອາລຸນ (HAL) · ມີໄຊ (Mixay)",
+    "ticker_3": "ຊຳລະເງິນປອດໄພ: ໂອນຜ່ານ QR ທະນາຄານ (BCEL One / LDB) ແລະ ເກັບເງິນປາຍທາງ (COD)",
+    "ticker_4": "ຕິດຕາມສະຖານະອໍເດີໄດ້ຕະຫຼອດ 24 ຊົ່ວໂມງ",
+    "ticker_5": "ເປີດຮ້ານຄ້າອອນລາຍກັບຕະຫຼາດລາວ — ຂາຍງ່າຍ ກະຈາຍສິນຄ້າທົ່ວປະເທດ"
   },
   "navSection": {
     "overview": "ພາບລວມ",
@@ -736,7 +743,11 @@
     "dismiss_hint": "ສິນຄ້າຍັງຂາຍຕໍ່ໄດ້. ໝາຍເຫດ (ບໍ່ບັງຄັບ):",
     "resolution": "ເຫດຜົນ / ໝາຍເຫດ",
     "lift": "ຍົກເລີກການເອົາອອກ",
-    "lift_confirm": "ຍົກເລີກການເອົາອອກ? ຮ້ານຈະເປີດຂາຍສິນຄ້ານີ້ຄືນໄດ້ເອງ."
+    "lift_confirm": "ຍົກເລີກການເອົາອອກ? ຮ້ານຈະເປີດຂາຍສິນຄ້ານີ້ຄືນໄດ້ເອງ.",
+    "top_hint": "{sku} · ຂາຍ {qty} ອັນ · ກຳໄລ {profit}",
+    "stock_pieces_label": "ຈຳນວນສິນຄ້າໃນຄັງ",
+    "sku_label": "ລາຍການສິນຄ້າ (SKU)",
+    "rows_hint": "{n} ລາຍການ"
   },
   "range": {
     "today": "ມື້ນີ້",
@@ -905,14 +916,15 @@
     "sales_trend": "ຍອດຂາຍ ແລະ ກຳໄລ",
     "days": "{count} ວັນ",
     "no_sales": "ຍັງບໍ່ມີຍອດຂາຍໃນ {count} ວັນຜ່ານມາ",
-    "total": "ລວມ",
+    "total": "ຍອດລວມ",
     "daily_avg": "ສະເລ່ຍ/ມື້",
     "peak": "ສູງສຸດ ({label})",
-    "curve": "📈 ເສັ້ນໂຄ້ງ",
-    "bar": "📊 ແທ່ງ",
-    "share": "🍩 ສັດສ່ວນ",
+    "curve": "ເສັ້ນໂຄ້ງ",
+    "bar": "ແທ່ງ",
+    "share": "ສັດສ່ວນ",
     "share_of_total": "{percent}% ຂອງທັງໝົດ",
-    "details": "ລາຍລະອຽດ"
+    "details": "ລາຍລະອຽດ",
+    "slices": "{n} ໝວດ"
   },
   "slipReject": {
     "amount": "ຍອດເງິນບໍ່ກົງ",
@@ -960,7 +972,7 @@
   },
   "coupon": {
     "label": "ໂຄດສ່ວນຫຼຸດ",
-    "placeholder": "ເຊັ່ນ KHAIDEE10",
+    "placeholder": "ເຊັ່ນ TALAT10",
     "apply": "ໃຊ້",
     "discount": "ສ່ວນຫຼຸດ ({code})",
     "refused_not_found": "ບໍ່ມີໂຄດນີ້",
@@ -996,7 +1008,7 @@
     "up_to": "ສູງສຸດ {amount}",
     "always": "ຕະຫຼອດ",
     "hint": "ລູກຄ້າໃສ່ໂຄດໃນໜ້າສັ່ງຊື້. ຫຼຸດຈາກຄ່າສິນຄ້າທັງບິນ (ບໍ່ລວມຄ່າສົ່ງ), 1 ໂຄດຕໍ່ບິນ. ລະບົບກວດ ແລະ ນັບຈຳນວນຄັ້ງເອງ",
-    "code_auto": "ປ່ອຍວ່າງ = ລະບົບສ້າງໂຄດໃຫ້ (ຫຼື ພິມເອງ ເຊັ່ນ KHAIDEE10)",
+    "code_auto": "ປ່ອຍວ່າງ = ລະບົບສ້າງໂຄດໃຫ້ (ຫຼື ພິມເອງ ເຊັ່ນ TALAT10)",
     "type_free_shipping": "ສົ່ງຟຣີ",
     "free_shipping_hint": "ຫຼຸດຄ່າສົ່ງທັງໝົດຂອງບິນ.",
     "per_customer": "ຕໍ່ລູກຄ້າໃຊ້ໄດ້ (ຄັ້ງ)",
@@ -1193,7 +1205,9 @@
     "body": "ເນື້ອຫາ",
     "text_note": "ຂຽນເປັນຂໍ້ຄວາມທຳມະດາ; ການຂຶ້ນແຖວໃໝ່ຈະສະແດງຕາມທີ່ພິມ. English ປະວ່າງໄວ້ = ສະແດງພາສາລາວ.",
     "contact_note": "ເບີ WhatsApp, ອີເມວ, Facebook, ທີ່ຢູ່ ແລະ ເວລາເປີດ ຈາກ \"ຂໍ້ມູນຮ້ານ\" ຈະສະແດງໃຕ້ເນື້ອຫານີ້ເອງ.",
-    "publish": "ເຜີຍແຜ່ໃຫ້ລູກຄ້າເຫັນ (ສະແດງລິ້ງທ້າຍເວັບ)"
+    "publish": "ເຜີຍແຜ່ໃຫ້ລູກຄ້າເຫັນ (ສະແດງລິ້ງທ້າຍເວັບ)",
+    "slug_sellers": "ເງື່ອນໄຂສຳລັບຮ້ານຄ້າ",
+    "hint_sellers": "ເງື່ອນໄຂເປີດຮ້ານ, package, ສິນຄ້າຕ້ອງຫ້າມ, ການຄືນເງິນ, ການລະງັບຮ້ານ…"
   },
   "roles": {
     "fixed_note": "ລະບົບມີ 3 ບົດບາດພະນັກງານ. ສິດຂອງແຕ່ລະບົດບາດຖືກກຳນົດໄວ້ໃນລະບົບ ແລະ ກວດທຸກຄັ້ງທີ່ເອີ້ນໃຊ້ (ທັງໜ້າຈໍ ແລະ server). ເພື່ອໃຫ້ສິດຜູ້ໃດ ໃຫ້ປ່ຽນບົດບາດຂອງບັນຊີນັ້ນໃນໜ້າ \"ບັນຊີຜູ້ໃຊ້\".",
@@ -1554,7 +1568,9 @@
     "apply_all_days": "ນຳໃຊ້ກັບທຸກມື້",
     "validation_name": "ກະລຸນາໃສ່ຊື່ຮ້ານ",
     "validation_slug": "ກະລຸນາໃສ່ລິ້ງຮ້ານພາສາອັງກິດ (ຢ່າງໜ້ອຍ 2 ຕົວ)",
-    "validation_terms": "ກະລຸນາຕິກຍອມຮັບ ຂໍ້ກຳນົດ & ເງື່ອນໄຂ"
+    "validation_terms": "ກະລຸນາຕິກຍອມຮັບ ຂໍ້ກຳນົດ & ເງື່ອນໄຂ",
+    "member_of": "ທ່ານເປັນສະມາຊິກ {n} ຮ້ານ",
+    "open_prompt": "ເປີດຮ້ານຄ້າເທິງແພລດຟອມເພື່ອເລີ່ມຂາຍສິນຄ້າ"
   },
   "profile_menu": {
     "personal_address": "ຂໍ້ມູນສ່ວນຕົວ & ທີ່ຢູ່ຈັດສົ່ງ",
@@ -1640,25 +1656,29 @@
     "member_username_placeholder": "ຊື່ຜູ້ໃຊ້ (username)",
     "add_member": "+ ເພີ່ມ",
     "remove_member": "ລຶບອອກ",
-    "no_members": "ບໍ່ມີສະມາຊິກ"
+    "no_members": "ບໍ່ມີສະມາຊິກ",
+    "plans_expiring": "Package ໃກ້ໝົດ (7 ມື້)",
+    "plans_expired": "Package ໝົດແລ້ວ / ບໍ່ມີ",
+    "col_plan": "Package"
   },
   "platform_dashboard": {
-    "all_shops": "🏪 ຮ້ານຄ້າທັງໝົດໃນຕະຫຼາດ",
+    "all_shops": "ຮ້ານຄ້າທັງໝົດໃນຕະຫຼາດ",
     "shops_count": "{count} ຮ້ານ",
     "active_shops": "ເປີດຂາຍ {count} ຮ້ານ",
     "pending_shops": "⏳ ຮ້ານລໍຖ້າອະນຸມັດ",
     "pending_click_hint": "ກົດເພື່ອກວດສອບ/ອະນຸມັດ",
     "all_approved": "ອະນຸມັດຄົບທຸກຮ້ານແລ້ວ",
-    "total_gmv": "💰 ຍອດຂາຍລວມທຸກຮ້ານ (GMV)",
+    "total_gmv": "ຍອດຂາຍລວມທຸກຮ້ານ (GMV)",
     "all_orders_count": "{count} ອໍເດີ້ທັງໝົດ",
-    "platform_revenue": "🏛️ ລາຍຮັບຄ່າຄອມມິດຊັນ Platform",
+    "platform_revenue": "ລາຍຮັບ package ເດືອນນີ້",
     "commission_calculated": "ຄິດໄລ່ຕາມ % ຂອງແຕ່ລະຮ້ານ",
-    "top_shops_title": "🏪 ອັນດັບຮ້ານຄ້າຍອດຂາຍສູງສຸດ",
+    "top_shops_title": "ອັນດັບຮ້ານຄ້າຍອດຂາຍສູງສຸດ",
     "shop_orders_hint": "{orders} ອໍເດີ · ຄອມມິດຊັນ {commission}",
     "todo_pending_shops": "ຮ້ານຄ້າລໍຖ້າອະນຸມັດ",
     "todo_all_shops": "ຮ້ານຄ້າທັງໝົດໃນລະບົບ",
-    "supporting_shop_banner": "🏪 ກຳລັງຈັດການຮ້ານ: {name}",
-    "back_to_platform": "ກັບສູ່ Platform"
+    "supporting_shop_banner": "ກຳລັງຈັດການຮ້ານ: {name}",
+    "back_to_platform": "ກັບສູ່ Platform",
+    "package_income_hint": "ລໍກວດ {count} ລາຍການ"
   },
   "billing": {
     "state_active": "ເປີດຢູ່",
@@ -1935,7 +1955,10 @@
     "conversion": "ອັດຕາ CF → ຈ່າຍ",
     "revenue": "ຍອດຂາຍ (ຈ່າຍແລ້ວ)",
     "last_30_days": "30 ມື້ຜ່ານມາ",
-    "from_cf": "ຈາກ CF Facebook"
+    "from_cf": "ຈາກ CF Facebook",
+    "status_scheduled": "ນັດໄວ້",
+    "status_live": "ກຳລັງ Live",
+    "status_ended": "ຈົບແລ້ວ"
   },
   "invoice": {
     "action": "ໃບເກັບເງິນ",
@@ -1974,5 +1997,86 @@
     "hint": "ເປີດໄວ ຈາກໜ້າຈໍຫຼັກ",
     "ios_hint": "ກົດປຸ່ມ ແບ່ງປັນ ແລ້ວເລືອກ \"ເພີ່ມໃສ່ໜ້າຈໍໂຮມ\"",
     "install": "ຕິດຕັ້ງ"
+  },
+  "account_delete": {
+    "title": "ລຶບບັນຊີ",
+    "subtitle": "ປິດບັນຊີນີ້ຖາວອນ",
+    "removed": "ຊື່, ເບີໂທ, ອີເມວ, ທີ່ຢູ່ທີ່ບັນທຶກ ແລະ ລາຍການທີ່ມັກ ຈະຖືກລຶບ. ຄະແນນສະສົມທີ່ເຫຼືອຈະໃຊ້ບໍ່ໄດ້ອີກ.",
+    "kept": "ບິນທີ່ຜ່ານມາຍັງຢູ່ກັບຮ້ານເປັນຫຼັກຖານການຂາຍ, ແຕ່ບໍ່ເຊື່ອມກັບທ່ານອີກ.",
+    "final": "ກູ້ຄືນບໍ່ໄດ້. ຖ້າຢາກໃຊ້ອີກ ຕ້ອງສະໝັກໃໝ່.",
+    "type_username": "ພິມຊື່ຜູ້ໃຊ້ຂອງທ່ານ ({name}) ເພື່ອຢືນຢັນ",
+    "password": "ລະຫັດຜ່ານ",
+    "password_hint": "ຖ້າສະໝັກດ້ວຍ Google ຫຼື Facebook ແລະ ບໍ່ເຄີຍຕັ້ງລະຫັດ, ປ່ອຍວ່າງໄດ້.",
+    "button": "ລຶບບັນຊີຖາວອນ",
+    "confirm_title": "ລຶບບັນຊີແທ້ບໍ?",
+    "confirm_body": "ຂໍ້ມູນສ່ວນຕົວຈະຖືກລຶບທັນທີ ແລະ ກູ້ຄືນບໍ່ໄດ້.",
+    "done": "ລຶບບັນຊີແລ້ວ. ຂອບໃຈທີ່ໃຊ້ ຕະຫຼາດລາວ.",
+    "err_shop": "ທ່ານເປັນສະມາຊິກຂອງຮ້ານຢູ່. ກະລຸນາອອກຈາກຮ້ານ ຫຼື ມອບຮ້ານໃຫ້ຜູ້ອື່ນກ່ອນ.",
+    "err_staff": "ບັນຊີພະນັກງານ ຕ້ອງໃຫ້ຜູ້ດູແລລະບົບເປັນຜູ້ປິດ.",
+    "err_password": "ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ",
+    "err_confirm": "ຊື່ຜູ້ໃຊ້ທີ່ພິມບໍ່ກົງກັນ",
+    "err_generic": "ລຶບບັນຊີບໍ່ສຳເລັດ, ລອງໃໝ່"
+  },
+  "employees_ext": {
+    "position": "ຕຳແໜ່ງ",
+    "responsibilities": "ໜ້າທີ່ຮັບຜິດຊອບ",
+    "base_salary": "ເງິນເດືອນພື້ນຖານ",
+    "start_date": "ວັນທີເລີ່ມວຽກ",
+    "personal_information": "ຂໍ້ມູນສ່ວນຕົວພະນັກງານ",
+    "full_name_lao": "ຊື່ ແລະ ນາມສະກຸນ (ພາສາລາວ)",
+    "e_g": "ເຊັ່ນ ນາງ ມະນີວັນ ສີສຸວັນ",
+    "full_name_english": "ຊື່ ແລະ ນາມສະກຸນ (ພາສາອັງກິດ)",
+    "gender": "ເພດ",
+    "select_gender": "ເລືອກເພດ",
+    "female": "ຍິງ",
+    "male": "ຊາຍ",
+    "other": "ອື່ນໆ",
+    "id_document_type": "ປະເພດເອກະສານຢັ້ງຢືນ",
+    "national_id_card": "ບັດປະຈຳຕົວ",
+    "family_book": "ປຶ້ມສຳມະໂນຄົວ",
+    "passport": "ໜັງສືຜ່ານແດນ (Passport)",
+    "position_responsibilities_employment": "ຕຳແໜ່ງ, ໜ້າທີ່ຮັບຜິດຊອບ ແລະ ການຈ້າງງານ",
+    "select_position": "ເລືອກຕຳແໜ່ງ",
+    "e_g_pos_checkout_verify_payment_slips_cu": "ເຊັ່ນ: ຂາຍໜ້າຮ້ານ, ກວດສະລິບໂອນເງິນ, ຕອບແຊັດລູກຄ້າ, ນັບສະຕັອກສິນຄ້າ",
+    "base_salary_2": "ເງິນເດືອນພື້ນຖານ (₭)",
+    "salary_bank_account": "ບັນຊີທະນາຄານຮັບເງິນເດືອນ",
+    "e_g_bcel_one_160_12_00_xxxxx": "ເຊັ່ນ BCEL One · 160-12-00-xxxxx",
+    "family_book_no": "ເລກປຶ້ມສຳມະໂນຄົວ",
+    "passport_no": "ເລກໜັງສືຜ່ານແດນ (Passport)",
+    "national_id_card_no": "ເລກບັດປະຈຳຕົວ",
+    "enter_family_book_number": "ປ້ອນເລກປຶ້ມສຳມະໂນຄົວ",
+    "enter_passport_number": "ປ້ອນເລກພາສປອດ",
+    "enter_national_id_card_number": "ປ້ອນເລກບັດປະຈຳຕົວ"
+  },
+  "sell_page": {
+    "headline": "ເປີດຮ້ານຄ້າອອນລາຍຂອງທ່ານໃນ {brand}",
+    "f1_title": "ຈັດການສິນຄ້າ & ສະຕັອກ",
+    "f1_body": "ຮອງຮັບທັງການຂາຍໜ້າຮ້ານ (POS), ອໍເດີອອນລາຍ ແລະ ບັດສະຕັອກຄົບວົງຈອນ",
+    "f2_title": "ຮອງຮັບ QR & ເກັບເງິນປາຍທາງ",
+    "f2_body": "ກວດສະລິບໂອນເງິນໄວ ແລະ ເຊື່ອມຕໍ່ຂົນສົ່ງຊັ້ນນຳທົ່ວປະເທດ",
+    "f3_title": "ລາຍງານຍອດຂາຍ Real-time",
+    "f3_body": "ຕິດຕາມຍອດຂາຍ, ກຳໄລ-ຂາດທຶນ ແລະ ສິນຄ້າຂາຍດີໄດ້ທຸກມື້"
+  },
+  "product_bulk": {
+    "intro": "ໃຊ້ເພີ່ມສິນຄ້າລຸ້ນດຽວກັນ ແຕ່ມີຫຼາຍສີ ຫຼື ຫຼາຍໄຊສ໌ ໃນຄັ້ງດຽວ (ເຊັ່ນ: ເສື້ອລຸ້ນດຽວກັນ ສີຂາວ M, ຂາວ L, ດຳ XL).",
+    "rows": "ລາຍການແຕ່ລະສີ / ໄຊສ໌ ({n} ລາຍການ)",
+    "add_row": "ເພີ່ມແຖວ",
+    "sku_ph": "ເຊັ່ນ TS-WHT-M",
+    "color_ph": "ເຊັ່ນ ຂາວ"
+  },
+  "shop_role": {
+    "owner": "ເຈົ້າຂອງຮ້ານ",
+    "manager": "ຜູ້ຈັດການຮ້ານ",
+    "staff": "ພະນັກງານຮ້ານ",
+    "pack_team": "ທີມແພັກ"
+  },
+  "onboarding": {
+    "intro": "ກະລຸນາປ້ອນຂໍ້ມູນຮ້ານຄ້າຂອງທ່ານ (ຂໍ້ມູນເພີ່ມເຕີມປັບປ່ຽນພາຍຫຼັງໄດ້ທຸກເວລາ)",
+    "cover": "ຮູບໜ້າປົກຮ້ານຄ້າ",
+    "change_cover": "ປ່ຽນຮູບປົກ",
+    "address_hint": "ທີ່ຢູ່ສຳລັບໃຫ້ລູກຄ້າ ແລະ ຂົນສົ່ງຕິດຕໍ່ຮັບສິນຄ້າ"
+  },
+  "seo": {
+    "home_description": "ຕະຫຼາດລາວ — ຕະຫຼາດອອນລາຍລວມຮ້ານຄ້າທົ່ວປະເທດລາວ. ສັ່ງງ່າຍ, ຈ່າຍກັບຮ້ານໂດຍກົງ, ຈັດສົ່ງທົ່ວປະເທດ."
   }
 }

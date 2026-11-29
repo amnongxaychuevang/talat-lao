@@ -125,30 +125,9 @@ import { useFormat } from '../composables/useFormat';
 import LiveChatWidget from '../components/shop/LiveChatWidget.vue';
 import BottomNav from '../components/layout/BottomNav.vue';
 import InstallAppBanner from '../components/shop/InstallAppBanner.vue';
-import { useInfoPageLinks, useShop } from '../composables/useShop';
-import { useLocalized } from '../composables/useLocalized';
 
-const shop = useShop();
-const pageLinks = useInfoPageLinks();
-const { pick } = useLocalized();
-const { locale } = useI18n();
-const marqueeItems = computed(() =>
-  locale.value === 'en'
-    ? [
-        '🛍️ TalatLao — Laos Online Marketplace for Quality Products',
-        '🚚 Fast Nationwide Delivery: Anousith Express · HAL Logistics · Mixay Express',
-        '💳 Secure Payment: Bank QR Transfer (BCEL One / LDB) & Cash on Delivery (COD)',
-        '📦 24/7 Real-Time Online Order Tracking',
-        '🏪 Open Your Online Shop on TalatLao & Reach Customers Nationwide',
-      ]
-    : [
-        '🛍️ ຕະຫຼາດລາວ (TalatLao) — ຕະຫຼາດອອນລາຍລວມສິນຄ້າຄຸນນະພາບທົ່ວປະເທດລາວ',
-        '🚚 ຈັດສົ່ງດ່ວນທົ່ວປະເທດ: ອະນຸສິດ (Anousith) · ຮຸ່ງອາລຸນ (HAL) · ມີໄຊ (Mixay)',
-        '💳 ຊຳລະເງິນປອດໄພ: ໂອນຜ່ານ QR ທະນາຄານ (BCEL One / LDB) ແລະ ເກັບເງິນປາຍທາງ (COD)',
-        '📦 ກວດສອບ ແລະ ຕິດຕາມສະຖານະອໍເດີອອນລາຍໄດ້ຕະຫຼອດ 24 ຊົ່ວໂມງ',
-        '🏪 ເປີດຮ້ານຄ້າອອນລາຍກັບຕະຫຼາດລາວ — ຂາຍງ່າຍ ກະຈາຍສິນຄ້າທົ່ວປະເທດ',
-      ],
-);
+const { t } = useI18n();
+const marqueeItems = computed(() => [1, 2, 3, 4, 5].map((n) => t(`layout.ticker_${n}`)));
 const route = useRoute();
 const router = useRouter();
 const onAuthPage = computed(() => ['/login', '/register', '/forgot-password', '/reset-password'].includes(route.path));

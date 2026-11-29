@@ -56,12 +56,12 @@
         <p class="text-xl font-bold text-primary-ink tnum mt-1">{{ f.money(totalGrossSales) }}</p>
       </div>
       <div class="panel p-4">
-        <p class="text-xs text-ink-muted">{{ $t('platform_shops.total_commission') }}</p>
-        <p class="text-xl font-bold text-ink tnum mt-1">{{ f.money(totalCommission) }}</p>
+        <p class="text-xs text-ink-muted">{{ $t('platform_shops.plans_expiring') }}</p>
+        <p class="text-xl font-bold text-warning tnum mt-1">{{ planCount('expiring') }}</p>
       </div>
       <div class="panel p-4 col-span-2 lg:col-span-2">
-        <p class="text-xs text-ink-muted">{{ $t('platform_shops.total_net_payout') }}</p>
-        <p class="text-xl font-bold text-success tnum mt-1">{{ f.money(totalNetPayout) }}</p>
+        <p class="text-xs text-ink-muted">{{ $t('platform_shops.plans_expired') }}</p>
+        <p class="text-xl font-bold text-danger tnum mt-1">{{ planCount('expired') + planCount('none') }}</p>
       </div>
     </div>
 
@@ -81,9 +81,7 @@
             <th class="px-3.5 py-3 whitespace-nowrap">{{ $t('platform_shops.col_payout_account') }}</th>
             <th class="px-3.5 py-3 text-right whitespace-nowrap">{{ $t('platform_shops.col_orders') }}</th>
             <th class="px-3.5 py-3 text-right whitespace-nowrap">{{ $t('platform_shops.col_sales') }}</th>
-            <th class="px-3.5 py-3 text-right whitespace-nowrap">{{ $t('platform_shops.col_commission_rate') }}</th>
-            <th class="px-3.5 py-3 text-right whitespace-nowrap">{{ $t('platform_shops.col_platform_fee') }}</th>
-            <th class="px-3.5 py-3 text-right whitespace-nowrap">{{ $t('platform_shops.col_net_payout') }}</th>
+            <th class="px-3.5 py-3 whitespace-nowrap">{{ $t('platform_shops.col_plan') }}</th>
             <th class="px-3.5 py-3 text-right whitespace-nowrap">{{ $t('platform_shops.col_actions') }}</th>
           </tr>
         </thead>
@@ -110,9 +108,10 @@
             </td>
             <td class="px-3.5 py-3 text-right tnum whitespace-nowrap">{{ s.orderCount }}</td>
             <td class="px-3.5 py-3 text-right tnum font-medium whitespace-nowrap">{{ f.money(s.grossSales) }}</td>
-            <td class="px-3.5 py-3 text-right tnum whitespace-nowrap">{{ s.commissionRate }}%</td>
-            <td class="px-3.5 py-3 text-right tnum font-semibold text-primary-ink whitespace-nowrap">{{ f.money(s.commissionAmount) }}</td>
-            <td class="px-3.5 py-3 text-right tnum font-bold text-success whitespace-nowrap">{{ f.money(s.grossSales - s.commissionAmount) }}</td>
+            <td class="px-3.5 py-3 whitespace-nowrap">
+              <span v-if="s.planState" :class="PLAN_STATE_TONE[s.planState]">{{ $t(`billing.state_${s.planState}`) }}</span>
+              <span v-if="s.planEndsAt" class="block text-xs text-ink-subtle tnum mt-0.5">{{ f.date(s.planEndsAt) }}</span>
+            </td>
             <td class="px-3.5 py-3 text-right whitespace-nowrap">
               <div class="inline-flex items-center justify-end gap-1">
                 <button
@@ -168,10 +167,6 @@
           <span class="font-semibold">{{ $t('platform_shops.field_phone') }}</span>
           <PhoneInput v-model="editForm.phone" />
         </label>
-        <label class="flex flex-col gap-1 text-sm">
-          <span class="font-semibold">{{ $t('platform_shops.field_commission') }}</span>
-          <input v-model.number="editForm.commissionRate" type="number" min="0" max="100" step="0.1" class="input-field tnum" required >
-        </label>
         <label class="flex items-center gap-2 text-sm cursor-pointer">
           <input v-model="editForm.isActive" type="checkbox" >
           <span>{{ $t('platform_shops.field_active') }}</span>
@@ -216,6 +211,7 @@
 
 <script setup lang="ts">
 import { KYC_STATUS_TONE } from '../../domain/models/Trust';
+import { PLAN_STATE_TONE, type PlanState } from '../../domain/models/Billing';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { shopRepository, type ShopAdminSummary, type ShopMemberView } from '../../infrastructure/api/ShopRepository';
@@ -245,11 +241,10 @@ const showPending = ref(false);
 const approvingId = ref<number | null>(null);
 
 const totalGrossSales = computed(() => shops.value.reduce((t, s) => t + s.grossSales, 0));
-const totalCommission = computed(() => shops.value.reduce((t, s) => t + s.commissionAmount, 0));
-const totalNetPayout = computed(() => totalGrossSales.value - totalCommission.value);
+const planCount = (state: PlanState) => shops.value.filter((x) => x.planState === state).length;
 
 const payoutText = (s: ShopAdminSummary) => {
-  const pa = (s as any).payoutAccount as { bankName?: string; accountName?: string; accountNumber?: string } | null;
+  const pa = s.payoutAccount as { bankName?: string; accountName?: string; accountNumber?: string } | null;
   if (!pa || (!pa.bankName && !pa.accountNumber)) return null;
   return {
     bank: [pa.bankName, pa.accountName].filter(Boolean).join(' · '),
@@ -284,7 +279,7 @@ const approveShop = async (shopId: number) => {
 };
 
 const editing = ref<ShopAdminSummary | null>(null);
-const editForm = reactive({ name: '', phone: '', commissionRate: 0, isActive: true });
+const editForm = reactive({ name: '', phone: '', isActive: true });
 const editError = ref('');
 const savingEdit = ref(false);
 
@@ -292,7 +287,6 @@ const openEdit = (s: ShopAdminSummary) => {
   editing.value = s;
   editForm.name = s.name;
   editForm.phone = s.phone ?? '';
-  editForm.commissionRate = s.commissionRate;
   editForm.isActive = s.isActive;
   editError.value = '';
 };
@@ -305,7 +299,6 @@ const saveEdit = async () => {
     await shopRepository.update(editing.value.shopId, {
       name: editForm.name,
       phone: editForm.phone || null,
-      commissionRate: editForm.commissionRate,
       isActive: editForm.isActive,
     });
     editing.value = null;

@@ -10,6 +10,7 @@ export const API_ENDPOINTS = {
     logout: '/auth/logout',
     refresh: '/auth/refresh',
     changePassword: '/auth/change-password',
+    deleteAccount: '/auth/delete-account',
     forgotPassword: '/auth/forgot-password',
     resetPassword: '/auth/reset-password',
   },

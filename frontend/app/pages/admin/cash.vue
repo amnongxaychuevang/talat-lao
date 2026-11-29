@@ -5,7 +5,7 @@
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between print:hidden">
       <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:flex-1">
         <SearchInput v-model="search" :placeholder="$t('cash.search_placeholder')" @clear="search = ''" />
-        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:overflow-visible sm:flex-1">
+        <div class="flex items-center gap-2 overflow-x-auto scrollbar-none sm:flex-wrap sm:overflow-visible sm:flex-1 min-w-0">
           <DateRangeBar class="shrink-0" :from="range.from" :to="range.to" @change="setRange" />
           <ExportButtons class="shrink-0" path="/reports/cash/export" :filters="{ from: range.from, to: range.to }" :file-name="`cash-ledger-${range.from}-${range.to}`" printable />
           <button type="button" class="btn-primary shrink-0 px-3 sm:px-4 whitespace-nowrap ml-auto" @click="openAdjust"><AppIcon name="plus" class="h-4 w-4" />{{ $t('cash.add') }}</button>

@@ -63,4 +63,6 @@ export interface IBillingRepository extends ITransactional {
   claimPending(subscriptionId: number, decision: 'approved' | 'rejected', adminId: number, extra: { rejectReason?: string | null }, tx?: Tx): Promise<boolean>;
   setPeriod(subscriptionId: number, periodStart: Date, periodEnd: Date, tx?: Tx): Promise<void>;
   pendingCount(): Promise<number>;
+  /** Money from approved packages since a moment (platform income). */
+  approvedTotalSince(since: Date): Promise<number>;
 }

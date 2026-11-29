@@ -148,7 +148,7 @@
       <!-- Promotions / On Sale horizontal section -->
       <section v-if="isPlainHome && promoGroups.length" :aria-label="$t('shop.promo_section')">
         <div class="flex items-center justify-between mb-3">
-          <h2 class="text-base sm:text-xl font-bold">🏷️ {{ $t('shop.promo_section') }}</h2>
+          <h2 class="text-base sm:text-xl font-bold inline-flex items-center gap-1.5"><AppIcon name="tag" class="h-5 w-5 text-danger inline-block align-[-2px] shrink-0" />{{ $t('shop.promo_section') }}</h2>
           <button
             type="button"
             class="text-xs font-semibold text-primary-ink hover:underline"
@@ -247,6 +247,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useI18n } from 'vue-i18n';
 import ProductCard from '../components/shop/ProductCard.vue';
 import ProductGridSkeleton from '../components/shop/ProductGridSkeleton.vue';
 import QtyModal from '../components/shop/QtyModal.vue';
@@ -272,6 +273,7 @@ const PAGE_SIZE = 24;
 // and the shop with its search box as structured data.
 const shop = useShop();
 const siteUrl = useSiteUrl();
+const { t: seoT } = useI18n();
 useHead({
   link: [{ rel: 'canonical', href: siteUrl('/') }],
   script: [{
@@ -285,7 +287,15 @@ useHead({
     ]).replace(/</g, '\\u003c'),
   }],
 });
-useSeoMeta({ description: () => shop.tagline.value || undefined, ogTitle: () => shop.name.value, ogUrl: siteUrl('/'), ogImage: () => shop.logo.value || undefined });
+// Fallbacks so a shared link always has a summary and a picture, even before the platform profile is filled in.
+useSeoMeta({
+  description: () => shop.tagline.value || seoT('seo.home_description'),
+  ogDescription: () => shop.tagline.value || seoT('seo.home_description'),
+  ogTitle: () => shop.name.value,
+  ogUrl: siteUrl('/'),
+  ogImage: () => shop.logo.value || siteUrl('/icon-512.png'),
+  twitterCard: 'summary',
+});
 // One full row: five columns on a laptop, six on a wide screen.
 const BEST_SELLER_COUNT = 6;
 

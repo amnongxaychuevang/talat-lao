@@ -98,9 +98,9 @@
           <div v-if="promo || family.deal || memberDiscount || family.hasStepPrice || family.rating?.count" class="flex flex-col gap-1 -mt-1.5">
             <!-- A promotion ending within two days counts down; later ones show the end date -->
             <p v-if="promo && isFlashSale(promo.endsAt)" class="text-xs sm:text-sm text-danger font-semibold flex items-center gap-1"><AppIcon name="clock" class="h-4 w-4" />{{ $t('flash.ends_in_label') }} <Countdown :ends-at="promo.endsAt" /></p>
-            <p v-else-if="promo" class="text-xs sm:text-sm text-danger font-semibold">🏷️ {{ $t('shop.promo_until', { date: f.dateTime(promo.endsAt) }) }}</p>
-            <p v-if="family.deal" class="text-xs sm:text-sm text-success font-semibold">🎁 {{ $t('deal.product_note', { buy: family.deal.buyQty, free: family.deal.freeQty }) }}</p>
-            <p v-if="memberDiscount" class="text-xs sm:text-sm text-warning font-semibold">🎖️ {{ $t('shop.member_discount', { percent: memberDiscount }) }}</p>
+            <p v-else-if="promo" class="text-xs sm:text-sm text-danger font-semibold inline-flex items-center gap-1"><AppIcon name="tag" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" />{{ $t('shop.promo_until', { date: f.dateTime(promo.endsAt) }) }}</p>
+            <p v-if="family.deal" class="text-xs sm:text-sm text-success font-semibold inline-flex items-center gap-1"><AppIcon name="gift" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" />{{ $t('deal.product_note', { buy: family.deal.buyQty, free: family.deal.freeQty }) }}</p>
+            <p v-if="memberDiscount" class="text-xs sm:text-sm text-warning font-semibold inline-flex items-center gap-1"><AppIcon name="badge" class="h-3.5 w-3.5 inline-block align-[-2px] shrink-0" />{{ $t('shop.member_discount', { percent: memberDiscount }) }}</p>
             <p v-if="family.hasStepPrice" class="text-xs sm:text-sm text-ink-muted">{{ $t('shop.has_step_price') }}</p>
             <a v-if="family.rating?.count" href="#reviews" class="mt-0.5 inline-flex items-center gap-1 text-xs sm:text-sm text-ink-muted hover:text-primary-ink self-start">
               <StarRating :value="family.rating.average ?? 0" size="sm" />

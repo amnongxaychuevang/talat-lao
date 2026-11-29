@@ -15,7 +15,7 @@
                 class="w-full h-full object-cover"
               >
               <span v-else class="text-xl font-bold text-primary-ink">
-                {{ activeShopName ? activeShopName.slice(0, 1) : '🏪' }}
+                {{ activeShopName ? activeShopName.slice(0, 1) : '' }}<AppIcon v-if="!activeShopName" name="store" class="h-5 w-5" />
               </span>
             </div>
             <div class="min-w-0 flex-1">
@@ -25,7 +25,7 @@
                 <span class="text-xs text-ink-muted">{{ connected ? $t('chat.online_subtitle') : $t('chat.connecting') }}</span>
               </div>
               <p v-if="activeShop?.province" class="text-xs text-ink-subtle mt-0.5 truncate">
-                📍 {{ activeShop.province }}
+                <AppIcon name="location" class="h-3 w-3 inline-block align-[-2px] shrink-0" /> {{ activeShop.province }}
               </p>
             </div>
           </div>
@@ -132,15 +132,15 @@
 
           <ul class="space-y-1.5 text-ink-muted text-[11px] leading-relaxed">
             <li class="flex items-start gap-1.5">
-              <span>💬</span>
+              <AppIcon name="chat" class="h-4 w-4" />
               <span>{{ $t('chat.chat_tip_1') }}</span>
             </li>
             <li class="flex items-start gap-1.5">
-              <span>🚚</span>
+              <AppIcon name="truck" class="h-4 w-4" />
               <span>{{ $t('chat.chat_tip_2') }}</span>
             </li>
             <li class="flex items-start gap-1.5">
-              <span>⚡</span>
+              <AppIcon name="bolt" class="h-4 w-4" />
               <span>{{ $t('chat.chat_tip_3') }}</span>
             </li>
           </ul>
@@ -167,7 +167,7 @@
                 :alt="activeShopName"
                 class="w-full h-full object-cover"
               >
-              <span v-else>{{ activeShopName ? activeShopName.slice(0, 1) : '💬' }}</span>
+              <span v-else>{{ activeShopName ? activeShopName.slice(0, 1) : '' }}<AppIcon v-if="!activeShopName" name="chat" class="h-4 w-4" /></span>
             </div>
             <div class="min-w-0 flex-1">
               <p class="text-sm font-bold truncate leading-tight">{{ activeShopName || $t('chat.widget_title') }}</p>
