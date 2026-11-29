@@ -52,8 +52,8 @@
 
       <!-- Shop-shaped placeholders in the same grid the shops will fill -->
       <div v-if="loading && !shops.length" class="flex gap-2 overflow-hidden" role="status" aria-live="polite">
-        <div v-for="n in 4" :key="n" class="panel shrink-0 w-24 sm:w-28 px-2 py-2.5 flex flex-col items-center gap-1.5" aria-hidden="true">
-          <div class="skeleton !rounded-full w-9 h-9" />
+        <div v-for="n in 4" :key="n" class="panel shrink-0 w-[calc((100%-1.5rem)/4)] px-1.5 py-2 flex flex-col items-center gap-1" aria-hidden="true">
+          <div class="skeleton !rounded-full w-8 h-8" />
           <div class="skeleton h-3.5 w-3/4" />
         </div>
         <span class="sr-only">{{ $t('common.loading') }}</span>
@@ -64,7 +64,7 @@
         v-else
         :class="
           shopGrid
-            ? 'grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2'
+            ? 'grid grid-cols-4 gap-2'
             : 'flex gap-2 overflow-x-auto snap-x scrollbar-none pb-1'
         "
       >
@@ -73,15 +73,16 @@
           :key="s.shopId"
           :to="`/shop/${s.slug}`"
           :class="[
-            'panel px-2 py-2.5 flex flex-col items-center text-center gap-1.5 hover:border-primary transition-colors',
-            shopGrid ? 'w-full min-w-0' : 'shrink-0 w-24 sm:w-28 snap-start',
+            'panel px-1.5 py-2 flex flex-col items-center text-center gap-1 hover:border-primary transition-colors',
+            shopGrid ? 'w-full min-w-0' : 'shrink-0 w-[calc((100%-1.5rem)/4)] snap-start',
           ]"
         >
-          <span class="w-9 h-9 rounded-full bg-primary-soft text-primary-ink flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border border-line">
+          <span class="w-8 h-8 rounded-full bg-primary-soft text-primary-ink flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border border-line">
             <img v-if="s.logoUrl" :src="resolveUrl(s.logoUrl) || undefined" alt="" class="w-full h-full object-cover" loading="lazy">
             <span v-else>{{ s.name.slice(0, 1) }}</span>
           </span>
-          <p class="text-xs sm:text-sm font-semibold text-ink truncate w-full">{{ s.name }}</p>
+          <!-- One line; a long name ends in an ellipsis (full name on hover / long-press) -->
+          <p class="text-[11px] leading-[15px] sm:text-xs sm:leading-[15px] font-semibold text-ink truncate w-full" :title="s.name">{{ s.name }}</p>
           <!-- Stars only once some shop has reviews (then every card keeps the line, so heights stay even) -->
           <p v-if="anyRated" class="h-4 text-[11px] text-ink-muted inline-flex items-center gap-0.5 tnum">
             <template v-if="s.rating?.count"><AppIcon name="star" class="h-3 w-3 text-amber-400" />{{ s.rating.average?.toFixed(1) }} ({{ s.rating.count }})</template>
@@ -135,8 +136,8 @@ const loading = ref(true);
 const error = ref('');
 const picked = ref<ProductGroup | null>(null);
 
-// "See all" only when the row holds more than a phone shows at once.
-const FEW_SHOPS = 3;
+// "See all" only when the row holds more than fit at once (4, like the tiles above).
+const FEW_SHOPS = 4;
 const anyRated = computed(() => filteredShops.value.some((x) => (x.rating?.count ?? 0) > 0));
 // One narrow card size everywhere: a sideways row by default (3 shops or 300 look the same), a grid for "see all" and search.
 const shopGrid = computed(() => showAllShops.value || !!search.value.trim());
