@@ -1,6 +1,6 @@
 <template>
   <!-- Phones: a small bar above the bottom menu offering to put the shop on the home screen -->
-  <div v-if="ready && visible" class="md:hidden fixed inset-x-3 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-40 panel shadow-lg px-3 py-2.5 flex items-center gap-3">
+  <div v-if="ready && visible" class="md:hidden fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 panel shadow-lg px-3 py-2.5 flex items-center gap-3">
     <img src="/icon-192.png" alt="" class="h-9 w-9 rounded-lg shrink-0">
     <div class="flex-1 min-w-0">
       <p class="text-sm font-semibold">{{ $t('pwa.title') }}</p>

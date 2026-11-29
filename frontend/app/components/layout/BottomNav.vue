@@ -1,7 +1,7 @@
 <template>
   <nav
     v-if="!hideBottomNav"
-    class="md:hidden fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-40 rounded-2xl border border-line bg-surface/95 backdrop-blur shadow-lg overflow-hidden"
+    class="md:hidden fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 backdrop-blur shadow-[0_-4px_16px_rgb(0_0_0/0.06)] pb-[env(safe-area-inset-bottom)] overflow-hidden"
     :aria-label="$t('bottomNav.label')"
   >
     <div class="relative grid grid-cols-5 h-16 max-w-screen-md mx-auto">
