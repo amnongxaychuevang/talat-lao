@@ -5,6 +5,7 @@ import { audit, requireShopId } from '../../../interfaces/controllers/http';
 import geminiReply from '../application/GeminiReplyService';
 import fbGraph, { type FacebookManagedPage } from '../application/FacebookGraphService';
 import facebookLiveCf from '../application/FacebookLiveCfService';
+import { answerComment } from '../application/FacebookCommentHandler';
 
 interface OAuthPageSession {
   shopId: number;
@@ -141,43 +142,21 @@ export class FacebookController {
       }
     }
 
-    // 2. Page post & Live video comments (feed changes)
+    // 2. Page post & Live video comments (feed changes). The comment poller answers the same comments
+    //    while the app is not Live (Facebook sends comment webhooks only to Live apps); each is answered once.
     if (Array.isArray(entry.changes)) {
       for (const change of entry.changes) {
         const val = change?.value;
         if (change?.field !== 'feed' || val?.item !== 'comment' || val?.verb !== 'add') continue;
         const fromId = String(val?.from?.id || '');
-        const fromName = String(val?.from?.name || '').trim() || null;
         const commentId = String(val?.comment_id || '');
         const message = String(val?.message || '').trim();
-        if (!commentId || !message || fromId === pageId) continue;
-
-        const cfResult = await facebookLiveCf.tryHandleCf({
-          shopId: shop.shopId,
-          message,
-          senderId: fromId || commentId,
-          senderName: fromName,
-          channel: 'comment',
-        });
-        if (cfResult.matched) {
-          if (cfResult.commentReply) {
-            await fbGraph.replyToComment(shop.fbAccessToken, commentId, cfResult.commentReply);
-          }
-          if (cfResult.inboxReply) {
-            await fbGraph.sendPrivateReply(shop.fbAccessToken, pageId, commentId, cfResult.inboxReply);
-          }
-          continue;
-        }
-
-        const reply = await geminiReply.generateReply({
-          shopId: shop.shopId,
-          senderKey: `${shop.shopId}:comment:${fromId || commentId}`,
-          customerMessage: message,
-          channel: 'comment',
-          saveMemory: false,
-        });
-        await fbGraph.replyToComment(shop.fbAccessToken, commentId, reply);
-        await fbGraph.sendPrivateReply(shop.fbAccessToken, pageId, commentId, reply);
+        if (!commentId || !message || !fromId || fromId === pageId) continue;
+        await answerComment(
+          { shopId: shop.shopId, fbPageId: pageId, fbAccessToken: shop.fbAccessToken },
+          { commentId, message, fromId, fromName: String(val?.from?.name || '').trim() || null },
+          'webhook',
+        );
       }
     }
   }

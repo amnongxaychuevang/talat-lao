@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import type { FetchedComment } from '../../../domain/facebookComments';
 
 const GRAPH_BASE = 'https://graph.facebook.com/v21.0';
 const OAUTH_DIALOG_BASE = 'https://www.facebook.com/v21.0/dialog/oauth';
@@ -133,6 +134,25 @@ export class FacebookGraphService {
       const msg = await res.text().catch(() => '');
       console.error('Facebook sendMessengerText failed:', res.status, msg);
     }
+  }
+
+  /**
+   * Top-level comments on the page's latest posts (Lives included), newest first per post.
+   * Used by the comment poller: Facebook sends comment webhooks only to Live apps.
+   */
+  async recentComments(pageAccessToken: string, pageId: string, posts: number): Promise<FetchedComment[]> {
+    const fields = 'id,comments.order(reverse_chronological).filter(toplevel).limit(25){id,created_time,message,from}';
+    const url = `${GRAPH_BASE}/${encodeURIComponent(pageId)}/feed?fields=${encodeURIComponent(fields)}&limit=${posts}&access_token=${encodeURIComponent(pageAccessToken)}`;
+    const res = await fetch(url);
+    const body = (await res.json().catch(() => ({}))) as any;
+    if (!res.ok || body?.error) throw new Error(`Facebook feed read failed: ${body?.error?.message ?? res.status}`);
+    const out: FetchedComment[] = [];
+    for (const post of body?.data ?? []) {
+      for (const c of post?.comments?.data ?? []) {
+        out.push({ id: String(c.id), message: c.message ?? null, createdTime: String(c.created_time), fromId: c.from?.id ?? null, fromName: c.from?.name ?? null });
+      }
+    }
+    return out;
   }
 
   async replyToComment(pageAccessToken: string, commentId: string, message: string) {

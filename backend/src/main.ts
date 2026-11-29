@@ -10,6 +10,7 @@ import { startUnpaidOrderJob } from './infrastructure/jobs/cancelUnpaidOrders';
 import { startStockAlertJob } from './infrastructure/jobs/stockAlerts';
 import { startCartReminderJob } from './infrastructure/jobs/cartReminders';
 import { startReviewInviteJob } from './infrastructure/jobs/reviewInvites';
+import { startFacebookCommentJob } from './infrastructure/jobs/facebookComments';
 
 process.on('unhandledRejection', (reason: any) => {
   console.error('Unhandled promise rejection:', reason);
@@ -35,6 +36,7 @@ server.listen(PORT, async () => {
   // A forgotten cart (signed-in customer, a day untouched) gets one reminder.
   startCartReminderJob();
   startReviewInviteJob();
+  startFacebookCommentJob();
   // Fixed errors not seen for 90 days are dropped.
   errorLogRepository.removeOldResolved(90).catch((err) => console.error('Error log clean-up failed:', err));
   console.log(`Server is running on port ${PORT}`);

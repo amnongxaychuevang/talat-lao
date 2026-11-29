@@ -1636,3 +1636,15 @@ model ProductQuestion {
   @@index([shopId, answeredAt])
   @@map("product_questions")
 }
+
+// Facebook comments already answered (CF or AI), from the webhook or the comment poller: each comment once.
+model FbHandledComment {
+  commentId String   @id @map("comment_id") @db.VarChar(100)
+  shopId    Int      @map("shop_id")
+  // webhook | poll: which path saw it first
+  source    String   @db.VarChar(10)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("fb_handled_comments")
+}

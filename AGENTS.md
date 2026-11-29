@@ -146,6 +146,10 @@ frontend/app/
   max 10 questions per account per day. Delivered bills of signed-in customers get one review invitation
   (push + e-mail) 3–30 days after shipping (`orders.review_invited_at`, job `review_invites`); bills shipped before
   the feature were marked as invited by the migration.
+* **Facebook comments**: Facebook sends comment (feed) webhooks only to Live apps, so the job `facebook_comments`
+  also reads the latest posts of every connected page every 20 s (`domain/facebookComments.ts`). Webhook and poller
+  share `FacebookCommentHandler.answerComment`, which claims the comment in `fb_handled_comments` first: each comment
+  is answered once. Messenger chats come by webhook only.
 * UI: icons only (`AppIcon`), no emoji except inside WhatsApp message texts. A scroll box (`overflow-x-auto`) holding
   `sr-only` text must be `relative`, or the hidden text escapes it and widens the phone viewport.
 * Not built (on purpose): courier APIs (wait for real customers), automatic WhatsApp messages (paid Meta API; staff
