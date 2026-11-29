@@ -436,11 +436,11 @@ class ProductController {
     }
   }
 
-  // Brands in use, for the filters. Empty when the shop does not use brands, and the filter stays hidden.
+  // Brands in use, for the filters (optionally within one category). Empty = the filter stays hidden.
   async brands(req: any, res: any, next: any) {
     try {
       const staff = isSalesDesk(req.user);
-      res.json({ success: true, data: { brands: await productRepository.brands({ includeInactive: staff, shopId: staff ? shopIdOf(req) : undefined }) } });
+      res.json({ success: true, data: { brands: await productRepository.brands({ includeInactive: staff, shopId: staff ? shopIdOf(req) : undefined, categoryId: req.query.categoryId ? idParam(req.query.categoryId) : undefined }) } });
     } catch (error) {
       next(error);
     }

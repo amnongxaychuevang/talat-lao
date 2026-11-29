@@ -79,8 +79,9 @@
         </template>
       </div>
 
-      <!-- Brands: only for shops whose products have one -->
-      <div v-if="brands.length" class="flex gap-2 overflow-x-auto scrollbar-none pb-1 mt-2" :aria-label="$t('product.brand')">
+      <!-- Brands: inside a chosen category only, and only when there is a choice (2+ brands) -->
+      <div v-if="showBrands" class="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 mt-2" :aria-label="$t('product.brand')">
+        <span class="text-xs font-semibold text-ink-muted shrink-0">{{ $t('product.brand') }}:</span>
         <button type="button" :class="chip(!brand, true)" @click="pickBrand(undefined)">{{ $t('product.all_brands') }}</button>
         <button v-for="b in brands" :key="b" type="button" :class="chip(brand === b, true)" @click="pickBrand(b)">{{ b }}</button>
       </div>
@@ -387,8 +388,15 @@ const chip = (active: boolean, small = false) => [
 ];
 
 const pickCategory = (id: number | undefined) => {
-  router.push({ query: { ...route.query, category: id || undefined } });
+  // Brands belong to a category: a new category starts without one.
+  router.push({ query: { ...route.query, category: id || undefined, brand: undefined } });
 };
+
+// The brands of the chosen category (none on the plain shop front).
+const showBrands = computed(() => !!categoryId.value && (brands.value.length >= 2 || !!brand.value));
+watch(categoryId, async (id) => {
+  brands.value = id ? await catalogRepository.getBrands(id).catch(() => []) : [];
+});
 
 const pickBrand = (b: string | undefined) => {
   router.push({ query: { ...route.query, brand: b || undefined } });
@@ -500,7 +508,7 @@ onMounted(async () => {
   const [loadedCategories, loadedBest, loadedBrands, loadedPromos] = await Promise.allSettled([
     catalogRepository.getCategories(),
     catalogRepository.getBestSellers(BEST_SELLER_COUNT),
-    catalogRepository.getBrands(),
+    categoryId.value ? catalogRepository.getBrands(categoryId.value) : Promise.resolve([] as string[]),
     catalogRepository.getProductGroups({ onSale: true, limit: 10 }),
     load(),
   ]);

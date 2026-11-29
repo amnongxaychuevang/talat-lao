@@ -216,9 +216,15 @@ class ProductRepository {
   }
 
   /** Brands in use, A–Z: on sale only for the shop filter, all for the back office. Empty when the shop uses none. */
-  async brands({ includeInactive = false, shopId }: { includeInactive?: boolean; shopId?: number } = {}) {
+  async brands({ includeInactive = false, shopId, categoryId }: { includeInactive?: boolean; shopId?: number; categoryId?: number } = {}) {
     const rows = await prisma.product.findMany({
-      where: { brand: { not: null }, ...(includeInactive ? {} : { isActive: true }), ...(shopId ? { shopId } : {}) },
+      where: {
+        brand: { not: null },
+        // Shoppers: only what they can buy (active products of open shops).
+        ...(includeInactive ? {} : { isActive: true, shop: openShopWhere() }),
+        ...(shopId ? { shopId } : {}),
+        ...(categoryId ? { categoryId } : {}),
+      },
       select: { brand: true },
       distinct: ['brand'],
       orderBy: { brand: 'asc' },

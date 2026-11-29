@@ -34,8 +34,8 @@ export const catalogRepository = {
   },
 
   /** Brands in use, A–Z; empty when the shop uses none (then no brand filter is shown). */
-  async getBrands() {
-    const res = await useApiClient()<ApiResponse<{ brands: string[] }>>(API_ENDPOINTS.products.brands);
+  async getBrands(categoryId?: number) {
+    const res = await useApiClient()<ApiResponse<{ brands: string[] }>>(withQuery(API_ENDPOINTS.products.brands, { categoryId }));
     return res.data.brands;
   },
 
