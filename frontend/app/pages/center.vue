@@ -3,28 +3,28 @@
     <PageHeader :title="$t('center.title')" :subtitle="$t('center.subtitle')" />
 
     <!-- Quick actions -->
-    <div class="grid grid-cols-4 gap-2 sm:gap-3">
-      <NuxtLink to="/track" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
-        <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
-          <AppIcon name="truck" class="h-5 w-5" />
+    <div class="grid grid-cols-4 gap-2">
+      <NuxtLink to="/track" class="panel px-1.5 py-2 flex flex-col items-center justify-start gap-1 text-center hover:border-primary transition-colors">
+        <span class="w-8 h-8 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
+          <AppIcon name="truck" class="h-4 w-4" />
         </span>
         <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.track_order') }}</span>
       </NuxtLink>
-      <NuxtLink :to="authStore.isAuthenticated ? '/account/orders' : '/login'" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
-        <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
-          <AppIcon name="receipt" class="h-5 w-5" />
+      <NuxtLink :to="authStore.isAuthenticated ? '/account/orders' : '/login'" class="panel px-1.5 py-2 flex flex-col items-center justify-start gap-1 text-center hover:border-primary transition-colors">
+        <span class="w-8 h-8 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
+          <AppIcon name="receipt" class="h-4 w-4" />
         </span>
         <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.my_orders') }}</span>
       </NuxtLink>
-      <NuxtLink to="/sell" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
-        <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
-          <AppIcon name="store" class="h-5 w-5" />
+      <NuxtLink to="/sell" class="panel px-1.5 py-2 flex flex-col items-center justify-start gap-1 text-center hover:border-primary transition-colors">
+        <span class="w-8 h-8 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
+          <AppIcon name="store" class="h-4 w-4" />
         </span>
         <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.open_shop') }}</span>
       </NuxtLink>
-      <NuxtLink :to="authStore.isAuthenticated ? '/account/wishlist' : '/login'" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
-        <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
-          <AppIcon name="heart" class="h-5 w-5" />
+      <NuxtLink :to="authStore.isAuthenticated ? '/account/wishlist' : '/login'" class="panel px-1.5 py-2 flex flex-col items-center justify-start gap-1 text-center hover:border-primary transition-colors">
+        <span class="w-8 h-8 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
+          <AppIcon name="heart" class="h-4 w-4" />
         </span>
         <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.wishlist') }}</span>
       </NuxtLink>
