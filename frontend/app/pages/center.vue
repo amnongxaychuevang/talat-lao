@@ -51,11 +51,10 @@
       </div>
 
       <!-- Shop-shaped placeholders in the same grid the shops will fill -->
-      <div v-if="loading && !shops.length" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3" role="status" aria-live="polite">
-        <div v-for="n in 3" :key="n" class="panel p-3 flex flex-col items-center gap-2" aria-hidden="true">
-          <div class="skeleton !rounded-full w-12 h-12" />
+      <div v-if="loading && !shops.length" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5" role="status" aria-live="polite">
+        <div v-for="n in 3" :key="n" class="panel px-2 py-2.5 flex flex-col items-center gap-1.5" aria-hidden="true">
+          <div class="skeleton !rounded-full w-9 h-9" />
           <div class="skeleton h-3.5 w-3/4" />
-          <div class="skeleton h-3 w-1/2" />
         </div>
         <span class="sr-only">{{ $t('common.loading') }}</span>
       </div>
@@ -65,7 +64,7 @@
         v-else
         :class="
           shopGrid
-            ? 'grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3'
+            ? 'grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5'
             : 'flex gap-2.5 sm:gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-1 -mx-3.5 px-3.5 sm:mx-0 sm:px-0'
         "
       >
@@ -74,16 +73,17 @@
           :key="s.shopId"
           :to="`/shop/${s.slug}`"
           :class="[
-            'panel p-3 flex flex-col items-center text-center gap-2 hover:border-primary transition-colors',
+            'panel px-2 py-2.5 flex flex-col items-center text-center gap-1.5 hover:border-primary transition-colors',
             shopGrid ? 'w-full min-w-0' : 'shrink-0 w-28 sm:w-36 snap-start',
           ]"
         >
-          <span class="w-12 h-12 rounded-full bg-primary-soft text-primary-ink flex items-center justify-center font-bold text-lg shrink-0 overflow-hidden border border-line">
+          <span class="w-9 h-9 rounded-full bg-primary-soft text-primary-ink flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border border-line">
             <img v-if="s.logoUrl" :src="resolveUrl(s.logoUrl) || undefined" alt="" class="w-full h-full object-cover" loading="lazy">
             <span v-else>{{ s.name.slice(0, 1) }}</span>
           </span>
           <p class="text-xs sm:text-sm font-semibold text-ink truncate w-full">{{ s.name }}</p>
-          <p class="h-4 text-[11px] text-ink-muted inline-flex items-center gap-0.5 tnum">
+          <!-- Stars only once some shop has reviews (then every card keeps the line, so heights stay even) -->
+          <p v-if="anyRated" class="h-4 text-[11px] text-ink-muted inline-flex items-center gap-0.5 tnum">
             <template v-if="s.rating?.count"><AppIcon name="star" class="h-3 w-3 text-amber-400" />{{ s.rating.average?.toFixed(1) }} ({{ s.rating.count }})</template>
           </p>
         </NuxtLink>
@@ -137,6 +137,7 @@ const picked = ref<ProductGroup | null>(null);
 
 // Up to this many shops sit in one aligned grid; more become a sideways row (or the grid via "see all").
 const FEW_SHOPS = 4;
+const anyRated = computed(() => filteredShops.value.some((x) => (x.rating?.count ?? 0) > 0));
 const shopGrid = computed(() => showAllShops.value || !!search.value.trim() || filteredShops.value.length <= FEW_SHOPS);
 const filteredShops = computed(() => {
   const q = search.value.trim().toLowerCase();
