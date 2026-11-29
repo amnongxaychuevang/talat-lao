@@ -18,9 +18,12 @@ export class FacebookGraphService {
   getOAuthUrl(redirectUri: string, state: string): string {
     const appId = process.env.FB_APP_ID?.trim();
     if (!appId) throw new Error('FB_APP_ID is not configured');
+    // Messenger replies need pages_messaging; reading comments (Live / posts) needs pages_read_engagement +
+    // pages_read_user_content; answering them under the post needs pages_manage_engagement;
+    // pages_manage_metadata subscribes the app to the page's webhooks.
     const scope =
       process.env.FB_OAUTH_SCOPES?.trim() ||
-      'pages_show_list,pages_messaging,pages_manage_metadata';
+      'pages_show_list,pages_messaging,pages_manage_metadata,pages_read_engagement,pages_read_user_content,pages_manage_engagement';
     const params = new URLSearchParams({
       client_id: appId,
       redirect_uri: redirectUri,
