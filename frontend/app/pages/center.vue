@@ -4,29 +4,29 @@
 
     <!-- Quick actions -->
     <div class="grid grid-cols-4 gap-2 sm:gap-3">
-      <NuxtLink to="/track" class="panel p-3 flex flex-col items-center justify-center gap-1.5 text-center hover:border-primary transition-colors">
+      <NuxtLink to="/track" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
         <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
           <AppIcon name="truck" class="h-5 w-5" />
         </span>
-        <span class="text-xs font-medium text-ink leading-tight">{{ $t('center.track_order') }}</span>
+        <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.track_order') }}</span>
       </NuxtLink>
-      <NuxtLink :to="authStore.isAuthenticated ? '/account/orders' : '/login'" class="panel p-3 flex flex-col items-center justify-center gap-1.5 text-center hover:border-primary transition-colors">
+      <NuxtLink :to="authStore.isAuthenticated ? '/account/orders' : '/login'" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
         <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
           <AppIcon name="receipt" class="h-5 w-5" />
         </span>
-        <span class="text-xs font-medium text-ink leading-tight">{{ $t('center.my_orders') }}</span>
+        <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.my_orders') }}</span>
       </NuxtLink>
-      <NuxtLink to="/sell" class="panel p-3 flex flex-col items-center justify-center gap-1.5 text-center hover:border-primary transition-colors">
+      <NuxtLink to="/sell" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
         <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
           <AppIcon name="store" class="h-5 w-5" />
         </span>
-        <span class="text-xs font-medium text-ink leading-tight">{{ $t('center.open_shop') }}</span>
+        <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.open_shop') }}</span>
       </NuxtLink>
-      <NuxtLink :to="authStore.isAuthenticated ? '/account/wishlist' : '/login'" class="panel p-3 flex flex-col items-center justify-center gap-1.5 text-center hover:border-primary transition-colors">
+      <NuxtLink :to="authStore.isAuthenticated ? '/account/wishlist' : '/login'" class="panel px-1.5 py-3 flex flex-col items-center justify-start gap-1.5 text-center hover:border-primary transition-colors">
         <span class="w-9 h-9 rounded-lg bg-primary-soft text-primary-ink flex items-center justify-center">
           <AppIcon name="heart" class="h-5 w-5" />
         </span>
-        <span class="text-xs font-medium text-ink leading-tight">{{ $t('center.wishlist') }}</span>
+        <span class="w-full text-xs font-medium text-ink leading-tight whitespace-nowrap truncate">{{ $t('center.wishlist') }}</span>
       </NuxtLink>
     </div>
 
@@ -38,10 +38,10 @@
       <div class="flex items-baseline justify-between gap-2 mb-3">
         <div class="flex items-baseline gap-2 min-w-0">
           <h2 class="text-base sm:text-lg font-bold text-ink truncate">{{ $t('center.shops_title') }}</h2>
-          <span class="text-xs text-ink-subtle tnum shrink-0">{{ $t('center.shops_count', { count: filteredShops.length }) }}</span>
+          <span v-if="!loading" class="text-xs text-ink-subtle tnum shrink-0">{{ $t('center.shops_count', { count: filteredShops.length }) }}</span>
         </div>
         <button
-          v-if="!search.trim() && filteredShops.length > 2"
+          v-if="!search.trim() && filteredShops.length > FEW_SHOPS"
           type="button"
           class="text-xs font-semibold text-primary-ink hover:underline shrink-0"
           @click="showAllShops = !showAllShops"
@@ -50,14 +50,22 @@
         </button>
       </div>
 
-      <ProductGridSkeleton v-if="loading && !shops.length" :count="6" />
+      <!-- Shop-shaped placeholders in the same grid the shops will fill -->
+      <div v-if="loading && !shops.length" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3" role="status" aria-live="polite">
+        <div v-for="n in 3" :key="n" class="panel p-3 flex flex-col items-center gap-2" aria-hidden="true">
+          <div class="skeleton !rounded-full w-12 h-12" />
+          <div class="skeleton h-3.5 w-3/4" />
+          <div class="skeleton h-3 w-1/2" />
+        </div>
+        <span class="sr-only">{{ $t('common.loading') }}</span>
+      </div>
       <ErrorState v-else-if="error" class="panel" :message="error" retry @retry="load" />
       <EmptyState v-else-if="!filteredShops.length" class="panel" icon="store" :message="$t('center.no_shops')" />
       <div
         v-else
         :class="
-          showAllShops || search.trim()
-            ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3'
+          shopGrid
+            ? 'grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 sm:gap-3'
             : 'flex gap-2.5 sm:gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-none pb-1 -mx-3.5 px-3.5 sm:mx-0 sm:px-0'
         "
       >
@@ -67,7 +75,7 @@
           :to="`/shop/${s.slug}`"
           :class="[
             'panel p-3 flex flex-col items-center text-center gap-2 hover:border-primary transition-colors',
-            showAllShops || search.trim() ? 'w-full' : 'shrink-0 w-28 sm:w-36 snap-start',
+            shopGrid ? 'w-full min-w-0' : 'shrink-0 w-28 sm:w-36 snap-start',
           ]"
         >
           <span class="w-12 h-12 rounded-full bg-primary-soft text-primary-ink flex items-center justify-center font-bold text-lg shrink-0 overflow-hidden border border-line">
@@ -75,12 +83,19 @@
             <span v-else>{{ s.name.slice(0, 1) }}</span>
           </span>
           <p class="text-xs sm:text-sm font-semibold text-ink truncate w-full">{{ s.name }}</p>
+          <p class="h-4 text-[11px] text-ink-muted inline-flex items-center gap-0.5 tnum">
+            <template v-if="s.rating?.count"><AppIcon name="star" class="h-3 w-3 text-amber-400" />{{ s.rating.average?.toFixed(1) }} ({{ s.rating.count }})</template>
+          </p>
         </NuxtLink>
       </div>
     </section>
 
-    <!-- Trending / Best Sellers -->
-    <section v-if="filteredBestSellers.length" :aria-label="$t('center.trending_title')">
+    <!-- Trending / Best Sellers (card placeholders while the first load runs) -->
+    <section v-if="loading && !shops.length" :aria-label="$t('center.trending_title')">
+      <div class="skeleton h-5 w-32 mb-3" />
+      <ProductGridSkeleton :count="6" />
+    </section>
+    <section v-else-if="filteredBestSellers.length" :aria-label="$t('center.trending_title')">
       <div class="flex items-baseline justify-between mb-3">
         <h2 class="text-base sm:text-lg font-bold text-ink">{{ $t('center.trending_title') }}</h2>
         <NuxtLink to="/" class="text-xs font-semibold text-primary-ink hover:underline">
@@ -115,10 +130,14 @@ const shops = ref<ShopSummary[]>([]);
 const bestSellers = ref<RankedProductGroup[]>([]);
 const search = ref('');
 const showAllShops = ref(false);
-const loading = ref(false);
+// True from the start: the first paint shows placeholders, never a flash of "no shops".
+const loading = ref(true);
 const error = ref('');
 const picked = ref<ProductGroup | null>(null);
 
+// Up to this many shops sit in one aligned grid; more become a sideways row (or the grid via "see all").
+const FEW_SHOPS = 4;
+const shopGrid = computed(() => showAllShops.value || !!search.value.trim() || filteredShops.value.length <= FEW_SHOPS);
 const filteredShops = computed(() => {
   const q = search.value.trim().toLowerCase();
   if (!q) return shops.value;
