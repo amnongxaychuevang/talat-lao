@@ -25,7 +25,7 @@ class StockAdjustmentController {
     try {
       const role = effectiveRole(req.user) ?? req.user.role;
       const { row, applied } = await createAdjustmentUseCase.execute(
-        { lines: req.body.items, reason: req.body.reason, note: req.body.note, shopId: requireShopId(req) } as any,
+        { lines: req.body.items, reason: req.body.reason, note: req.body.note, shopId: requireShopId(req) },
         { userId: req.user.userId, isAdmin: isAdmin(req.user) },
       );
       if (applied) audit(req, 'approve', 'stock_adjustment', row.adjustmentId, { totalValue: Number(row.totalValue) });

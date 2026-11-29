@@ -38,7 +38,7 @@ class StockImportController {
     try {
       const admin = isAdmin(req.user);
       const role = effectiveRole(req.user) ?? req.user.role;
-      let row = await saveImportUseCase.create({ lines: req.body.items, note: req.body.note, supplierId: req.body.supplierId ?? null, shopId: requireShopId(req) } as any, { userId: req.user.userId, canSetCost: admin });
+      let row = await saveImportUseCase.create({ lines: req.body.items, note: req.body.note, supplierId: req.body.supplierId ?? null, shopId: requireShopId(req) }, { userId: req.user.userId, canSetCost: admin });
       audit(req, 'create', 'stock_import', row.importId, { importNo: row.importNo });
       if (admin && req.body.approveNow) {
         row = await reviewImportUseCase.approve(row.importId, req.user.userId);

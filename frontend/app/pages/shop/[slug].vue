@@ -22,6 +22,9 @@
             </div>
             <div class="min-w-0">
               <h1 class="text-base sm:text-xl font-bold text-ink truncate">{{ shop.name }}</h1>
+              <p v-if="shop.rating?.count" class="text-xs text-ink-muted inline-flex items-center gap-1">
+                <AppIcon name="star" class="h-3.5 w-3.5 text-amber-400" /><span class="font-semibold text-ink tnum">{{ shop.rating.average?.toFixed(1) }}</span> ({{ $t('reviews.count', { count: shop.rating.count }) }})
+              </p>
               <p v-if="shop.phone || shop.province" class="text-xs text-ink-muted mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
                 <span v-if="shop.phone" class="tnum">{{ shop.phone }}</span>
                 <span v-if="shop.province">{{ [shop.district, shop.province].filter(Boolean).join(', ') }}</span>
@@ -47,6 +50,8 @@
       </section>
 
       <!-- Shop Categories -->
+      <ShopLives :shop-id="shop.shopId" />
+
       <section v-if="categories.length" :aria-label="$t('shop.categories')">
         <div class="flex gap-2 overflow-x-auto scrollbar-none pb-1">
           <button type="button" :class="chip(!categoryId)" @click="categoryId = undefined">{{ $t('shop.all_categories') }}</button>
@@ -78,12 +83,16 @@
         <button v-if="!loading" type="button" class="btn-secondary hidden md:inline-flex" @click="loadMore">{{ $t('shop.load_more') }}</button>
       </div>
 
+      <ShopReviewsList :shop-id="shop.shopId" />
+
       <QtyModal :group="picked" :start-id="null" @close="picked = null" />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import ShopReviewsList from '../../components/shop/ShopReviewsList.vue';
+import ShopLives from '../../components/shop/ShopLives.vue';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import ProductCard from '../../components/shop/ProductCard.vue';

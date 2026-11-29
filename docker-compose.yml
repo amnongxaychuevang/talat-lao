@@ -1,19 +1,22 @@
-# Production stack: MySQL + API + Nuxt. Ports listen on 127.0.0.1 only; the host's
-# nginx (deploy/nginx.conf) serves HTTPS and proxies to them.
-#   cp .env.example .env   # fill in every value
+# TalatLao on its OWN server (for real use): MySQL + API + Nuxt. Ports listen on 127.0.0.1 only;
+# the host's nginx (deploy/nginx-talatlao.conf) serves HTTPS and proxies to them.
+#   cp deploy/talatlao.env.example .env   # fill in every value (DB_MODE=compose)
 #   docker compose up -d --build
-name: super-ecommerce
+# The trial on the shared VPS uses docker-compose.shared.yml instead. Container and volume names are
+# the same in both, so moving from one to the other is: back up there, restore here (DEPLOY_TALATLAO.md).
+name: talatlao
 
 services:
   db:
     image: mysql:8.4
+    container_name: talatlao-db
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: super_ecommerce
-      MYSQL_USER: shop
+      MYSQL_DATABASE: talatlao
+      MYSQL_USER: talatlao
       MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD in .env}
-      TZ: Asia/Bangkok
+      TZ: Asia/Vientiane
     command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
       - db_data:/var/lib/mysql
@@ -25,6 +28,7 @@ services:
 
   backend:
     build: ./backend
+    container_name: talatlao-api
     restart: unless-stopped
     depends_on:
       db:
@@ -32,14 +36,25 @@ services:
     environment:
       NODE_ENV: production
       PORT: 4000
-      DATABASE_URL: mysql://shop:${DB_PASSWORD}@db:3306/super_ecommerce
+      TZ: Asia/Vientiane
+      DATABASE_URL: mysql://talatlao:${DB_PASSWORD}@db:3306/talatlao?charset=utf8mb4
       JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      # Encrypts two-step sign-in keys. Set once and never change (changing it turns 2FA off for everyone).
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env}
       JWT_EXPIRES_IN: 15m
       CORS_ORIGIN: ${PUBLIC_URL:?set PUBLIC_URL in .env}
-      # One proxy (nginx) in front: the real client IP reaches rate limits and the audit log.
+      PUBLIC_URL: ${PUBLIC_URL}
+      # One proxy (nginx) in front: the real client IP reaches rate limits, the audit and sign-in logs.
       TRUST_PROXY: "1"
       ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      FB_APP_ID: ${FB_APP_ID:-}
+      FB_LOGIN_APP_ID: ${FB_LOGIN_APP_ID:-${FB_APP_ID:-}}
+      FB_APP_SECRET: ${FB_APP_SECRET:-}
+      FB_VERIFY_TOKEN: ${FB_VERIFY_TOKEN:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
       VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
       VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
       VAPID_SUBJECT: ${VAPID_SUBJECT:-}
@@ -49,26 +64,28 @@ services:
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-}
       ALERT_EMAIL: ${ALERT_EMAIL:-}
-      PUBLIC_URL: ${PUBLIC_URL}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     volumes:
+      # Product photos (public), payment slips and shop ID documents (private): kept on this server.
       - storage:/app/storage
     ports:
-      - "127.0.0.1:${BACKEND_PORT:-4000}:4000"
+      - "127.0.0.1:${BACKEND_PORT:-6001}:4000"
 
   frontend:
     build: ./frontend
+    container_name: talatlao-web
     restart: unless-stopped
     depends_on:
       - backend
     environment:
+      NODE_ENV: production
       NUXT_PUBLIC_API_BASE_URL: ${PUBLIC_URL}/api
-      NUXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       NUXT_PUBLIC_SITE_URL: ${PUBLIC_URL}
+      NUXT_PUBLIC_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      NUXT_PUBLIC_FACEBOOK_APP_ID: ${FB_LOGIN_APP_ID:-${FB_APP_ID:-}}
       # Page rendering on the server talks to the API inside Docker, not over the internet.
       NUXT_API_BASE_URL_SERVER: http://backend:4000/api
     ports:
-      - "127.0.0.1:${FRONTEND_PORT:-3000}:3000"
+      - "127.0.0.1:${FRONTEND_PORT:-6000}:3000"
 
 volumes:
   db_data:

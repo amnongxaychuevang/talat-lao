@@ -5,7 +5,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit, { ipKeyGenerator } from 'express-rate-limit';
-import jwt from 'jsonwebtoken';
+import { decodeAccessToken } from './application/use-cases/auth/tokens';
 
 import expressRouter from './infrastructure/web/ExpressRouter';
 import ErrorHandler from './interfaces/middlewares/ErrorHandler';
@@ -48,7 +48,7 @@ const tokenUserId = (req: any): number | null => {
   let userId: number | null = null;
   if (typeof header === 'string' && header.startsWith('Bearer ')) {
     try {
-      userId = (jwt.verify(header.slice(7), process.env.JWT_SECRET as string) as { userId?: number }).userId ?? null;
+      userId = decodeAccessToken(header.slice(7))?.userId ?? null;
     } catch { /* expired or invalid: treated as anonymous */ }
   }
   req._rateLimitUser = userId;

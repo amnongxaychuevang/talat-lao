@@ -7,6 +7,7 @@ import userRepository from '../../infrastructure/repositories/UserRepository';
 import couponRepository from '../../infrastructure/repositories/CouponRepository';
 import slipVerifier from '../../infrastructure/payments/SlipVerifier';
 import { saveSlip, removeSlip, sha256, slipPath } from '../../infrastructure/storage/FileStorage';
+import dealRepository from '../../modules/sales/infrastructure/PrismaDealRepository';
 import CreateOrderUseCase from '../../application/use-cases/orders/CreateOrderUseCase';
 import CreatePosOrderUseCase from '../../application/use-cases/orders/CreatePosOrderUseCase';
 import UpdateBillUseCase from '../../application/use-cases/orders/UpdateBillUseCase';
@@ -25,7 +26,7 @@ import CreateReturnUseCase from '../../application/use-cases/orders/CreateReturn
 import CollectCodUseCase from '../../application/use-cases/orders/CollectCodUseCase';
 import returnRepository from '../../infrastructure/repositories/ReturnRepository';
 
-const createOrderUseCase = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository, couponRepository, loyaltyRepository);
+const createOrderUseCase = new CreateOrderUseCase(orderRepository, pricingRepository, shippingRepository, couponRepository, loyaltyRepository, dealRepository);
 const createPosOrderUseCase = new CreatePosOrderUseCase(orderRepository, pricingRepository, shippingRepository, userRepository);
 const updateBillUseCase = new UpdateBillUseCase(orderRepository, pricingRepository, shippingRepository);
 const cancelOwnOrderUseCase = new CancelOwnOrderUseCase(orderRepository);
@@ -35,13 +36,31 @@ const collectCodUseCase = new CollectCodUseCase(orderRepository);
 const deleteOrderUseCase = new DeleteOrderUseCase(orderRepository);
 const submitSlipUseCase = new SubmitSlipUseCase(orderRepository, slipVerifier, { saveSlip, removeSlip, sha256 });
 
+/**
+ * The caller's role over one bill. Staff rights apply only to bills of the shop they work in
+ * (the platform admin: every shop). Anywhere else a shop owner or employee is just a customer, so
+ * their own purchase from another shop is theirs to see, but never theirs to manage.
+ */
+function roleOverOrder(req: any, order: { shopId: number }): string {
+  if (req.user?.role === ROLES.admin) return ROLES.admin;
+  const eff = effectiveRole(req.user) ?? ROLES.customer;
+  return eff !== ROLES.customer && order.shopId === req.user?.shopId ? eff : ROLES.customer;
+}
+
 // Someone else's bill answers "not found", so its existence is not given away.
+// Sets req.orderRole: how this caller may see the bill (presenters use it).
 async function visibleOrder(req: any) {
   const order = await orderRepository.getById(idParam(req.params.id));
-  const eff = effectiveRole(req.user);
-  if (!canSeeOrder(order as any, { ...req.user, role: eff })) throw notFound('Order not found');
-  const sid = shopIdOf(req);
-  if (sid && eff !== ROLES.customer && order.shopId !== sid) throw notFound('Order not found');
+  const role = roleOverOrder(req, order);
+  if (!canSeeOrder(order as any, { ...req.user, role })) throw notFound('Order not found');
+  req.orderRole = role;
+  return order;
+}
+
+/** A bill the caller manages as staff of its shop (edit, status, returns, slips, delete). */
+async function staffOrder(req: any) {
+  const order = await visibleOrder(req);
+  if (req.orderRole === ROLES.customer) throw notFound('Order not found');
   return order;
 }
 
@@ -54,11 +73,16 @@ async function guestOrder(orderNo: string, phone: string) {
 class OrderController {
   async create(req: any, res: any, next: any) {
     try {
-      const order = await createOrderUseCase.execute(viewer(req), req.body);
+      // One bill per shop in the cart, all placed together (see CreateOrderUseCase).
+      const orders = await createOrderUseCase.execute(viewer(req), req.body);
       if (req.user?.role === ROLES.customer) void cartRepository.clear(req.user.userId).catch(() => undefined);
-      audit(req, 'create', 'order', order.orderId, { orderNo: order.orderNo, total: Number(order.totalAmount) });
-      orderChanged(null, order);
-      res.status(201).json({ success: true, data: { order: presentOrder(order, req.user?.role ?? ROLES.customer) } });
+      for (const order of orders) {
+        audit(req, 'create', 'order', order.orderId, { orderNo: order.orderNo, total: Number(order.totalAmount), shopId: order.shopId, bills: orders.length });
+        orderChanged(null, order);
+      }
+      // A customer's own bills are shown as a customer, whatever shop they also work in.
+      const views = orders.map((o) => presentOrder(o, ROLES.customer));
+      res.status(201).json({ success: true, data: { order: views[0], orders: views } });
     } catch (error) {
       next(error);
     }
@@ -69,7 +93,7 @@ class OrderController {
       const order = await createPosOrderUseCase.execute(viewer(req), req.body);
       audit(req, 'create', 'order', order.orderId, { orderNo: order.orderNo, channel: 'staff', total: Number(order.totalAmount) });
       orderChanged(null, order);
-      res.status(201).json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+      res.status(201).json({ success: true, data: { order: presentOrder(order, roleOverOrder(req, order)) } });
     } catch (error) {
       next(error);
     }
@@ -163,7 +187,7 @@ class OrderController {
   async get(req: any, res: any, next: any) {
     try {
       const order = await visibleOrder(req);
-      res.json({ success: true, data: { order: presentOrder(order, req.user.role, req.user.userId) } });
+      res.json({ success: true, data: { order: presentOrder(order, req.orderRole, req.user.userId) } });
     } catch (error) {
       next(error);
     }
@@ -171,7 +195,7 @@ class OrderController {
 
   async updateBill(req: any, res: any, next: any) {
     try {
-      const before = await visibleOrder(req);
+      const before = await staffOrder(req);
       const orderId = before.orderId;
       const order = await updateBillUseCase.execute(orderId, viewer(req), req.body);
       audit(req, 'update', 'order', orderId, {
@@ -179,7 +203,7 @@ class OrderController {
         changes: req.body,
       });
       orderChanged(before, order);
-      res.json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+      res.json({ success: true, data: { order: presentOrder(order, req.orderRole) } });
     } catch (error) {
       next(error);
     }
@@ -188,12 +212,12 @@ class OrderController {
   /** Admin: the courier paid the shop the cash it collected for this delivered COD parcel. */
   async collectCod(req: any, res: any, next: any) {
     try {
-      const before = await visibleOrder(req);
+      const before = await staffOrder(req);
       const orderId = before.orderId;
       const order = await collectCodUseCase.execute(orderId);
       audit(req, 'update', 'order', orderId, { codCollected: Number(order.totalAmount) });
       orderChanged(before, order);
-      res.json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+      res.json({ success: true, data: { order: presentOrder(order, req.orderRole) } });
     } catch (error) {
       next(error);
     }
@@ -202,7 +226,7 @@ class OrderController {
   /** Goods back after delivery (admin): restock or write off per line, refund recorded. */
   async createReturn(req: any, res: any, next: any) {
     try {
-      const existing = await visibleOrder(req);
+      const existing = await staffOrder(req);
       const orderId = existing.orderId;
       const { ret, order } = await createReturnUseCase.execute(orderId, viewer(req), req.body);
       audit(req, 'create', 'order_return', ret.returnId, {
@@ -210,7 +234,7 @@ class OrderController {
         lines: ret.items.map((i: any) => ({ itemId: i.orderItemId, qty: i.qty, restock: i.restock })),
       });
       orderChanged(order, order);
-      res.status(201).json({ success: true, data: { order: presentOrder(order, req.user.role) } });
+      res.status(201).json({ success: true, data: { order: presentOrder(order, req.orderRole) } });
     } catch (error) {
       next(error);
     }
@@ -218,12 +242,12 @@ class OrderController {
 
   async changeStatus(req: any, res: any, next: any) {
     try {
-      const before = await visibleOrder(req);
+      const before = await staffOrder(req);
       const orderId = before.orderId;
       const order = await changeStatusUseCase.execute(orderId, viewer(req), req.body);
       audit(req, 'status_change', 'order', orderId, { from: before.status, to: order.status, trackingNo: req.body.trackingNo });
       orderChanged(before, order);
-      res.json({ success: true, data: { order: presentOrder(order, effectiveRole(req.user) ?? req.user.role) } });
+      res.json({ success: true, data: { order: presentOrder(order, req.orderRole) } });
     } catch (error) {
       next(error);
     }
@@ -231,7 +255,7 @@ class OrderController {
 
   async remove(req: any, res: any, next: any) {
     try {
-      const existing = await visibleOrder(req);
+      const existing = await staffOrder(req);
       const order = await deleteOrderUseCase.execute(existing.orderId, viewer(req));
       await removeSlip(order.slipUrl);
       audit(req, 'delete', 'order', order.orderId, { orderNo: order.orderNo, status: order.status, total: Number(order.totalAmount) });
@@ -246,11 +270,11 @@ class OrderController {
   async uploadSlip(req: any, res: any, next: any) {
     try {
       const order = await visibleOrder(req);
-      if (req.user.role === ROLES.packTeam) throw notFound('Order not found');
+      if (req.orderRole === ROLES.packTeam) throw notFound('Order not found');
       const updated = await submitSlipUseCase.execute(order, req.file);
       audit(req, 'slip_upload', 'order', order.orderId, { slipStatus: updated.slipStatus, message: updated.slipMessage });
       orderChanged(order, updated);
-      res.json({ success: true, data: { order: presentOrder(updated, req.user.role) } });
+      res.json({ success: true, data: { order: presentOrder(updated, req.orderRole) } });
     } catch (error) {
       next(error);
     }
@@ -352,7 +376,7 @@ class OrderController {
   // Staff marks a slip as wrong, so the customer can send another.
   async rejectSlip(req: any, res: any, next: any) {
     try {
-      const order = await visibleOrder(req);
+      const order = await staffOrder(req);
       if (order.status !== 'pending_payment' || !order.slipUrl) throw fail('There is no slip waiting to be checked', 409);
       const updated = await orderRepository.update(order.orderId, {
         slipStatus: 'rejected',
@@ -361,7 +385,7 @@ class OrderController {
       });
       audit(req, 'reject', 'order_slip', order.orderId, { reason: req.body.reason });
       orderChanged(order, updated);
-      res.json({ success: true, data: { order: presentOrder(updated, req.user.role) } });
+      res.json({ success: true, data: { order: presentOrder(updated, req.orderRole) } });
     } catch (error) {
       next(error);
     }
@@ -371,7 +395,7 @@ class OrderController {
   async slipImage(req: any, res: any, next: any) {
     try {
       const order = await visibleOrder(req);
-      if (!order.slipUrl || !(isSalesDesk(req.user.role) || order.customerId === req.user.userId)) throw notFound('Slip not found');
+      if (!order.slipUrl || !(isSalesDesk(req.orderRole) || order.customerId === req.user.userId)) throw notFound('Slip not found');
       res.sendFile(slipPath(order.slipUrl), (err) => err && next(notFound('Slip not found')));
     } catch (error) {
       next(error);

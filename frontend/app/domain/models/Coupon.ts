@@ -2,7 +2,9 @@ export type CouponType = 'percent' | 'amount' | 'free_shipping';
 
 /** Why the server would not take a code; translated as coupon.refused_<reason>. */
 export type CouponRefusal = 'not_found' | 'inactive' | 'not_started' | 'expired' | 'used_up' | 'below_minimum'
-  | 'per_customer_used' | 'first_order_only' | 'no_eligible_items';
+  | 'per_customer_used' | 'first_order_only' | 'no_eligible_items'
+  /** The code belongs to a shop that has nothing in this cart. */
+  | 'other_shop';
 
 /** A discount code as the admin sees it. */
 export interface Coupon {
@@ -32,7 +34,8 @@ export type CouponInput = Partial<Omit<Coupon, 'couponId' | 'usedCount' | 'creat
 
 /** What a code takes off this cart, worked out by the server from the products and quantities. */
 export type CouponCheck =
-  | { code: string; subtotal: number; ok: true; discount: number; freeShipping?: boolean }
+  /** shopId: the shop whose bill the discount lands on. */
+  | { code: string; subtotal: number; ok: true; discount: number; freeShipping?: boolean; shopId?: number | null }
   | { code: string; subtotal: number; ok: false; reason: CouponRefusal; minSubtotal?: number };
 
 export const COUPON_TYPES: CouponType[] = ['percent', 'amount', 'free_shipping'];

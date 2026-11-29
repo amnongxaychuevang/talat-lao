@@ -80,6 +80,11 @@ export interface Order {
   /** Loyalty points spent on this bill and what they took off (part of `discount`). */
   pointsUsed?: number;
   pointsDiscount?: number;
+  /** Money off from a "buy X get Y free" deal (inside discount), and its name. */
+  dealDiscount?: number;
+  dealName?: string | null;
+  /** facebook_cf = made from a Facebook "CF" comment or message. */
+  source?: string | null;
   shippingCost?: number;
   totalAmount?: number;
   note?: string | null;

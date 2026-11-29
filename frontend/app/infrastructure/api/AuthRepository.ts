@@ -10,11 +10,21 @@ export interface Session {
   user: SessionUser;
 }
 
+/** Password (or Google / Facebook) was right, and the account has two-step sign-in: send the code next. */
+export interface TwoFactorStep {
+  twoFactorRequired: true;
+  challenge: string;
+}
+
+export type SignInReply = Session | TwoFactorStep;
+
+export const needsTwoFactor = (r: SignInReply): r is TwoFactorStep => 'twoFactorRequired' in r;
+
 // The only file that knows how sign-in talks to the server.
 export const authRepository = {
-  async login(username: string, password: string): Promise<Session> {
+  async login(username: string, password: string): Promise<SignInReply> {
     try {
-      const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.login, { method: 'POST', body: { username, password } });
+      const res = await useApiClient()<ApiResponse<SignInReply>>(API_ENDPOINTS.auth.login, { method: 'POST', body: { username, password } });
       return res.data;
     } catch (error) {
       throw new Error(getErrorMessage(error, 'Login failed'), { cause: error });
@@ -31,9 +41,9 @@ export const authRepository = {
   },
 
   /** Continue with Google: the ID token Google gave the browser; signs in or creates the account. */
-  async google(credential: string): Promise<Session> {
+  async google(credential: string): Promise<SignInReply> {
     try {
-      const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.google, { method: 'POST', body: { credential } });
+      const res = await useApiClient()<ApiResponse<SignInReply>>(API_ENDPOINTS.auth.google, { method: 'POST', body: { credential } });
       return res.data;
     } catch (error) {
       throw new Error(getErrorMessage(error, 'Google sign-in failed'), { cause: error });
@@ -41,12 +51,22 @@ export const authRepository = {
   },
 
   /** Continue with Facebook: the user access token Facebook gave the browser; signs in or creates the account. */
-  async facebook(accessToken: string): Promise<Session> {
+  async facebook(accessToken: string): Promise<SignInReply> {
     try {
-      const res = await useApiClient()<ApiResponse<Session>>(API_ENDPOINTS.auth.facebook, { method: 'POST', body: { accessToken } });
+      const res = await useApiClient()<ApiResponse<SignInReply>>(API_ENDPOINTS.auth.facebook, { method: 'POST', body: { accessToken } });
       return res.data;
     } catch (error) {
       throw new Error(getErrorMessage(error, 'Facebook sign-in failed'), { cause: error });
+    }
+  },
+
+  /** Second step: the code from the authenticator app, or a recovery code. */
+  async verifyTwoFactor(challenge: string, code: string): Promise<Session & { usedRecoveryCode?: boolean; recoveryCodesLeft?: number }> {
+    try {
+      const res = await useApiClient()<ApiResponse<Session & { usedRecoveryCode?: boolean; recoveryCodesLeft?: number }>>(API_ENDPOINTS.security.verify, { method: 'POST', body: { challenge, code } });
+      return res.data;
+    } catch (error) {
+      throw new Error(getErrorMessage(error, 'Wrong code'), { cause: error });
     }
   },
 

@@ -1,6 +1,8 @@
 <template>
   <AuthShell>
-    <form class="w-full max-w-sm mx-auto flex flex-col gap-4" @submit.prevent="submit">
+    <!-- An existing account with two-step sign-in (via Google / Facebook): the code comes next -->
+    <TwoFactorStep v-if="authStore.twoFactor" @done="goOn()" />
+    <form v-else class="w-full max-w-sm mx-auto flex flex-col gap-4" @submit.prevent="submit">
       <div class="text-center">
         <h1 class="text-xl font-bold">{{ $t('auth.register_title') }}</h1>
         <p class="text-sm text-ink-muted">{{ $t('auth.register_subtitle') }}</p>
@@ -77,6 +79,7 @@ import PasswordInput from '../components/PasswordInput.vue';
 import GoogleSignInButton from '../components/GoogleSignInButton.vue';
 import FacebookSignInButton from '../components/FacebookSignInButton.vue';
 import AuthShell from '../components/shop/AuthShell.vue';
+import TwoFactorStep from '../components/TwoFactorStep.vue';
 import { useAuthStore } from '../application/stores/auth';
 
 const route = useRoute();
@@ -109,8 +112,7 @@ const submit = async () => {
 const google = async (credential: string) => {
   socialError.value = '';
   try {
-    await authStore.googleSignIn(credential);
-    await goOn();
+    if (await authStore.googleSignIn(credential)) await goOn();
   } catch {
     // authStore.error carries the message
   }
@@ -118,8 +120,7 @@ const google = async (credential: string) => {
 const facebook = async (accessToken: string) => {
   socialError.value = '';
   try {
-    await authStore.facebookSignIn(accessToken);
-    await goOn();
+    if (await authStore.facebookSignIn(accessToken)) await goOn();
   } catch {
     // authStore.error carries the message
   }

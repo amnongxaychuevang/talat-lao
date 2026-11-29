@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import userRepository from '../../infrastructure/repositories/UserRepository';
 import refreshTokenRepository from '../../infrastructure/repositories/RefreshTokenRepository';
-import { notFound } from '../../domain/errors';
+import { forbidden, notFound } from '../../domain/errors';
 import { audit, idParam, pageParams, shopIdOf } from './http';
 
 const requireCustomer = async (userId: number, shopId?: number) => {
@@ -33,14 +33,21 @@ class CustomerController {
   async update(req: any, res: any, next: any) {
     try {
       const userId = idParam(req.params.id);
-      await requireCustomer(userId);
+      const shopId = shopIdOf(req);
+      await requireCustomer(userId, shopId);
       const { password, ...profile } = req.body;
+      // A customer account belongs to the whole marketplace: a shop may correct contact details of its own
+      // customers, but only the platform admin resets a password or sets the account-wide member discount
+      // (it changes prices in every shop).
+      if (req.user.role !== 'admin' && (password || profile.discountPercent !== undefined)) {
+        throw forbidden('Only the platform admin can reset a password or set a member discount');
+      }
       // 0 % is "no discount"; kept as empty so the customer list does not show "0 %".
       if (profile.discountPercent === 0) profile.discountPercent = null;
       await userRepository.update(userId, { ...profile, ...(password ? { passwordHash: await bcrypt.hash(password, 10) } : {}) });
       if (password) await refreshTokenRepository.revokeAllForUser(userId);
       audit(req, 'update', 'customer', userId, { ...profile, passwordReset: !!password });
-      res.json({ success: true, data: { customer: await requireCustomer(userId) } });
+      res.json({ success: true, data: { customer: await requireCustomer(userId, shopId) } });
     } catch (error) {
       next(error);
     }

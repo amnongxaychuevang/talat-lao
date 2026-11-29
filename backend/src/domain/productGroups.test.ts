@@ -17,6 +17,8 @@ describe('groupProducts', () => {
   it('keeps the same name in another category apart', () => {
     expect(groupKey({ name: 'T-shirt', categoryId: 1 })).not.toBe(groupKey({ name: 'T-shirt', categoryId: 3 }));
     expect(groupKey({ name: 'T-shirt', categoryId: null })).toBe('0|t-shirt');
+    // The same name in two shops is two cards: a card is bought from one shop.
+    expect(groupKey({ name: 'T-shirt', categoryId: 1, shopId: 1 })).not.toBe(groupKey({ name: 'T-shirt', categoryId: 1, shopId: 2 }));
   });
 
   it('gives the price range of the variants', () => {

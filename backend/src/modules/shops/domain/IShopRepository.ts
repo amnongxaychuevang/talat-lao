@@ -17,6 +17,13 @@ export interface ShopEntity {
   payoutAccount: unknown;
   commissionRate: number;
   isActive: boolean;
+  /** End of the trial or paid package (see domain/shopPlans). */
+  planEndsAt: Date | null;
+  planState: 'active' | 'expiring' | 'expired' | 'none';
+  planDaysLeft: number;
+  /** For invoices: taxpayer number, and whether prices include VAT. */
+  taxId: string | null;
+  vatRegistered: boolean;
   createdAt: Date;
 }
 
@@ -62,6 +69,8 @@ export interface ShopMemberView {
 
 export type UpdateShopInput = Partial<Omit<CreateShopInput, 'slug' | 'ownerUserId'>> & {
   isActive?: boolean;
+  taxId?: string | null;
+  vatRegistered?: boolean;
 };
 
 export interface IShopRepository {

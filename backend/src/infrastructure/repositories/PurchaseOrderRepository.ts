@@ -33,7 +33,7 @@ class PurchaseOrderRepository {
     return prisma.purchaseOrder.findUnique({ where: { poId }, include });
   }
 
-  create(data: { supplierId: number; shopId?: number | null; expectedAt?: Date | null; note?: string | null; createdBy: number; totalCost: number; items: PoLine[] }) {
+  create(data: { supplierId: number; shopId: number; expectedAt?: Date | null; note?: string | null; createdBy: number; totalCost: number; items: PoLine[] }) {
     const { items, ...rest } = data;
     return prisma.purchaseOrder.create({ data: { ...rest, poNo: this.generatePoNo(), items: { create: items } }, include });
   }

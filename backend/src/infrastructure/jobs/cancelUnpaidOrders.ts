@@ -1,3 +1,4 @@
+import { scheduleJob } from './jobRunner';
 import orderRepository from '../repositories/OrderRepository';
 import paymentSettingRepository from '../repositories/PaymentSettingRepository';
 import auditLogRepository from '../repositories/AuditLogRepository';
@@ -18,9 +19,7 @@ export async function cancelUnpaidOrdersOnce() {
   return cancelled;
 }
 
-/** Runs shortly after start, then every 10 minutes. One backend instance is assumed (see DEPLOY.md). */
+/** Runs shortly after start, then every 10 minutes; only one backend container runs it at a time. */
 export function startUnpaidOrderJob() {
-  const run = () => cancelUnpaidOrdersOnce().catch((err) => console.error('Unpaid order check failed:', err));
-  setTimeout(run, 30_000).unref();
-  setInterval(run, EVERY_MS).unref();
+  scheduleJob('cancel_unpaid_orders', EVERY_MS, 30_000, cancelUnpaidOrdersOnce);
 }

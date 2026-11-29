@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { api, as, checkout, prisma, productBySku } from './helpers';
+import { api, asAdminIn, checkout, prisma, productBySku } from './helpers';
 
 const make = async (body: Record<string, unknown>) => {
-  const res = await api().post('/api/coupons').set(await as('t_admin')).send({ isActive: true, ...body });
+  const res = await api().post('/api/coupons').set(await asAdminIn('test-shop')).send({ isActive: true, ...body });
   if (res.status !== 201) throw new Error(`coupon: ${res.status} ${res.body.message}`);
   return res.body.data.coupon;
 };

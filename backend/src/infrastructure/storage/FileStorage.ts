@@ -97,3 +97,22 @@ export async function removeSlip(name?: string | null) {
   if (!name) return;
   await fs.rm(slipPath(name), { force: true });
 }
+
+// Other private pictures (identity documents for shop checks, complaint photos): never under /uploads,
+// served only through routes that check who is asking. Returns the stored file name.
+export type PrivateFolder = 'kyc' | 'disputes';
+const privateDir = (folder: PrivateFolder) => path.join(ROOT, 'private', folder);
+
+export async function savePrivateImage(folder: PrivateFolder, buffer: Buffer, mimetype: string) {
+  await fs.mkdir(privateDir(folder), { recursive: true });
+  const name = randomName(mimetype);
+  await fs.writeFile(path.join(privateDir(folder), name), buffer);
+  return name;
+}
+
+export const privatePath = (folder: PrivateFolder, name: string) => path.join(privateDir(folder), path.basename(name));
+
+export async function removePrivateImage(folder: PrivateFolder, name?: string | null) {
+  if (!name) return;
+  await fs.rm(privatePath(folder, name), { force: true });
+}

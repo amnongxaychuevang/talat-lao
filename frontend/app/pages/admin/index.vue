@@ -52,6 +52,15 @@
         />
       </section>
 
+      <!-- Facebook CF, last 30 days: comments that became bills, and bills that got paid -->
+      <NuxtLink v-if="cf && cf.totals.orders" to="/admin/lives" class="panel px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-1 hover:border-primary">
+        <span class="font-bold flex items-center gap-1.5"><AppIcon name="chat" class="h-4 w-4 text-primary" />{{ $t('live.cf_card') }}</span>
+        <span class="text-sm">{{ $t('live.cf_orders') }} <b class="tnum">{{ cf.totals.orders }}</b></span>
+        <span class="text-sm">{{ $t('live.cf_paid') }} <b class="tnum text-success">{{ cf.totals.paid }}</b></span>
+        <span class="text-sm">{{ $t('live.conversion') }} <b class="tnum">{{ cf.totals.conversion ?? 0 }}%</b></span>
+        <span class="text-sm">{{ $t('live.revenue') }} <b class="tnum text-primary-ink">{{ f.money(cf.totals.revenue) }}</b></span>
+      </NuxtLink>
+
       <div class="grid gap-3 lg:grid-cols-3">
         <!-- Admin: sales and profit over the chosen days -->
         <section v-if="dash.today" class="panel px-4 pt-3 pb-2 lg:col-span-2 min-w-0">
@@ -229,6 +238,8 @@
 </template>
 
 <script setup lang="ts">
+import { salesRepository } from '../../infrastructure/api/SalesRepository';
+import type { CfReport } from '../../domain/models/Sales';
 import { useAuthStore } from '../../application/stores/auth';
 import { onOrderActivity, onLiveWork } from '../../composables/useOrderAlerts';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
@@ -251,6 +262,7 @@ onOrderActivity(() => void load());
 
 const f = useFormat();
 const dash = ref<Dashboard | null>(null);
+const cf = ref<CfReport | null>(null);
 const platformShops = ref<ShopAdminSummary[]>([]);
 const pendingShopCount = computed(() => platformShops.value.filter((s) => !s.isActive).length);
 const platformGrossSales = computed(() => platformShops.value.reduce((t, s) => t + s.grossSales, 0));
@@ -343,6 +355,8 @@ watch(rangeDays, () => { days.value = []; void loadDays().catch((err) => { error
 const load = async () => {
   try {
     dash.value = await reportRepository.getDashboard();
+    // Shop admins: how Facebook CF orders turn into paid ones (last 30 days).
+    if (authStore.isAdmin && (!authStore.isPlatformAdmin || authStore.isSupportingShop)) cf.value = await salesRepository.getCfReport().catch(() => null);
     if (authStore.isPlatformAdmin && !authStore.isSupportingShop) {
       platformShops.value = await shopRepository.adminOverview().catch(() => []);
     }

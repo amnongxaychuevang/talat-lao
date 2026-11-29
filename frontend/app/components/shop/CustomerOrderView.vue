@@ -13,6 +13,9 @@
       </div>
       <div class="flex items-center gap-2 shrink-0">
         <StatusBadge :status="order.status" class="h-8 sm:h-9 px-2.5 sm:px-3 rounded-md inline-flex items-center" />
+        <a v-if="invoice" :href="`/invoice/${order.orderId}`" target="_blank" rel="noopener" class="btn-secondary h-8 sm:h-9 min-h-0 px-2.5 sm:px-3 text-xs sm:text-sm">
+          <AppIcon name="list" class="h-4 w-4" />{{ $t('invoice.action') }}
+        </a>
         <!-- Same lines again, at today's prices -->
         <button type="button" class="btn-secondary h-8 sm:h-9 min-h-0 px-2.5 sm:px-3 text-xs sm:text-sm" :disabled="reorderBusy" @click="reorder(order)">
           <AppIcon name="refresh" class="h-4 w-4" />{{ $t('reorder.button') }}
@@ -53,7 +56,8 @@
 
     <dl class="px-4 sm:px-5 py-3 sm:py-4 text-sm space-y-1.5 tnum">
       <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(order.subtotal) }}</dd></div>
-      <div v-if="(order.discount ?? 0) - (order.pointsDiscount ?? 0) > 0" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success">🎟️ {{ order.couponCode }}</span></dt><dd>−{{ f.money((order.discount ?? 0) - (order.pointsDiscount ?? 0)) }}</dd></div>
+      <div v-if="order.dealDiscount" class="flex justify-between"><dt class="text-ink-muted">🎁 {{ order.dealName }}</dt><dd>−{{ f.money(order.dealDiscount) }}</dd></div>
+      <div v-if="(order.discount ?? 0) - (order.pointsDiscount ?? 0) - (order.dealDiscount ?? 0) > 0" class="flex justify-between"><dt class="text-ink-muted">{{ $t('order.discount') }}<span v-if="order.couponCode" class="ml-1.5 badge-success">🎟️ {{ order.couponCode }}</span></dt><dd>−{{ f.money((order.discount ?? 0) - (order.pointsDiscount ?? 0) - (order.dealDiscount ?? 0)) }}</dd></div>
       <div v-if="order.pointsUsed" class="flex justify-between"><dt class="text-ink-muted">{{ $t('points.used_on_bill', { count: order.pointsUsed }) }}</dt><dd>−{{ f.money(order.pointsDiscount) }}</dd></div>
       <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(order.shippingCost) }}</dd></div>
       <div class="flex justify-between text-base font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(order.totalAmount) }}</dd></div>
@@ -217,6 +221,7 @@
         </button>
       </div>
     </section>
+    <OrderShopActions :order="order" />
     <AppModal :open="!!reviewing" :title="$t('reviews.modal_title')" size="sm" @update:open="reviewing = null">
       <form v-if="reviewing" id="review-form" class="flex flex-col gap-4" @submit.prevent="saveReview">
         <p class="text-sm font-semibold">{{ pick(reviewing.name, reviewing.nameEn) }}</p>
@@ -251,6 +256,7 @@ import { useReorder } from '../../composables/useReorder';
 import { getErrorMessage } from '../../utils/errors';
 import { useLocalized } from '../../composables/useLocalized';
 import StarRating from './StarRating.vue';
+import OrderShopActions from './OrderShopActions.vue';
 import { catalogRepository } from '../../infrastructure/api/CatalogRepository';
 import { shippingFee, type ShippingRate } from '../../domain/models/Catalog';
 
@@ -259,6 +265,8 @@ const { pick } = useLocalized();
 // cancel: given where the viewer may cancel (their own account, or a guest who gave the phone).
 const props = defineProps<{
   order: Order;
+  /** Signed-in buyer's own bill: link to the printable invoice. */
+  invoice?: boolean;
   upload: (file: File) => Promise<Order>;
   cancel?: () => Promise<Order>;
   updateDelivery?: (input: {

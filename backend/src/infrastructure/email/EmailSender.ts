@@ -19,11 +19,30 @@ function transport() {
   return transporter;
 }
 
-export async function sendEmail(to: string, mail: { subject: string; text: string; html: string }, fromName?: string) {
+const NETWORK_CODES = new Set(['ECONNECTION', 'ETIMEDOUT', 'ESOCKET', 'ECONNRESET', 'EDNS', 'ECONNREFUSED']);
+
+/** Worth trying again: the connection failed, or the mail server said "busy, try later" (4xx). */
+export const isTransientMailError = (err: any) =>
+  NETWORK_CODES.has(err?.code) || (typeof err?.responseCode === 'number' && err.responseCode >= 400 && err.responseCode < 500);
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/**
+ * Sends one e-mail. A passing network or mail-server hiccup is tried again (after 2 s, then 15 s);
+ * a permanent refusal (bad address, 5xx) is not.
+ */
+export async function sendEmail(to: string, mail: { subject: string; text: string; html: string }, fromName?: string, delaysMs: number[] = [2_000, 15_000]) {
   if (!isEmailEnabled()) return false;
   const from = fromName ? { name: fromName, address: process.env.MAIL_FROM as string } : (process.env.MAIL_FROM as string);
-  await transport().sendMail({ from, to, subject: mail.subject, text: mail.text, html: mail.html });
-  return true;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await transport().sendMail({ from, to, subject: mail.subject, text: mail.text, html: mail.html });
+      return true;
+    } catch (err) {
+      if (attempt >= delaysMs.length || !isTransientMailError(err)) throw err;
+      await pause(delaysMs[attempt]!);
+    }
+  }
 }
 
 /** The address customers open (links in e-mails). */

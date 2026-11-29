@@ -1,3 +1,4 @@
+import { scheduleJob } from './jobRunner';
 import stockAlertRepository from '../repositories/StockAlertRepository';
 import pushSubscriptionRepository from '../repositories/PushSubscriptionRepository';
 import shopProfileRepository from '../repositories/ShopProfileRepository';
@@ -40,7 +41,5 @@ export async function sendStockAlertsOnce() {
 }
 
 export function startStockAlertJob() {
-  const run = () => sendStockAlertsOnce().catch((err) => console.error('Stock alert check failed:', err));
-  setTimeout(run, 45_000).unref();
-  setInterval(run, EVERY_MS).unref();
+  scheduleJob('stock_alerts', EVERY_MS, 45_000, sendStockAlertsOnce);
 }

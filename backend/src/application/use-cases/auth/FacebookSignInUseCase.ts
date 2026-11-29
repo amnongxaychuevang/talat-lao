@@ -5,7 +5,7 @@ import { ROLES } from '../../../domain/roles';
 import type { IFacebookIdentity } from '../../../domain/interfaces/IFacebookIdentity';
 import type { IRefreshTokenRepository, IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { usernameFromEmail } from './GoogleSignInUseCase';
-import { signAccessToken, sessionUser } from './tokens';
+import { finishSignIn, type ClientInfo } from './session';
 
 // "Continue with Facebook": signs in the customer linked to that Facebook account, or creates one.
 // Only customers: a staff account is never created or reached this way.
@@ -16,7 +16,7 @@ class FacebookSignInUseCase {
     private facebook: IFacebookIdentity,
   ) {}
 
-  async execute(accessToken: string, userAgent?: string) {
+  async execute(accessToken: string, client: ClientInfo = {}) {
     const profile = await this.facebook.verify(accessToken);
 
     let user = await this.userRepository.findByFacebookId(profile.facebookId);
@@ -50,10 +50,10 @@ class FacebookSignInUseCase {
     if (user.role !== ROLES.customer) throw fail('Facebook sign-in is for customers only', 403);
     if (!user.isActive) throw Object.assign(fail('Your account has been banned', 403), { userId: user.userId });
 
-    const { rawToken: refreshToken } = await this.refreshTokenRepository.issue(user.userId, userAgent);
     this.userRepository.update(user.userId, { lastLogin: new Date() })
       .catch((err) => console.error('Failed to update lastLogin:', err));
-    return { token: signAccessToken(user), refreshToken, user: sessionUser(user), created };
+    const result = await finishSignIn(this.refreshTokenRepository, user, client, 'facebook');
+    return { ...result, created, userId: user.userId as number };
   }
 }
 

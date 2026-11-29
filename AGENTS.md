@@ -83,9 +83,40 @@ frontend/app/
    Excel exports take column headers in both languages (`L('ລາວ', 'English')`).
 8. **Exports** are built by the backend: `GET /<resource>/export`, admin only, written to the audit log.
 9. **Schema changes go through migrations**: `npm run db:migrate:dev -- --name <what>` and commit
-   `prisma/migrations`. Never `db push` against a real database.
+   `prisma/migrations`. Never `db push` against a real database. The container runs `prisma/migrate-safe.ts` on
+   start (empty DB → migrations; a pre-2026-11-28 `db push` DB → converted once to the baseline; then `migrate deploy`).
+   `prisma/legacy-baseline.prisma` exists only for that conversion: never edit it.
+10. **Shop isolation (marketplace).** Every shop-owned row has a required `shopId`. Back-office rights come only from an
+   active `ShopMember` of an open shop (`req.user.shopId/shopRole/memberships`); the account-wide `employee` /
+   `pack_team` role alone opens nothing. Scope every back-office query with `shopIdOf(req)` (undefined only for the
+   platform admin = all shops; anyone else without a shop is refused) and check `record.shopId` on every `:id`
+   route (another shop's record answers 404). Use `roleInShop(req, shopId)` for rights in a *given* shop, and judge
+   staff rights over a product or bill by *its* shop (`roleOf` in ProductController, `roleOverOrder` in
+   OrderController): a shop owner elsewhere is a plain customer. Lines of a bill, stock bill, adjustment or PO may only
+   name that shop's products. `test/api/shopIsolation.test.ts` attacks these rules; extend it with new routes.
+
+11. **Sign-in and sessions.** Every sign-in goes through `application/use-cases/auth/session.ts` (openSession /
+   finishSignIn): one refresh-token session per device, its id (`sid`) in the access token, checked on every request,
+   so signing a device out works at once. Only `decodeAccessToken` may accept a JWT as a sign-in (tokens with a
+   `purpose` — password reset, two-step ticket — never). Accounts with two-step sign-in (TOTP, `TwoFactorUseCase`)
+   get a 5-minute ticket after the password / Google / Facebook step. TOTP secrets are encrypted with
+   `DATA_ENCRYPTION_KEY` (never change it in production). Every attempt is recorded in `login_events`.
+12. **Trust & safety** (`modules/trust`, rules in `domain/disputes.ts`): a never-opened shop needs an approved owner
+   identity check (KYC, private pictures) before the platform admin opens it; shop reviews come only from buyers of
+   delivered bills; anyone may report a product, a take-down sets `products.blocked_at` and the shop cannot re-list it;
+   order complaints are a customer ↔ shop thread, either side may escalate, only the customer (satisfied) or the platform
+   admin (decision) closes one — the platform admin is never the shop's side in a complaint.
 
 ## 5. Business decisions (agreed defaults)
+
+* **Marketplace money**: customers pay each shop directly (its own `payment_settings` row, id = shopId; never another
+  shop's account as a fallback). The platform earns from **shop packages** (`modules/billing`, `domain/shopPlans.ts`):
+  a new shop gets a free trial (`platform_billing.trial_days`, default 90) when the platform admin opens it; packages
+  (months + price, set by the platform admin) are paid by transfer + slip and approved by the platform admin, which
+  moves `shops.plan_ends_at`. After the end the shop front hides the shop and refuses orders; its back office stays
+  open so it can renew. No commission (`shops.commission_rate` is unused).
+* **Checkout across shops**: one request, one bill per shop in one transaction (all or none). A coupon belongs to one
+  shop and only discounts that shop's bill; points are spent bill by bill; each bill pays its own shipping.
 
 * Stock is reserved when an order is created and returned when it is cancelled or deleted.
 * Cost is the weighted average of shelf stock and each approved receiving bill; each order line keeps the cost it sold at.
@@ -93,6 +124,19 @@ frontend/app/
 * Profit per bill excludes shipping. Freebie / claim lines are not charged.
 * Slips: duplicates are always refused (image hash). Lao banks have no public slip-checking service, so staff
   accept or reject each slip; a future provider plugs in through `ISlipVerifier`.
+
+* **Sales tools** (`modules/sales`, `domain/deals.ts`): "buy X get Y free" deals make the cheapest pieces free, per
+  shop bill, a product in one running deal at a time (stored on the order as `deal_discount`/`deal_name`, inside
+  `discount`). Flash sale = a promo price ending within 48 h (`FLASH_SALE_HOURS`, frontend only). Facebook Lives have
+  a line-up of codes (A1, A2…) and optional Live prices; "CF A1 x2" uses the shop's Live that is on air; CF orders
+  carry `source = facebook_cf` + `live_id` for the CF → paid report. "Bought together" = co-occurrence in paid
+  orders of the last 180 days, else same shop + category.
+* **Invoices**: `/invoice/:id` (A4, buyer or shop staff). VAT-registered shops (`shops.vat_registered`, `tax_id`)
+  print a tax invoice with 10 % VAT taken out of prices that include it; amount in Lao words (`domain/models/Invoice.ts`).
+  Not a certified e-invoice: confirm the official format with the tax office before relying on it.
+* **PWA**: `public/sw.js` caches only build files and icons, never pages or `/api`; `public/offline.html` when offline.
+* Not built (on purpose): courier APIs (wait for real customers), automatic WhatsApp messages (paid Meta API; staff
+  use the WhatsApp template button), SMS OTP (no gateway budget).
 
 ## 6. Commands
 

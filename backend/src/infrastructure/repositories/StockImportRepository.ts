@@ -47,8 +47,8 @@ class StockImportRepository implements IStockImportRepository {
     return row;
   }
 
-  async productCosts(productIds: number[]) {
-    const products = await prisma.product.findMany({ where: { productId: { in: productIds } }, select: { productId: true, costPrice: true } });
+  async productCosts(productIds: number[], shopId?: number) {
+    const products = await prisma.product.findMany({ where: { productId: { in: productIds }, ...(shopId ? { shopId } : {}) }, select: { productId: true, costPrice: true } });
     return new Map(products.map((p) => [p.productId, Number(p.costPrice)]));
   }
 
@@ -57,9 +57,9 @@ class StockImportRepository implements IStockImportRepository {
     return new Set(products.map((p) => p.productId));
   }
 
-  create({ items, note, createdBy, totalCost, supplierId, poId, shopId }: { items: ImportLine[]; note?: string; createdBy: number; totalCost: number; supplierId?: number | null; poId?: number | null; shopId?: number | null }) {
+  create({ items, note, createdBy, totalCost, supplierId, poId, shopId }: { items: ImportLine[]; note?: string; createdBy: number; totalCost: number; supplierId?: number | null; poId?: number | null; shopId: number }) {
     return prisma.stockImport.create({
-      data: { importNo: this.generateImportNo(), note: note || null, createdBy, totalCost, supplierId: supplierId ?? null, poId: poId ?? null, shopId: shopId ?? null, items: { create: items } },
+      data: { importNo: this.generateImportNo(), note: note || null, createdBy, totalCost, supplierId: supplierId ?? null, poId: poId ?? null, shopId, items: { create: items } },
       include,
     });
   }

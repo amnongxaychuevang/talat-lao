@@ -29,8 +29,10 @@ class PricingRepository implements IPricingRepository {
   }
 
   // Every product with this customer's steps (empty = pays the shop front price).
-  async listForCustomer(customerId: number, { search = '', categoryId }: { search?: string; categoryId?: number } = {}) {
+  async listForCustomer(customerId: number, { search = '', categoryId, shopId }: { search?: string; categoryId?: number; shopId?: number } = {}) {
     const where: any = {};
+    // A shop sees and prices only its own products (undefined = platform admin, every shop).
+    if (shopId) where.shopId = shopId;
     if (categoryId) where.categoryId = categoryId;
     if (search) where.OR = [{ name: { contains: search } }, { sku: { contains: search } }];
 

@@ -76,6 +76,19 @@
           </label>
         </div>
 
+        <!-- Invoices: taxpayer number on the A4 invoice; VAT-registered shops print a tax invoice -->
+        <div class="pt-1 flex flex-col gap-3">
+          <h3 class="text-sm font-bold">{{ $t('invoice.settings_title') }}</h3>
+          <label class="flex flex-col gap-1.5 max-w-sm">
+            <span class="text-sm font-semibold">{{ $t('invoice.tax_id') }}</span>
+            <input v-model.trim="vendorForm.taxId" class="input-field font-mono" maxlength="30" :placeholder="$t('invoice.tax_id_placeholder')">
+          </label>
+          <label class="flex items-start gap-2 text-sm">
+            <input v-model="vendorForm.vatRegistered" type="checkbox" class="mt-0.5">
+            <span>{{ $t('invoice.vat_registered') }}<span class="block text-xs text-ink-muted">{{ $t('invoice.vat_registered_hint') }}</span></span>
+          </label>
+        </div>
+
         <!-- ══ ເວລາເປີດ-ປິດ ══ -->
         <div class="pt-1 flex flex-col gap-2">
           <h3 class="text-sm font-bold">{{ $t('shopProfile_ext.opening_hours_section') }}</h3>
@@ -231,6 +244,8 @@
         </section>
       </div>
     </div>
+    <!-- The owner identity check (KYC): shops opened before it existed are asked for it here too -->
+    <KycForm v-if="!loading && isVendorShopMode && activeShop && (activeShop.memberRole === 'owner' || authStore.isSupportingShop)" :key="activeShop.shopId" :shop-id="activeShop.shopId" />
   </div>
 </template>
 
@@ -238,6 +253,7 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BrandLogo from '../../../components/BrandLogo.vue';
+import KycForm from '../../../components/shop/KycForm.vue';
 import AddressFields from '../../../components/shop/AddressFields.vue';
 import { useAddressLists } from '../../../composables/useAddressLists';
 import { emptyAddress, formatAddress } from '../../../domain/models/Address';
@@ -304,6 +320,8 @@ const vendorForm = reactive({
   unitNo: '',
   houseNo: '',
   locationUrl: '',
+  taxId: '',
+  vatRegistered: false,
   logoUrl: '' as string | null,
   coverUrl: '' as string | null,
   openingHours: DAYS.map((day): OpeningDay => ({ day, open: '08:00', close: '17:00', enabled: true })),
@@ -328,6 +346,8 @@ const fillVendor = (s: ShopSummary) => {
   vendorForm.unitNo = parsedHouse.unitNo;
   vendorForm.houseNo = parsedHouse.houseNo;
   vendorForm.locationUrl = s.locationUrl ?? '';
+  vendorForm.taxId = s.taxId ?? '';
+  vendorForm.vatRegistered = !!s.vatRegistered;
   vendorForm.logoUrl = s.logoUrl ?? null;
   vendorForm.coverUrl = s.coverUrl ?? null;
   // Opening hours: default to open every day (08:00 - 17:00) if not configured yet
@@ -375,6 +395,8 @@ const saveVendorShop = async () => {
       village: vendorAddress.village || null,
       houseNo: formatUnitAndHouse(vendorForm.unitNo, vendorForm.houseNo) || null,
       locationUrl: vendorForm.locationUrl || null,
+      taxId: vendorForm.taxId || null,
+      vatRegistered: vendorForm.vatRegistered,
       logoUrl: vendorForm.logoUrl || null,
       coverUrl: vendorForm.coverUrl || null,
       openingHours: vendorForm.openingHours,

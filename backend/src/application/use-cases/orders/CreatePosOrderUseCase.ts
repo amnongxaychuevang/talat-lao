@@ -36,6 +36,9 @@ class CreatePosOrderUseCase {
 
   async execute(viewer: { userId: number; role: string; shopId?: number; shopRole?: string }, input: CreatePosOrderInput) {
     if (!isSalesDesk(viewer)) throw forbidden();
+    // A POS bill belongs to the shop the desk works in, and sells only that shop's goods.
+    const shopId = viewer.shopId;
+    if (!shopId) throw fail('Choose a shop first');
 
     let customer = null;
     if (input.customerId) {
@@ -57,14 +60,14 @@ class CreatePosOrderUseCase {
 
     return this.orderRepository.transaction(async (tx) => {
       const orderNo = this.orderRepository.generateOrderNo();
-      const lines = await takeAndPrice(input.items, customer?.userId ?? null, this, tx, { reason: 'sale', docNo: orderNo, userId: viewer.userId });
+      const lines = await takeAndPrice(input.items, customer?.userId ?? null, this, tx, { reason: 'sale', docNo: orderNo, userId: viewer.userId }, { onlyShopId: shopId });
       const pieces = lines.reduce((t, l) => t + l.qty, 0);
       const totals = billTotals(lines, input.discount || 0, await quoteShipping(this.shippingRepository, courier, pieces, tx, cod));
       const paidNow = !!input.paid;
 
       return this.orderRepository.create({
         orderNo,
-        shopId: viewer.shopId ?? 1,
+        shopId,
         customerId: customer?.userId ?? null,
         channel: 'staff',
         createdBy: viewer.userId,

@@ -211,6 +211,8 @@
 
         <dl class="text-sm space-y-1.5 tnum">
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(cart.subtotal) }}</dd></div>
+          <!-- Buy X get Y free: priced by the server for this cart, per shop -->
+          <div v-for="q in dealQuotes" :key="q.shopId" class="flex justify-between text-success"><dt>🎁 {{ q.applied.map((a) => a.name).join(', ') }}</dt><dd>−{{ f.money(q.discount) }}</dd></div>
           <div v-if="coupon" class="flex justify-between text-success"><dt>{{ $t('coupon.discount', { code: coupon.code }) }}</dt><dd>−{{ f.money(couponDiscount) }}</dd></div>
           <div v-if="pointsUsedNow" class="flex justify-between text-success"><dt>{{ $t('points.used_on_bill', { count: f.number(pointsOffer.points) }) }}</dt><dd>−{{ f.money(pointsOffer.discount) }}</dd></div>
           <div class="flex justify-between">
@@ -222,8 +224,9 @@
           </div>
           <div class="flex justify-between text-lg font-bold pt-2 border-t border-line"><dt>{{ $t('checkout.total') }}</dt><dd class="text-primary-ink">{{ f.money(grandTotal) }}</dd></div>
         </dl>
-        <p v-if="cart.hasMultipleShops && (coupon || pointsUsedNow) && firstShopGroup" class="text-xs text-ink-muted">
-          {{ $t('checkout.discount_first_shop', { shop: firstShopGroup.shopName }) }}
+        <!-- A coupon belongs to one shop and lands only on that shop's bill -->
+        <p v-if="cart.hasMultipleShops && coupon && couponShop" class="text-xs text-ink-muted">
+          {{ $t('checkout.coupon_for_shop', { shop: couponShop.shopName }) }}
         </p>
         <p class="text-xs text-ink-subtle">{{ $t('checkout.price_note') }}</p>
 
@@ -240,6 +243,8 @@
 </template>
 
 <script setup lang="ts">
+import { salesRepository } from '../infrastructure/api/SalesRepository';
+import type { DealQuote } from '../domain/models/Sales';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
@@ -323,7 +328,6 @@ const shopGroups = computed(() => {
   }
   return [...map.values()];
 });
-const firstShopGroup = computed(() => shopGroups.value[0]);
 
 const shippingForRate = (rate: ShippingRate) => shopGroups.value.reduce((sum, g) => sum + shippingFee(rate, g.totalQty), 0);
 
@@ -333,32 +337,51 @@ const shipping = computed(() => {
   return shopGroups.value.reduce((sum, g) => sum + shippingFor(rate, g.totalQty, form.paymentMethod === 'cod'), 0);
 });
 
-const firstShopShipping = computed(() => {
-  const rate = chosenRate.value;
-  const first = firstShopGroup.value;
-  return rate && first ? shippingFor(rate, first.totalQty, form.paymentMethod === 'cod') : 0;
-});
-
 // ── Coupon ──
+// The server splits the cart into one bill per shop; a coupon belongs to one shop and only takes
+// money off that shop's bill (same rules as CreateOrderUseCase).
 const couponInput = ref('');
-const coupon = ref<{ code: string; discount: number; freeShipping?: boolean } | null>(null);
-// Free shipping takes off the first shop order's shipping fee (since coupon applies to the first shop order).
-const couponDiscount = computed(() => (coupon.value?.freeShipping ? firstShopShipping.value : coupon.value?.discount ?? 0));
+const coupon = ref<{ code: string; discount: number; freeShipping?: boolean; shopId: number | null } | null>(null);
+const couponShop = computed(() => (coupon.value ? shopGroups.value.find((g) => g.shopId === coupon.value!.shopId) ?? null : null));
+const shippingOf = (group: { totalQty: number }) => {
+  const rate = chosenRate.value;
+  return rate ? shippingFor(rate, group.totalQty, form.paymentMethod === 'cod') : 0;
+};
+// Free shipping takes off the shipping of the coupon shop's bill.
+const couponDiscount = computed(() => (coupon.value?.freeShipping ? (couponShop.value ? shippingOf(couponShop.value) : 0) : coupon.value?.discount ?? 0));
 const couponError = ref('');
 const checkingCoupon = ref(false);
-// Loyalty points: what the customer may spend on the first shop order (same rule as the server).
+// Loyalty points: spent bill by bill, each within the cap (same rule as the server).
 const loyaltyRules = ref<LoyaltyRules | null>(null);
 const pointsBalance = ref(0);
 const usePoints = ref(false);
+// "Buy X get Y free": the server works the money off out per shop bill (the same rule as at ordering).
+const dealQuotes = ref<DealQuote[]>([]);
+const dealOf = (shopId: number) => dealQuotes.value.find((q) => q.shopId === shopId)?.discount ?? 0;
+const dealDiscount = computed(() => dealQuotes.value.reduce((t, q) => t + q.discount, 0));
+const loadDeals = async () => {
+  if (!cart.items.length) { dealQuotes.value = []; return; }
+  dealQuotes.value = await salesRepository.quoteDeals(cart.items.map((i) => ({ productId: i.productId, qty: i.qty }))).catch(() => []);
+};
+
 const pointsOffer = computed(() => {
   if (!loyaltyRules.value || !authStore.isCustomer) return { points: 0, discount: 0 };
-  const baseSubtotal = firstShopGroup.value?.subtotal ?? cart.subtotal;
-  const goods = Math.max(0, baseSubtotal - (coupon.value && !coupon.value.freeShipping ? coupon.value.discount : 0));
-  return redeemPoints(pointsBalance.value, goods, loyaltyRules.value);
+  let left = pointsBalance.value;
+  let points = 0;
+  let discount = 0;
+  for (const g of shopGroups.value) {
+    const off = (coupon.value && !coupon.value.freeShipping && couponShop.value?.shopId === g.shopId ? coupon.value.discount : 0) + dealOf(g.shopId);
+    const r = redeemPoints(left, Math.max(0, g.subtotal - off), loyaltyRules.value);
+    left -= r.points;
+    points += r.points;
+    discount += r.discount;
+  }
+  return { points, discount };
 });
 const pointsUsedNow = computed(() => usePoints.value && pointsOffer.value.points > 0);
-const grandTotal = computed(() => Math.max(0, cart.subtotal - couponDiscount.value - (pointsUsedNow.value ? pointsOffer.value.discount : 0) + shipping.value));
-const cartLines = () => (firstShopGroup.value?.items ?? cart.items).map((i) => ({ productId: i.productId, qty: i.qty }));
+const grandTotal = computed(() => Math.max(0, cart.subtotal - dealDiscount.value - couponDiscount.value - (pointsUsedNow.value ? pointsOffer.value.discount : 0) + shipping.value));
+// The whole cart: the server finds the coupon's shop in it.
+const cartLines = () => cart.items.map((i) => ({ productId: i.productId, qty: i.qty }));
 
 const checkCode = async (code: string) => {
   checkingCoupon.value = true;
@@ -366,7 +389,7 @@ const checkCode = async (code: string) => {
   try {
     const res = await couponRepository.checkCoupon(code, cartLines(), form.contactPhone);
     if (res.ok) {
-      coupon.value = { code: res.code, discount: res.discount, freeShipping: res.freeShipping };
+      coupon.value = { code: res.code, discount: res.discount, freeShipping: res.freeShipping, shopId: res.shopId ?? null };
       couponInput.value = '';
     } else {
       coupon.value = null;
@@ -382,12 +405,14 @@ const applyCoupon = () => { if (couponInput.value) void checkCode(couponInput.va
 const removeCoupon = () => { coupon.value = null; couponError.value = ''; };
 // The discount depends on the cart: check the code again whenever the cart changes.
 watch(() => cart.items.map((i) => `${i.productId}:${i.qty}`).join(','), () => {
+  void loadDeals();
   if (coupon.value && cart.items.length) void checkCode(coupon.value.code);
 });
 
 const cartItems = () => cart.items.map((i) => ({ productId: i.productId, name: i.name, price: i.standardPrice, qty: i.qty }));
 onMounted(async () => {
   cart.load();
+  void loadDeals();
   if (!cart.items.length) return;
   trackBeginCheckout(cartItems());
   // A session restored from the refresh cookie carries no saved address yet.
@@ -451,42 +476,28 @@ const placeOrder = async () => {
       ? { detail: entry.detail, province: entry.province, district: entry.district, village: entry.village }
       : choice.value === 'main' && saved.value ? { ...saved.value } : { ...address };
 
-    // Group items by shopId so multi-shop carts automatically split into one order per shop.
-    const byShop = new Map<number, typeof cart.items>();
-    for (const item of cart.items) {
-      const sid = item.shopId ?? 1;
-      const list = byShop.get(sid) ?? [];
-      list.push(item);
-      byShop.set(sid, list);
+    // One request for the whole cart: the server makes one bill per shop, all or none
+    // (stock, coupon and points stay right even when one shop's part fails).
+    const input: CheckoutInput = {
+      items: cart.items.map((i) => ({ productId: i.productId, qty: i.qty })),
+      courier: form.courier,
+      destinationBranch: form.destinationBranch,
+      paymentMethod: form.paymentMethod,
+      recipientName: form.recipientName,
+      contactPhone: form.contactPhone,
+      contactEmail: form.contactEmail || undefined,
+      lang: locale.value === 'en' ? 'en' : 'lo',
+      note: form.note || undefined,
+      couponCode: coupon.value?.code,
+      usePoints: pointsUsedNow.value ? pointsOffer.value.points : undefined,
+      address: resolvedAddress,
+    };
+    const createdOrders = await orderRepository.checkout(input);
+    for (const order of createdOrders) {
+      const lines = order.items ?? [];
+      trackPurchase(order.orderNo, lines.map((l) => ({ productId: l.productId, name: l.name, price: l.unitPrice ?? 0, qty: l.qty })), order.totalAmount ?? 0);
     }
-
-    const shopGroups = [...byShop.values()];
-    const createdOrders: Array<{ orderNo: string; totalAmount?: number }> = [];
-
-    for (let idx = 0; idx < shopGroups.length; idx++) {
-      const groupItems = shopGroups[idx]!;
-      const input: CheckoutInput = {
-        items: groupItems.map((i) => ({ productId: i.productId, qty: i.qty })),
-        courier: form.courier,
-        destinationBranch: form.destinationBranch,
-        paymentMethod: form.paymentMethod,
-        recipientName: form.recipientName,
-        contactPhone: form.contactPhone,
-        contactEmail: form.contactEmail || undefined,
-        lang: locale.value === 'en' ? 'en' : 'lo',
-        note: form.note || undefined,
-        ...(idx === 0 ? { couponCode: coupon.value?.code, usePoints: pointsUsedNow.value ? pointsOffer.value.points : undefined } : {}),
-        address: resolvedAddress,
-      };
-      const order = await orderRepository.checkout(input);
-      createdOrders.push(order);
-      trackPurchase(
-        order.orderNo,
-        groupItems.map((i) => ({ productId: i.productId, name: i.name, price: i.standardPrice, qty: i.qty })),
-        order.totalAmount ?? 0,
-      );
-      for (const item of groupItems) cart.remove(item.productId);
-    }
+    cart.clear();
 
     // Keep the typed address for next time (the order is placed either way).
     if (keepAddress.value && choice.value === 'other' && authStore.isCustomer) {

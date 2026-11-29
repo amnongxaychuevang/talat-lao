@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { Router } from 'express';
 import {
   ADMIN,
@@ -52,6 +53,20 @@ identityRoutes.post('/auth/reset-password', loginLimiter, validate(resetPassword
 identityRoutes.get('/auth/me', verifyToken, authController.me);
 identityRoutes.put('/auth/me', verifyToken, validate(profileUpdateSchema), authController.updateMe);
 identityRoutes.post('/auth/change-password', verifyToken, validate(changePasswordSchema), authController.changePassword);
+
+// Two-step sign-in, signed-in devices and sign-in history (any account)
+const code = z.string().trim().min(6).max(20);
+identityRoutes.post('/auth/2fa/verify', loginLimiter, validate(z.object({ challenge: z.string().min(10).max(2000), code })), authController.verifyTwoFactor);
+identityRoutes.get('/auth/security', verifyToken, authController.security);
+identityRoutes.delete('/auth/sessions/:sessionId', verifyToken, authController.revokeSession);
+identityRoutes.post('/auth/sessions/revoke-others', verifyToken, authController.revokeOtherSessions);
+identityRoutes.post('/auth/2fa/setup', verifyToken, authController.setupTwoFactor);
+identityRoutes.post('/auth/2fa/enable', verifyToken, loginLimiter, validate(z.object({ code })), authController.enableTwoFactor);
+identityRoutes.post('/auth/2fa/disable', verifyToken, loginLimiter, validate(z.object({ password: z.string().min(1).max(200), code })), authController.disableTwoFactor);
+identityRoutes.post('/auth/2fa/recovery-codes', verifyToken, loginLimiter, validate(z.object({ code })), authController.regenerateRecoveryCodes);
+// Platform admin
+identityRoutes.post('/users/:id/2fa/reset', verifyToken, PLATFORM_ADMIN, authController.resetTwoFactor);
+identityRoutes.get('/security/logins', verifyToken, PLATFORM_ADMIN, authController.loginEvents);
 
 // Employees & Staff Accounts (Admin)
 identityRoutes.get('/employees', verifyToken, ADMIN, employeeController.list);

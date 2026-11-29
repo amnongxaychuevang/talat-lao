@@ -70,7 +70,8 @@
         </PointsHistory>
 
         <!-- Regular customer: percent off everything; never stacks with step prices or promotions -->
-        <form class="panel p-5 flex flex-col gap-3" @submit.prevent="saveDiscount">
+        <!-- Account-wide (changes prices in every shop): platform admin only -->
+        <form v-if="authStore.isPlatformAdmin" class="panel p-5 flex flex-col gap-3" @submit.prevent="saveDiscount">
           <h2 class="font-bold">🎖️ {{ $t('customer.discount_title') }}</h2>
           <p class="text-xs text-ink-subtle">{{ $t('customer.discount_hint') }}</p>
           <div class="flex items-center gap-2">
@@ -86,7 +87,7 @@
           <input v-model.trim="profile.fullName" class="input-field" :placeholder="$t('auth.full_name')" :aria-label="$t('auth.full_name')" maxlength="150" >
           <PhoneInput v-model="profile.phone" />
           <AddressFields :model-value="address" :required="false" />
-          <input v-model="profile.password" type="password" class="input-field" :placeholder="$t('customer.new_password')" :aria-label="$t('customer.new_password')" minlength="6" maxlength="100" autocomplete="new-password" >
+          <input v-if="authStore.isPlatformAdmin" v-model="profile.password" type="password" class="input-field" :placeholder="$t('customer.new_password')" :aria-label="$t('customer.new_password')" minlength="6" maxlength="100" autocomplete="new-password" >
           <FormError :message="profileError" />
           <button type="submit" class="btn-primary self-start" :disabled="savingProfile"><AppIcon name="check" class="h-4 w-4" />{{ savingProfile ? $t('common.saving') : $t('common.save') }}</button>
         </form>

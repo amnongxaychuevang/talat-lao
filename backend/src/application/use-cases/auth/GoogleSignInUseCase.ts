@@ -4,7 +4,7 @@ import { fail } from '../../../domain/errors';
 import { ROLES } from '../../../domain/roles';
 import type { IGoogleIdentity } from '../../../domain/interfaces/IGoogleIdentity';
 import type { IRefreshTokenRepository, IUserRepository } from '../../../domain/interfaces/IUserRepository';
-import { signAccessToken, sessionUser } from './tokens';
+import { finishSignIn, type ClientInfo } from './session';
 
 // A username from the e-mail's first part, in the same shape as a typed one (3–30 of A-Z 0-9 . _ -).
 export const usernameFromEmail = (email: string | null) => {
@@ -21,7 +21,7 @@ class GoogleSignInUseCase {
     private google: IGoogleIdentity,
   ) {}
 
-  async execute(credential: string, userAgent?: string) {
+  async execute(credential: string, client: ClientInfo = {}) {
     const profile = await this.google.verify(credential);
     if (!profile.emailVerified) throw fail('This Google account has no verified e-mail', 401);
 
@@ -57,10 +57,10 @@ class GoogleSignInUseCase {
     if (user.role !== ROLES.customer) throw fail('Google sign-in is for customers only', 403);
     if (!user.isActive) throw Object.assign(fail('Your account has been banned', 403), { userId: user.userId });
 
-    const { rawToken: refreshToken } = await this.refreshTokenRepository.issue(user.userId, userAgent);
     this.userRepository.update(user.userId, { lastLogin: new Date() })
       .catch((err) => console.error('Failed to update lastLogin:', err));
-    return { token: signAccessToken(user), refreshToken, user: sessionUser(user), created };
+    const result = await finishSignIn(this.refreshTokenRepository, user, client, 'google');
+    return { ...result, created, userId: user.userId as number };
   }
 }
 

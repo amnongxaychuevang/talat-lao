@@ -15,6 +15,14 @@ export async function as(username: FixtureUser) {
   return { Authorization: `Bearer ${signAccessToken(user)}` };
 }
 
+/** The id of a fixture shop by slug ('test-shop' sells the main products, 'second-shop' its own). */
+export const shopId = async (slug: 'test-shop' | 'second-shop') => (await prisma.shop.findUniqueOrThrow({ where: { slug } })).shopId;
+
+/** The platform admin working in one shop (x-shop-id), like the shop switcher in the back office. */
+export async function asAdminIn(slug: 'test-shop' | 'second-shop') {
+  return { ...(await as('t_admin')), 'x-shop-id': String(await shopId(slug)) };
+}
+
 export const productBySku = (sku: string) => prisma.product.findUniqueOrThrow({ where: { sku } });
 export const stockOf = async (sku: string) => (await productBySku(sku)).stockQty;
 

@@ -93,6 +93,10 @@ class UpdateBillUseCase {
 
     const productIds = [...new Set(input.map((l) => l.productId))];
     const products: Map<number, any> = await this.orderRepository.productsForSale(productIds, tx);
+    // A bill sells only its own shop's goods.
+    for (const product of products.values()) {
+      if (product.shopId !== order.shopId) throw fail('Some products were not found', 404);
+    }
     const tiers = await this.pricingRepository.tierMap(order.customerId, productIds, tx);
     const discountPercent = await this.pricingRepository.discountPercent(order.customerId, tx);
 

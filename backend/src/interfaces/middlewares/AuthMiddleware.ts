@@ -1,14 +1,69 @@
-import jwt from 'jsonwebtoken';
+import { decodeAccessToken } from '../../application/use-cases/auth/tokens';
 import prisma from '../../infrastructure/database/PrismaClient';
 
 const decode = (header?: string) => {
   if (!header || !header.startsWith('Bearer ')) return null;
-  try {
-    return jwt.verify(header.slice(7), process.env.JWT_SECRET as string, { algorithms: ['HS256'] }) as any;
-  } catch {
-    return null;
-  }
+  return decodeAccessToken(header.slice(7));
 };
+
+// The session (device) of the token must still be signed in: "sign out this device" applies at once.
+const sessionCheck = (sid: unknown) =>
+  typeof sid === 'string'
+    ? { refreshTokens: { where: { sessionId: sid, revokedAt: null, expiresAt: { gt: new Date() } }, select: { tokenId: true }, take: 1 } }
+    : {};
+
+const userSelect = {
+  userId: true,
+  isActive: true,
+  role: true,
+  shopMemberships: {
+    // Only working memberships of open shops count: a suspended shop or a removed member has no back office.
+    where: { isActive: true, shop: { deletedAt: null, isActive: true } },
+    select: { shopId: true, role: true },
+    orderBy: { shopId: 'asc' as const },
+  },
+};
+
+type Membership = { shopId: number; role: string };
+
+export interface ShopContext {
+  shopId: number | undefined;
+  shopRole: string | undefined;
+  shopIds: number[];
+  memberships: Membership[];
+}
+
+/**
+ * Which shop this request works in.
+ * - Platform admin: the shop asked for (x-shop-id / ?shopId), "all" = every shop (shopId undefined),
+ *   otherwise their first membership; with no membership at all, every shop.
+ * - Everyone else: only a shop they are an active member of. Asking for another shop is refused;
+ *   with no membership there is no shop (shopId undefined) and the back-office guards refuse them.
+ */
+export function resolveShopContext(
+  user: { role: string; shopMemberships: Membership[] },
+  rawShop: unknown,
+): ShopContext | 'forbidden' {
+  const requestedStr = rawShop !== undefined && rawShop !== null ? String(rawShop).trim() : '';
+  const requestedId = /^\d+$/.test(requestedStr) && Number(requestedStr) > 0 ? Number(requestedStr) : null;
+  const memberships = user.shopMemberships.map((m) => ({ shopId: m.shopId, role: String(m.role) }));
+  const shopIds = memberships.map((m) => m.shopId);
+  const first = memberships[0];
+
+  if (user.role === 'admin') {
+    if (requestedStr === 'all') return { shopId: undefined, shopRole: 'owner', shopIds, memberships };
+    if (requestedId) return { shopId: requestedId, shopRole: 'owner', shopIds, memberships };
+    return { shopId: first?.shopId, shopRole: 'owner', shopIds, memberships };
+  }
+  if (requestedId) {
+    const match = memberships.find((m) => m.shopId === requestedId);
+    if (!match) return 'forbidden';
+    return { shopId: match.shopId, shopRole: match.role, shopIds, memberships };
+  }
+  return { shopId: first?.shopId, shopRole: first?.role, shopIds, memberships };
+}
+
+const shopHeader = (req: any) => req.headers['x-shop-id'] ?? req.query.shopId;
 
 const AuthMiddleware = {
   verifyToken: (req, res, next) => {
@@ -21,54 +76,17 @@ const AuthMiddleware = {
 
     // A ban must apply at once, not when the token expires: check the account on every request.
     prisma.user
-      .findUnique({
-        where: { userId: Number(decoded.userId) },
-        select: {
-          isActive: true,
-          role: true,
-          shopMemberships: {
-            where: { isActive: true, shop: { deletedAt: null, isActive: true } },
-            select: { shopId: true, role: true },
-            orderBy: { shopId: 'asc' },
-          },
-        },
-      })
-      .then((user) => {
+      .findUnique({ where: { userId: Number(decoded.userId) }, select: { ...userSelect, ...sessionCheck(decoded.sid) } })
+      .then((user: any) => {
         if (!user) return res.status(401).json({ success: false, message: 'Account not found' });
+        if (decoded.sid && !user.refreshTokens?.length) return res.status(401).json({ success: false, message: 'Session ended, please sign in again' });
         if (!user.isActive) return res.status(403).json({ success: false, message: 'Your account has been banned' });
 
-        const rawShop = req.headers['x-shop-id'] ?? req.query.shopId;
-        const requestedStr = rawShop !== undefined ? String(rawShop).trim() : '';
-        const requestedId = /^\d+$/.test(requestedStr) ? Number(requestedStr) : null;
-        const shopIds = user.shopMemberships.map((m) => m.shopId);
-
-        let shopId: number | undefined;
-        let shopRole: string | undefined;
-
-        if (user.role === 'admin') {
-          if (requestedStr === 'all') {
-            shopId = undefined;
-            shopRole = 'owner';
-          } else if (requestedId && requestedId > 0) {
-            shopId = requestedId;
-            shopRole = 'owner';
-          } else {
-            shopId = user.shopMemberships[0]?.shopId;
-            shopRole = user.shopMemberships[0]?.role ?? 'owner';
-          }
-        } else if (requestedId && requestedId > 0) {
-          const match = user.shopMemberships.find((m) => m.shopId === requestedId);
-          if (!match) {
-            return res.status(403).json({ success: false, message: 'Forbidden: Not a member of this shop' });
-          }
-          shopId = match.shopId;
-          shopRole = match.role;
-        } else {
-          shopId = user.shopMemberships[0]?.shopId;
-          shopRole = user.shopMemberships[0]?.role;
+        const ctx = resolveShopContext(user, shopHeader(req));
+        if (ctx === 'forbidden') {
+          return res.status(403).json({ success: false, message: 'Forbidden: Not a member of this shop' });
         }
-
-        req.user = { userId: Number(decoded.userId), role: user.role, shopId, shopRole, shopIds };
+        req.user = { userId: user.userId, role: user.role, sessionId: decoded.sid ?? null, ...ctx };
         next();
       })
       .catch(next);
@@ -82,55 +100,15 @@ const AuthMiddleware = {
     const decoded = decode(req.headers.authorization);
     if (!decoded) return res.status(401).json({ success: false, message: 'Invalid or expired token' });
     prisma.user
-      .findUnique({
-        where: { userId: Number(decoded.userId) },
-        select: {
-          userId: true,
-          isActive: true,
-          role: true,
-          shopMemberships: {
-            where: { isActive: true, shop: { deletedAt: null, isActive: true } },
-            select: { shopId: true, role: true },
-            orderBy: { shopId: 'asc' },
-          },
-        },
-      })
-      .then((user) => {
+      .findUnique({ where: { userId: Number(decoded.userId) }, select: { ...userSelect, ...sessionCheck(decoded.sid) } })
+      .then((user: any) => {
+        if (user && decoded.sid && !user.refreshTokens?.length) return res.status(401).json({ success: false, message: 'Session ended, please sign in again' });
         if (user?.isActive) {
-          const rawShop = req.headers['x-shop-id'] ?? req.query.shopId;
-          const requestedStr = rawShop !== undefined ? String(rawShop).trim() : '';
-          const requestedId = /^\d+$/.test(requestedStr) ? Number(requestedStr) : null;
-          const shopIds = user.shopMemberships.map((m) => m.shopId);
-
-          let shopId: number | undefined;
-          let shopRole: string | undefined;
-
-          if (user.role === 'admin') {
-            if (requestedStr === 'all') {
-              shopId = undefined;
-              shopRole = 'owner';
-            } else if (requestedId && requestedId > 0) {
-              shopId = requestedId;
-              shopRole = 'owner';
-            } else {
-              shopId = user.shopMemberships[0]?.shopId ?? 1;
-              shopRole = user.shopMemberships[0]?.role ?? 'owner';
-            }
-          } else if (requestedId && requestedId > 0) {
-            const match = user.shopMemberships.find((m) => m.shopId === requestedId);
-            if (match) {
-              shopId = match.shopId;
-              shopRole = match.role;
-            } else {
-              shopId = user.shopMemberships[0]?.shopId;
-              shopRole = user.shopMemberships[0]?.role;
-            }
-          } else {
-            shopId = user.shopMemberships[0]?.shopId;
-            shopRole = user.shopMemberships[0]?.role;
-          }
-
-          req.user = { userId: Number(decoded.userId), role: user.role, shopId, shopRole, shopIds };
+          // On public pages a shop the visitor does not belong to is just a filter, not an error:
+          // they shop there as a customer.
+          let ctx = resolveShopContext(user, shopHeader(req));
+          if (ctx === 'forbidden') ctx = resolveShopContext(user, undefined) as ShopContext;
+          req.user = { userId: user.userId, role: user.role, ...ctx };
         }
         next();
       })

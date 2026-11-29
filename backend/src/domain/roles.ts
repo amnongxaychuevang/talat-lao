@@ -20,6 +20,9 @@ export const effectiveRole = (input?: RoleInput): string | null | undefined => {
   if (input.shopRole === 'owner' || input.shopRole === 'manager') return ROLES.admin;
   if (input.shopRole === 'staff') return ROLES.employee;
   if (input.shopRole === 'pack_team') return ROLES.packTeam;
+  // Staff rights come from a shop membership: an employee / pack-team account with no active shop
+  // (removed, or the shop is suspended) has no back-office rights and acts as a plain customer.
+  if (input.role === ROLES.employee || input.role === ROLES.packTeam) return ROLES.customer;
   return input.role;
 };
 

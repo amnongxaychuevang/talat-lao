@@ -144,6 +144,9 @@
       </div>
     </section>
 
+    <!-- Two-step sign-in, signed-in devices, sign-in history -->
+    <SecurityPanel />
+
     <!-- Logout safely at the bottom -->
     <button type="button" class="btn-secondary w-full text-danger hover:bg-danger-soft" @click="logout">
       <AppIcon name="logout" class="h-4 w-4" />{{ $t('nav.logout') }}

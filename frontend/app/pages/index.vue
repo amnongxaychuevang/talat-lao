@@ -128,6 +128,23 @@
         </div>
       </section>
 
+      <!-- Flash sale: promotions ending within two days, soonest first, with the time left on the first -->
+      <section v-if="isPlainHome && flashGroups.length" :aria-label="$t('flash.title')" class="rounded-lg border border-danger-line bg-danger-soft/40 p-3 sm:p-4">
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <h2 class="text-base sm:text-xl font-bold text-danger flex items-center gap-1.5"><AppIcon name="clock" class="h-5 w-5" />{{ $t('flash.title') }}</h2>
+          <span class="text-sm text-danger">{{ $t('flash.ends_first') }} <Countdown :ends-at="flashGroups[0]!.promo!.endsAt" class="font-bold" /></span>
+        </div>
+        <div class="flex gap-2.5 sm:gap-3 overflow-x-auto snap-x snap-mandatory scrollbar-none py-1 -mx-3 px-3 sm:mx-0 sm:px-0">
+          <ProductCard
+            v-for="g in flashGroups"
+            :key="g.key"
+            :group="g"
+            class="w-36 sm:w-48 shrink-0 snap-start"
+            @pick="picked = $event; pickedStartId = null"
+          />
+        </div>
+      </section>
+
       <!-- Promotions / On Sale horizontal section -->
       <section v-if="isPlainHome && promoGroups.length" :aria-label="$t('shop.promo_section')">
         <div class="flex items-center justify-between mb-3">
@@ -243,6 +260,8 @@ import { useThumbUrl } from '../composables/useMediaUrl';
 import { useShop } from '../composables/useShop';
 import { useSiteUrl } from '../composables/useSiteUrl';
 import BannerSlider from '../components/shop/BannerSlider.vue';
+import Countdown from '../components/shop/Countdown.vue';
+import { isFlashSale } from '../domain/models/Sales';
 
 const { pick } = useLocalized();
 const thumb = useThumbUrl();
@@ -279,6 +298,10 @@ const brands = ref<string[]>([]);
 const groups = ref<ProductGroup[]>([]);
 const bestSellers = ref<RankedProductGroup[]>([]);
 const promoGroups = ref<ProductGroup[]>([]);
+// The promotions about to end become the flash sale (same data: a promotion with its end time).
+const flashGroups = computed(() => promoGroups.value
+  .filter((g) => g.promo && isFlashSale(g.promo.endsAt))
+  .sort((a, b) => new Date(a.promo!.endsAt).getTime() - new Date(b.promo!.endsAt).getTime()));
 const categorySections = ref<{ category: Category; groups: ProductGroup[] }[]>([]);
 const allProductsEl = ref<HTMLElement | null>(null);
 const total = ref(0);

@@ -342,14 +342,10 @@ class ReportRepository {
     };
   }
 
-  async addAdjustment(data: { type: string; amount: number; note?: string; occurredAt: Date; shopId?: number }, createdBy: number) {
-    const row = await prisma.cashAdjustment.create({
-      data: { type: data.type as any, amount: data.amount, note: data.note || null, occurredAt: data.occurredAt, createdBy },
+  async addAdjustment(data: { type: string; amount: number; note?: string; occurredAt: Date; shopId: number }, createdBy: number) {
+    return prisma.cashAdjustment.create({
+      data: { type: data.type as any, amount: data.amount, note: data.note || null, occurredAt: data.occurredAt, createdBy, shopId: data.shopId },
     });
-    if (data.shopId) {
-      await prisma.$executeRaw`UPDATE cash_adjustments SET shop_id = ${data.shopId} WHERE adjustment_id = ${row.adjustmentId}`;
-    }
-    return row;
   }
 
   async deleteAdjustment(adjustmentId: number, shopId?: number) {
@@ -374,7 +370,7 @@ class ReportRepository {
 
   async pendingApprovals(shopId?: number) {
     const shopWhere = shopId ? { shopId } : {};
-    const [stockImports, stockAdjustments, expenses, slips, codToCollect, errorsOpen, pendingShops] = await Promise.all([
+    const [stockImports, stockAdjustments, expenses, slips, codToCollect, errorsOpen, pendingShops, planPayments, kycPending, reportsOpen, disputesWaiting] = await Promise.all([
       prisma.stockImport.count({ where: { status: 'pending', ...shopWhere } }),
       prisma.stockAdjustment.count({ where: { status: 'pending', ...shopWhere } }),
       prisma.expense.count({ where: { status: 'pending', ...shopWhere } }),
@@ -382,8 +378,15 @@ class ReportRepository {
       prisma.order.count({ where: { paymentMethod: 'cod', paidAt: null, status: 'shipped', ...shopWhere } }),
       prisma.errorLog.count({ where: { resolvedAt: null } }),
       prisma.shop.count({ where: { isActive: false, deletedAt: null } }),
+      // Shops' package payments waiting for the platform admin.
+      prisma.shopSubscription.count({ where: { status: 'pending' } }),
+      // Trust & safety: identity checks and product reports (platform), complaints waiting for someone.
+      prisma.shopKyc.count({ where: { status: 'pending' } }),
+      prisma.productReport.count({ where: { status: 'open' } }),
+      // A shop answers its open complaints; the platform decides the escalated ones.
+      prisma.orderDispute.count({ where: shopId ? { shopId, status: 'open' } : { status: 'escalated' } }),
     ]);
-    return { stockImports, stockAdjustments, expenses, slipsToCheck: slips, codToCollect, errorsOpen, pendingShops };
+    return { stockImports, stockAdjustments, expenses, slipsToCheck: slips, codToCollect, errorsOpen, pendingShops, planPayments, kycPending, reportsOpen, disputesWaiting };
   }
 }
 

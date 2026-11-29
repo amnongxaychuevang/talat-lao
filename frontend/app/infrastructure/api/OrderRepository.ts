@@ -7,10 +7,13 @@ type OrderResponse = ApiResponse<{ order: Order }>;
 
 export const orderRepository = {
   // ─── Shop ─────────────────────────────────────────────
-  /** Guest or signed-in checkout; the server prices the cart and adds shipping. */
+  /**
+   * Guest or signed-in checkout; the server prices the cart and adds shipping. A cart from several
+   * shops comes back as one bill per shop (all placed together, in the order of the shops in the cart).
+   */
   async checkout(input: CheckoutInput) {
-    const res = await useApiClient()<OrderResponse>(API_ENDPOINTS.orders.create, { method: 'POST', body: input });
-    return res.data.order;
+    const res = await useApiClient()<ApiResponse<{ order: Order; orders?: Order[] }>>(API_ENDPOINTS.orders.create, { method: 'POST', body: input });
+    return res.data.orders ?? [res.data.order];
   },
 
   /** A guest finds their order by order number + phone. */

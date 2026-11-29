@@ -125,7 +125,7 @@ export class PrismaEmployeeRepository implements IEmployeeRepository {
         fullName: data.fullName,
         phone: data.phone || null,
         position: data.position || null,
-        shopId: data.shopId ?? null,
+        shopId: data.shopId,
       },
       select: { employeeId: true },
     });

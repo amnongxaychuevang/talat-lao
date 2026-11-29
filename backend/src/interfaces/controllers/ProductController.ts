@@ -1,3 +1,4 @@
+import dealRepository from '../../modules/sales/infrastructure/PrismaDealRepository';
 import { resolveColorEn } from '../../domain/colors';
 import reviewRepository from '../../infrastructure/repositories/ReviewRepository';
 import wishlistRepository from '../../infrastructure/repositories/WishlistRepository';
@@ -22,6 +23,8 @@ import { shopDayKey } from '../../domain/shopTime';
 import { expiryRows, expirySummary, rowsWithin } from '../../application/presenters/ExpiryPresenter';
 
 const PROMO_FIELDS = ['promoPrice', 'promoStartsAt', 'promoEndsAt'] as const;
+/** Cards under "bought together" on the product page. */
+const RELATED_COUNT = 8;
 
 // Clearing the promotion price clears its dates too. Otherwise the result must be a valid promotion
 // when the promotion itself changes, or the shop price changes under one that has not ended yet.
@@ -37,25 +40,41 @@ function checkPromotion(data: any, result: any) {
   }
 }
 
-interface ViewerPrices { tiers: Map<number, any>; discountPercent: number | null }
+type RunningDeals = Awaited<ReturnType<typeof dealRepository.runningByProduct>>;
+interface ViewerPrices { tiers: Map<number, any>; discountPercent: number | null; deals: RunningDeals }
 
 // A signed-in customer's own prices (step prices for these products, percent off everything); none for anyone else.
+// Also the running "buy X get Y free" deals of these products (the same for everyone).
 async function viewerPrices(req: any, productIds: number[]): Promise<ViewerPrices> {
-  if (req.user?.role !== ROLES.customer) return { tiers: new Map(), discountPercent: null };
+  const deals = await dealRepository.runningByProduct(productIds);
+  if (req.user?.role !== ROLES.customer) return { tiers: new Map(), discountPercent: null, deals };
   const [tiers, discountPercent] = await Promise.all([
     pricingRepository.tierMap(req.user.userId, productIds),
     pricingRepository.discountPercent(req.user.userId),
   ]);
-  return { tiers, discountPercent };
+  return { tiers, discountPercent, deals };
 }
+
+/**
+ * The role a viewer has for one shop's products. Staff rights (stock, cost, hidden products) apply only
+ * inside a shop they work in; in any other shop an owner or employee is a plain shopper.
+ */
+type RoleOf = (shopId: number | null | undefined) => string | undefined;
+const roleOf = (req: any): RoleOf => (shopId) => {
+  const u = req.user;
+  if (!u) return undefined;
+  if (u.role === ROLES.admin) return ROLES.admin;
+  const membership = (u.memberships as { shopId: number; role: string }[] | undefined)?.find((m) => m.shopId === shopId);
+  return effectiveRole({ role: u.role, shopRole: membership?.role ?? null }) ?? undefined;
+};
 
 // One shop card: the family's variants as each viewer may see them.
 /** Stars for a family: every visible rating of its products. */
 const familyRating = (items: { productId: number }[], ratings?: Map<number, number[]>) =>
   ratingSummary(items.flatMap((p) => ratings?.get(p.productId) ?? []));
 
-function presentGroup(key: string, items: any[], role: string | undefined, prices: ViewerPrices, ratings?: Map<number, number[]>) {
-  const variants = items.map((p) => presentProduct(p, role, prices.tiers.get(p.productId), prices.discountPercent));
+function presentGroup(key: string, items: any[], role: RoleOf, prices: ViewerPrices, ratings?: Map<number, number[]>) {
+  const variants = items.map((p) => presentProduct(p, role(p.shopId), prices.tiers.get(p.productId), prices.discountPercent));
   const price = priceRange(variants.map((v) => v.price));
   // On the card: the best saving among the variants on promotion, the price before, and the first end.
   const onPromo = variants.filter((v) => v.promoPrice != null && v.price < v.standardPrice);
@@ -82,6 +101,8 @@ function presentGroup(key: string, items: any[], role: string | undefined, price
     hasStepPrice: variants.some((v) => v.tiers.length > 1),
     rating: familyRating(items, ratings),
     promo,
+    // "Buy 2 get 1" on this card: the deal of any of its variants.
+    deal: items.map((p) => prices.deals.get(p.productId)).find(Boolean) ?? null,
     variants,
   };
 }
@@ -105,7 +126,7 @@ class ProductController {
   // Public shop list. Guests see the shop front price; a customer sees their own prices.
   async list(req: any, res: any, next: any) {
     try {
-      const role = effectiveRole(req.user);
+      const role = roleOf(req);
       const staff = isSalesDesk(req.user);
       const { search, page, limit } = pageParams(req.query, 60);
       const shopId = staff ? shopIdOf(req) : (req.query.shopId ? idParam(req.query.shopId) : undefined);
@@ -116,12 +137,13 @@ class ProductController {
         brand: req.query.brand ? String(req.query.brand) : undefined,
         // Hidden products are for the back office only, and so is the low stock filter (stock is staff-only).
         includeInactive: staff && req.query.includeInactive === 'true',
+        openShopsOnly: !staff,
         lowStockAt: staff && req.query.lowStock === 'true' ? LOW_STOCK_AT : undefined,
       });
       const prices = await viewerPrices(req, result.products.map((p) => p.productId));
       res.json({
         success: true,
-        data: { ...result, products: result.products.map((p) => presentProduct(p, role, prices.tiers.get(p.productId), prices.discountPercent)) },
+        data: { ...result, products: result.products.map((p) => presentProduct(p, role(p.shopId), prices.tiers.get(p.productId), prices.discountPercent)) },
       });
     } catch (error) {
       next(error);
@@ -144,9 +166,10 @@ class ProductController {
 
   async get(req: any, res: any, next: any) {
     try {
-      const role = effectiveRole(req.user);
       const product = await productRepository.findById(idParam(req.params.id));
-      if (!product || (!product.isActive && !isSalesDesk(req.user))) throw notFound('Product not found');
+      const role = product ? roleOf(req)(product.shopId) : undefined;
+      // A hidden product exists only for the staff of its own shop.
+      if (!product || (!product.isActive && !isSalesDesk(role))) throw notFound('Product not found');
       const prices = await viewerPrices(req, [product.productId]);
       res.json({ success: true, data: { product: presentProduct(product, role, prices.tiers.get(product.productId), prices.discountPercent) } });
     } catch (error) {
@@ -157,7 +180,7 @@ class ProductController {
   // Shop front cards: one per product family, with its colours/sizes as variants.
   async groups(req: any, res: any, next: any) {
     try {
-      const role = effectiveRole(req.user);
+      const role = roleOf(req);
       const { search, page, limit } = pageParams(req.query, 40);
       const products = await productRepository.listFamilies({
         search,
@@ -225,7 +248,7 @@ class ProductController {
       const prices = await viewerPrices(req, onSale.map((x) => x.product!.productId));
       res.json({
         success: true,
-        data: { items: onSale.map((x) => ({ qty: x.line.qty, product: presentProduct(x.product, req.user.role, prices.tiers.get(x.product!.productId), prices.discountPercent) })) },
+        data: { items: onSale.map((x) => ({ qty: x.line.qty, product: presentProduct(x.product, roleOf(req)(x.product!.shopId), prices.tiers.get(x.product!.productId), prices.discountPercent) })) },
       });
     } catch (error) {
       next(error);
@@ -260,7 +283,7 @@ class ProductController {
   /** Customer: their saved cards (whole families, priced for them), newest first, plus the saved ids. */
   async wishlist(req: any, res: any, next: any) {
     try {
-      const role = req.user.role;
+      const role = roleOf(req);
       const ids = await wishlistRepository.productIds(req.user.userId);
       const saved = new Set(ids);
       const products = ids.length ? await productRepository.listFamilies() : [];
@@ -303,7 +326,7 @@ class ProductController {
   // Shop front "ຂາຍດີ": the families that sold the most lately, still in stock. Ranks only, no sold counts.
   async bestSellers(req: any, res: any, next: any) {
     try {
-      const role = effectiveRole(req.user);
+      const role = roleOf(req);
       const limit = Math.min(Math.max(parseInt(String(req.query.limit), 10) || 10, 1), 20);
       const shopId = req.query.shopId ? idParam(req.query.shopId) : undefined;
       const since = new Date(Date.now() - BEST_SELLER_DAYS * 24 * 60 * 60 * 1000);
@@ -321,12 +344,40 @@ class ProductController {
     }
   }
 
+  /**
+   * Product page: "people who bought this also bought" — families that shared paid bills with this one
+   * (last 180 days), topped up with more from the same shop and category when there are few.
+   */
+  async boughtTogether(req: any, res: any, next: any) {
+    try {
+      const role = roleOf(req);
+      const selected = (await productRepository.findFamily(idParam(req.params.id)));
+      if (!selected.length) throw notFound('Product not found');
+      const ownKey = groupKey(selected[0]);
+      const shared = await productRepository.boughtWith(selected.map((p) => p.productId), new Date(Date.now() - 180 * 86_400_000), PAID_STATUSES);
+      const families = groupProducts(await productRepository.listFamilies())
+        .filter((g) => g.key !== ownKey && g.items.some((p) => p.stockQty > 0));
+      const score = (items: { productId: number }[]) => items.reduce((t, p) => t + (shared.get(p.productId) ?? 0), 0);
+      const picked = families.filter((g) => score(g.items) > 0).sort((a, b) => score(b.items) - score(a.items)).slice(0, RELATED_COUNT);
+      if (picked.length < RELATED_COUNT) {
+        const near = families.filter((g) => !picked.includes(g) && g.items[0].shopId === selected[0].shopId && g.items[0].categoryId === selected[0].categoryId);
+        picked.push(...near.slice(0, RELATED_COUNT - picked.length));
+      }
+      const prices = await viewerPrices(req, picked.flatMap((g) => g.items.map((p) => p.productId)));
+      res.json({ success: true, data: { groups: picked.map(({ key, items }) => ({ ...presentGroup(key, items, role, prices), boughtTogether: score(items) > 0 })) } });
+    } catch (error) {
+      next(error);
+    }
+  }
+
   // Product page (shareable link): the whole family with its photos and description, priced for the viewer.
   async family(req: any, res: any, next: any) {
     try {
-      const role = req.user?.role;
+      const role = roleOf(req);
       const productId = idParam(req.params.id);
-      const items = await productRepository.findFamily(productId, { includeInactive: isSalesDesk(role) });
+      // Hidden variants only for the staff of the shop they belong to.
+      const items = (await productRepository.findFamily(productId, { includeInactive: !!req.user }))
+        .filter((p) => p.isActive || isSalesDesk(role(p.shopId)));
       const selected = items.find((p) => p.productId === productId);
       if (!selected) throw notFound('Product not found');
       const [prices, ratings] = await Promise.all([
@@ -462,6 +513,8 @@ class ProductController {
       const data = isAdmin(req.user) ? { ...req.body } : { name: req.body.name, nameEn: req.body.nameEn };
       if (data.name === undefined) delete data.name;
       if (!Object.keys(data).length) throw fail('Nothing to update');
+      // Taken down by the platform (a report was upheld): the shop cannot put it back on sale.
+      if (before.blockedAt && data.isActive === true) throw fail('This product was taken down by the marketplace and cannot be put back on sale', 403);
       // Checked against the product as it will be, e.g. a lower shop price under a running promotion.
       checkPromotion(data, { ...before, ...data });
       // A new colour without its own English name gets the list's name (an old one would be wrong).

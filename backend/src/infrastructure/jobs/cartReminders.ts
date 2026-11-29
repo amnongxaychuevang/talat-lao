@@ -1,3 +1,4 @@
+import { scheduleJob } from './jobRunner';
 import cartRepository, { type CartLine } from '../repositories/CartRepository';
 import productRepository from '../repositories/ProductRepository';
 import pushSubscriptionRepository from '../repositories/PushSubscriptionRepository';
@@ -44,7 +45,5 @@ export async function sendCartRemindersOnce(now = new Date()) {
 }
 
 export function startCartReminderJob() {
-  const run = () => sendCartRemindersOnce().catch((err) => console.error('Cart reminder check failed:', err));
-  setTimeout(run, 60_000).unref();
-  setInterval(run, EVERY_MS).unref();
+  scheduleJob('cart_reminders', EVERY_MS, 60_000, sendCartRemindersOnce);
 }

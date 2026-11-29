@@ -1,3 +1,4 @@
+import { daysLeft, planState } from '../../../domain/shopPlans';
 import prisma from '../../../infrastructure/database/PrismaClient';
 import { PAID_STATUSES } from '../../../domain/orderRules';
 import { round2 } from '../../../domain/money';
@@ -23,6 +24,9 @@ const shopSelect = {
   payoutAccount: true,
   commissionRate: true,
   isActive: true,
+  planEndsAt: true,
+  taxId: true,
+  vatRegistered: true,
   createdAt: true,
 } as const;
 
@@ -45,16 +49,22 @@ const mapShop = (row: {
   payoutAccount: unknown;
   commissionRate: unknown;
   isActive: boolean;
+  planEndsAt: Date | null;
+  taxId: string | null;
+  vatRegistered: boolean;
   createdAt: Date;
 }): ShopEntity => ({
   ...row,
   commissionRate: Number(row.commissionRate ?? 0),
+  planState: planState(row.planEndsAt),
+  planDaysLeft: daysLeft(row.planEndsAt),
 });
 
 export class PrismaShopRepository implements IShopRepository {
   async list(includeInactive = false) {
     const rows = await prisma.shop.findMany({
-      where: { deletedAt: null, ...(includeInactive ? {} : { isActive: true }) },
+      // The public list: shops open for sale (approved and inside their plan).
+      where: { deletedAt: null, ...(includeInactive ? {} : { isActive: true, planEndsAt: { gt: new Date() } }) },
       orderBy: [{ shopId: 'asc' }],
       select: shopSelect,
     });
@@ -78,6 +88,16 @@ export class PrismaShopRepository implements IShopRepository {
       orderBy: { shopId: 'asc' },
     });
     return rows.map((r) => ({ ...mapShop(r.shop), memberRole: r.role }));
+  }
+
+  /** Shops this user owns that are not open yet (waiting for approval), with their identity check. */
+  async listPendingOwned(userId: number) {
+    const rows = await prisma.shopMember.findMany({
+      where: { userId, role: 'owner', isActive: true, shop: { deletedAt: null, isActive: false } },
+      select: { shop: { select: { ...shopSelect, kyc: { select: { status: true, rejectReason: true } } } } },
+      orderBy: { shopId: 'asc' },
+    });
+    return rows.map(({ shop: { kyc, ...shop } }) => ({ ...mapShop(shop as any), kycStatus: kyc?.status ?? null, kycRejectReason: kyc?.rejectReason ?? null }));
   }
 
   async create(input: CreateShopInput) {
@@ -119,7 +139,7 @@ export class PrismaShopRepository implements IShopRepository {
     const [orderAgg, memberCounts] = await Promise.all([
       prisma.order.groupBy({
         by: ['shopId'],
-        where: { shopId: { not: null }, status: { in: PAID_STATUSES as any } },
+        where: { status: { in: PAID_STATUSES as any } },
         _count: { _all: true },
         _sum: { subtotal: true, discount: true },
       }),

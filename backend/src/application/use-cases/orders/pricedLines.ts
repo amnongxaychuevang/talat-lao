@@ -17,12 +17,15 @@ export interface CartLine {
  * Prices every line for this customer (their step price for the quantity or the shop front price;
  * a running promotion or their regular-customer percent when cheaper), with today's cost.
  * Reads only: nothing leaves the shelf (used to check a coupon before ordering).
+ * `onlyShopId`: every product must belong to this shop (a POS sale or a bill edit never takes
+ * another shop's goods); another shop's product answers "not found", like any record outside the shop.
  */
 export async function priceLines(
   lines: CartLine[],
   customerId: number | null,
   deps: { orderRepository: IOrderRepository; pricingRepository: IPricingRepository },
   tx: Tx,
+  { onlyShopId }: { onlyShopId?: number } = {},
 ) {
   if (!lines?.length) throw fail('Order must contain at least one item');
   const merged = qtyByProduct(lines);
@@ -30,6 +33,7 @@ export async function priceLines(
 
   const products: Map<number, any> = await deps.orderRepository.productsForSale(productIds, tx);
   for (const product of products.values()) {
+    if (onlyShopId && product.shopId !== onlyShopId) throw fail('Some products were not found', 404);
     if (!product.isActive) throw fail(product.name + ' is no longer sold', 409);
   }
   const tiers = await deps.pricingRepository.tierMap(customerId, productIds, tx);
@@ -52,7 +56,10 @@ export async function priceLines(
     const category = products.get(line.productId).categoryId ?? null;
     byCategory.set(category, (byCategory.get(category) ?? 0) + line.unitPrice * line.qty);
   }
-  return { priced, merged, byCategory };
+  // Which shop and category each product belongs to (a cart from several shops becomes one bill per shop).
+  const shopOf = new Map<number, number>(productIds.map((id) => [id, products.get(id).shopId as number]));
+  const categoryOf = new Map<number, number | null>(productIds.map((id) => [id, products.get(id).categoryId ?? null]));
+  return { priced, merged, byCategory, shopOf, categoryOf };
 }
 
 /** Takes the pieces out of stock and prices every line (see priceLines). */
@@ -62,8 +69,9 @@ export async function takeAndPrice(
   deps: { orderRepository: IOrderRepository; pricingRepository: IPricingRepository },
   tx: Tx,
   ref?: StockMoveRef,
+  opts: { onlyShopId?: number } = {},
 ) {
-  const { priced, merged } = await priceLines(lines, customerId, deps, tx);
+  const { priced, merged } = await priceLines(lines, customerId, deps, tx, opts);
   await deps.orderRepository.moveStock(merged, tx, ref);
   return priced;
 }

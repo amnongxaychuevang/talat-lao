@@ -1,3 +1,4 @@
+import prisma from '../../../infrastructure/database/PrismaClient';
 import bcrypt from 'bcryptjs';
 import userRepository from '../../../infrastructure/repositories/UserRepository';
 import refreshTokenRepository from '../../../infrastructure/repositories/RefreshTokenRepository';
@@ -7,7 +8,15 @@ import { audit, idParam } from '../../../interfaces/controllers/http';
 import employeeRepository from '../infrastructure/PrismaEmployeeRepository';
 import { CreateStaffAccountUseCase } from '../application/CreateStaffAccountUseCase';
 
-const createStaffAccount = new CreateStaffAccountUseCase(userRepository, employeeRepository);
+const shopMemberships = {
+  addMember: (shopId: number, userId: number, role: 'staff' | 'pack_team') =>
+    prisma.shopMember.upsert({
+      where: { shopId_userId: { shopId, userId } },
+      update: { role, isActive: true },
+      create: { shopId, userId, role, isActive: true },
+    }),
+};
+const createStaffAccount = new CreateStaffAccountUseCase(userRepository, employeeRepository, shopMemberships);
 
 // Admin manages back-office accounts and can ban any account (staff or customer) except their own.
 export class StaffController {

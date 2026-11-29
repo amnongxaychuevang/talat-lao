@@ -1,6 +1,8 @@
 <template>
   <AuthShell>
-    <form class="w-full max-w-sm mx-auto flex flex-col gap-4" @submit.prevent="submit">
+    <!-- The account has two-step sign-in: the code from the app comes next -->
+    <TwoFactorStep v-if="authStore.twoFactor" @done="goOn" />
+    <form v-else class="w-full max-w-sm mx-auto flex flex-col gap-4" @submit.prevent="submit">
       <div class="text-center">
         <h1 class="text-xl font-bold">{{ $t('auth.login_title') }}</h1>
         <p class="text-sm text-ink-muted">{{ $t('auth.login_subtitle') }}</p>
@@ -66,6 +68,7 @@ import AuthShell from '../components/shop/AuthShell.vue';
 import PasswordInput from '../components/PasswordInput.vue';
 import GoogleSignInButton from '../components/GoogleSignInButton.vue';
 import FacebookSignInButton from '../components/FacebookSignInButton.vue';
+import TwoFactorStep from '../components/TwoFactorStep.vue';
 import type { SessionUser } from '../domain/models/User';
 
 const route = useRoute();
@@ -74,6 +77,7 @@ const authStore = useAuthStore();
 // Sent here by the checkout page's "sign in" link (redirect=/checkout).
 const fromCheckout = computed(() => route.query.redirect === '/checkout');
 authStore.error = null;
+authStore.twoFactor = null;
 const pubConfig = useRuntimeConfig().public;
 const hasSocial = !!(pubConfig.googleClientId || pubConfig.facebookAppId);
 
@@ -104,7 +108,8 @@ const goOn = async (user: SessionUser) => {
 const google = async (credential: string) => {
   socialError.value = '';
   try {
-    await goOn(await authStore.googleSignIn(credential));
+    const user = await authStore.googleSignIn(credential);
+    if (user) await goOn(user);
   } catch {
     // authStore.error carries the message
   }
@@ -112,7 +117,8 @@ const google = async (credential: string) => {
 const facebook = async (accessToken: string) => {
   socialError.value = '';
   try {
-    await goOn(await authStore.facebookSignIn(accessToken));
+    const user = await authStore.facebookSignIn(accessToken);
+    if (user) await goOn(user);
   } catch {
     // authStore.error carries the message
   }
@@ -123,7 +129,8 @@ const submit = async () => {
     const user = await authStore.login(username.value, password.value, rememberMe.value);
     if (rememberMe.value) localStorage.setItem('remembered_username', username.value.trim());
     else localStorage.removeItem('remembered_username');
-    await goOn(user);
+    // null: two-step sign-in, the code step shows instead of the form.
+    if (user) await goOn(user);
   } catch {
     // authStore.error carries the message
   }

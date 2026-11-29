@@ -2,7 +2,7 @@ import loyaltyRepository from '../../infrastructure/repositories/LoyaltyReposito
 import userRepository from '../../infrastructure/repositories/UserRepository';
 import { ROLES } from '../../domain/roles';
 import { fail, notFound } from '../../domain/errors';
-import { audit, idParam, pageParams } from './http';
+import { audit, idParam, pageParams, shopIdOf } from './http';
 
 const entryView = (e: any) => ({
   entryId: e.entryId, points: e.points, reason: e.reason, note: e.note, createdAt: e.createdAt,
@@ -44,6 +44,8 @@ class LoyaltyController {
   async ofCustomer(req: any, res: any, next: any) {
     try {
       const userId = idParam(req.params.id);
+      // A shop sees the points of its own customers only.
+      if (!(await userRepository.getCustomer(userId, shopIdOf(req)))) throw notFound('Customer not found');
       const { page, limit } = pageParams(req.query, 20);
       const [balance, history] = await Promise.all([loyaltyRepository.balance(userId), loyaltyRepository.history(userId, { page, limit })]);
       res.json({ success: true, data: { balance, ...history, entries: history.entries.map(entryView) } });

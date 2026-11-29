@@ -15,6 +15,7 @@
         <span v-if="order.paymentMethod === 'cod'" :class="[order.paidAt ? 'badge-success' : 'badge-warning', 'h-9 px-3.5 text-sm rounded']">{{ order.paidAt ? $t('cod.badge_paid') : $t('cod.badge') }}</span>
         <WhatsAppButton :order="order" />
         <a :href="`/admin/receipt/${order.orderId}?print=1`" target="_blank" rel="noopener" class="btn-secondary"><AppIcon name="print" class="h-4 w-4" />{{ $t('receipt.action') }}</a>
+        <a :href="`/invoice/${order.orderId}`" target="_blank" rel="noopener" class="btn-secondary"><AppIcon name="list" class="h-4 w-4" />{{ $t('invoice.action') }}</a>
         <a :href="`/admin/orders/ship-label/${order.orderId}`" target="_blank" rel="noopener" class="btn-secondary"><AppIcon name="truck" class="h-4 w-4" />{{ $t('label.print_label') }}</a>
         <button v-if="order.canCollectCod" type="button" class="btn-primary" :disabled="busy" @click="collectCod">
           <AppIcon name="check" class="h-4 w-4" />{{ $t('cod.collect') }}
@@ -115,6 +116,8 @@
                 <dd><input v-model.number="bill.discount" type="number" min="0" step="0.01" class="input-field !w-28 !h-8 !text-xs text-right tnum" :disabled="!editable" ></dd>
               </div>
               <!-- Part of the discount came from the customer's loyalty points -->
+              <p v-if="order.dealDiscount" class="-mt-1 text-right text-xs text-ink-subtle">🎁 {{ order.dealName }} · −{{ f.money(order.dealDiscount) }}</p>
+              <p v-if="order.source === 'facebook_cf'" class="-mt-1 text-right text-xs text-ink-subtle">{{ $t('live.from_cf') }}</p>
               <p v-if="order.pointsUsed" class="-mt-1 text-right text-xs text-ink-subtle">{{ $t('points.used_on_bill', { count: f.number(order.pointsUsed) }) }} · −{{ f.money(order.pointsDiscount) }}</p>
               <div class="flex justify-between items-center gap-2">
                 <dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt>

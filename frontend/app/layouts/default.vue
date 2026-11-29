@@ -110,6 +110,7 @@
     </footer>
 
     <LiveChatWidget v-if="!onChatPage && !onAuthPage" />
+    <InstallAppBanner v-if="!onAuthPage && !onChatPage" />
     <BottomNav v-if="!onAuthPage" />
   </div>
 </template>
@@ -123,6 +124,7 @@ import { useCartStore } from '../application/stores/cart';
 import { useFormat } from '../composables/useFormat';
 import LiveChatWidget from '../components/shop/LiveChatWidget.vue';
 import BottomNav from '../components/layout/BottomNav.vue';
+import InstallAppBanner from '../components/shop/InstallAppBanner.vue';
 import { useInfoPageLinks, useShop } from '../composables/useShop';
 import { useLocalized } from '../composables/useLocalized';
 

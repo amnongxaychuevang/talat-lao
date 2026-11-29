@@ -111,6 +111,14 @@ class OrderRepository implements IOrderRepository {
     return new Map(products.map((p) => [p.productId, p]));
   }
 
+  async shopsForSale(shopIds: number[], db: Tx) {
+    const shops = await db.shop.findMany({
+      where: { shopId: { in: [...new Set(shopIds)] } },
+      select: { shopId: true, name: true, isActive: true, deletedAt: true, planEndsAt: true },
+    });
+    return new Map(shops.map((s) => [s.shopId, { shopId: s.shopId, name: s.name, isActive: s.isActive, deleted: !!s.deletedAt, planEndsAt: s.planEndsAt }]));
+  }
+
   /** Positive delta takes stock, negative puts it back. Atomic: fails instead of going below zero. Logged on the stock card. */
   async moveStock(deltas: Map<number, number>, db: Tx, ref?: StockMoveRef) {
     for (const productId of [...deltas.keys()].sort((a, b) => a - b)) {

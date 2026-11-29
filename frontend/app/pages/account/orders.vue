@@ -3,6 +3,7 @@
     <NuxtLink to="/" class="btn-ghost self-start px-2 -mb-1 sm:-mb-2"><AppIcon name="back" class="h-4 w-4" />{{ $t('product_page.back') }}</NuxtLink>
     <PageHeader :title="$t('shop.my_orders')">
       <SearchInput v-model="input" :placeholder="$t('order.search_placeholder')" @input="onInput" @clear="clear" />
+      <NuxtLink to="/account/disputes" class="btn-secondary h-9 shrink-0"><AppIcon name="flag" class="h-4 w-4" />{{ $t('dispute.my_title') }}</NuxtLink>
     </PageHeader>
 
     <PushOptIn hide-when-on />
@@ -20,7 +21,7 @@
     </EmptyState>
     <div v-else class="flex flex-col gap-3">
       <div v-for="o in orders" :key="o.orderId" class="contents">
-        <CustomerOrderView v-if="openId === o.orderId" :order="o" :upload="uploaderFor(o.orderId)" :cancel="cancelFor(o.orderId)" @updated="replace" />
+        <CustomerOrderView v-if="openId === o.orderId" :order="o" invoice :upload="uploaderFor(o.orderId)" :cancel="cancelFor(o.orderId)" @updated="replace" />
         <button v-else type="button" class="panel px-4 sm:px-5 py-3 sm:py-3.5 flex flex-col gap-1.5 text-left hover:border-line-strong" @click="openId = o.orderId">
           <div class="flex flex-wrap items-center justify-between gap-2 w-full">
             <div class="flex items-center gap-2 min-w-0">

@@ -4,7 +4,9 @@ import { api, as, checkout, moveTo, productBySku } from './helpers';
 describe('product reviews', () => {
   it('only the buyer, only after delivery; hidden ones leave the shop and the average', async () => {
     const customer = await as('t_customer');
-    const order = (await checkout([{ sku: 'TEE-BLK-M', qty: 1 }], {}, customer)).body.data.order;
+    const placed = await checkout([{ sku: 'TEE-BLK-M', qty: 1 }], {}, customer);
+    if (placed.status !== 201) throw new Error(`checkout ${placed.status} ${placed.body.message}`);
+    const order = placed.body.data.order;
     const itemId = order.items[0].itemId;
 
     // Not delivered yet.

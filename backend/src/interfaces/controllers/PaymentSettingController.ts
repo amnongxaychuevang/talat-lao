@@ -15,9 +15,9 @@ const view = (s: any) => ({
 class PaymentSettingController {
   async get(req: any, res: any, next: any) {
     try {
+      // The bill's shop (?shopId); without one, the caller's own shop, else the platform row.
       const shopId = req.query.shopId ? idParam(req.query.shopId) : (req.user?.shopId ?? 1);
-      const own = req.query.own === '1';
-      let setting = await paymentSettingRepository.get(shopId, !own);
+      let setting = await paymentSettingRepository.get(shopId);
       // If payment_settings is empty for this shop, prefill from shops.payoutAccount (entered during onboarding)
       if (!setting.bankName && !setting.accountNo && shopId) {
         const shop = await prisma.shop.findUnique({ where: { shopId }, select: { payoutAccount: true, phone: true } });
@@ -67,7 +67,7 @@ class PaymentSettingController {
     try {
       if (!req.file) throw fail('Please choose an image');
       const shopId = requireShopId(req);
-      const before = await paymentSettingRepository.get(shopId, false);
+      const before = await paymentSettingRepository.get(shopId);
       saved = await saveShopImage(req.file.buffer, req.file.mimetype, shopId, 'payment');
       const payment = await paymentSettingRepository.save({ qrImageUrl: saved }, shopId);
       await removePublicFile(before.qrImageUrl);
@@ -82,7 +82,7 @@ class PaymentSettingController {
   async removeQr(req: any, res: any, next: any) {
     try {
       const shopId = requireShopId(req);
-      const before = await paymentSettingRepository.get(shopId, false);
+      const before = await paymentSettingRepository.get(shopId);
       const payment = await paymentSettingRepository.save({ qrImageUrl: null }, shopId);
       await removePublicFile(before.qrImageUrl);
       audit(req, 'update', 'payment_setting', shopId, { qrImageUrl: null });

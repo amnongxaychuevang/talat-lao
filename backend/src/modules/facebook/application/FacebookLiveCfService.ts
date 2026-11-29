@@ -3,6 +3,7 @@ import orderRepository from '../../../infrastructure/repositories/OrderRepositor
 import { orderChanged } from '../../../infrastructure/realtime/orderNotifier';
 import { activePromoPrice, unitPriceFor } from '../../../domain/pricing';
 import { billTotals } from '../../../domain/orderRules';
+import { shopTakesOrders } from '../../../domain/shopPlans';
 
 export interface ParsedCfCommand {
   code: string;
@@ -93,12 +94,25 @@ export class FacebookLiveCfService {
 
     const shop = await prisma.shop.findUnique({
       where: { shopId: input.shopId },
-      select: { shopId: true, name: true, slug: true },
+      select: { shopId: true, name: true, slug: true, isActive: true, deletedAt: true, planEndsAt: true },
     });
     if (!shop) return { matched: false };
+    // A shop outside its trial or package takes no orders, from the shop front or from Facebook.
+    if (!shopTakesOrders({ isActive: shop.isActive, deleted: !!shop.deletedAt, planEndsAt: shop.planEndsAt })) {
+      const closed = `🙏 ຂໍອະໄພ ຮ້ານ ${shop.name} ປິດຮັບອໍເດີຊົ່ວຄາວ.`;
+      return { matched: true, commentReply: closed, inboxReply: closed };
+    }
 
-    // Match product in this shop by SKU or Barcode (case-insensitive via exact or uppercase/lowercase match)
-    const candidates = await prisma.product.findMany({
+    // During a Live, the Live's own codes (A1, A2…) and Live prices come first.
+    const live = await prisma.liveSession.findFirst({
+      where: { shopId: shop.shopId, status: 'live' },
+      orderBy: { startsAt: 'desc' },
+      include: { items: { where: { code: parsed.code }, include: { product: true } } },
+    });
+    const liveItem = live?.items[0]?.product.isActive ? live.items[0] : null;
+
+    // Otherwise match a product in this shop by SKU or Barcode (case-insensitive via exact or uppercase/lowercase match)
+    const candidates = liveItem ? [] : await prisma.product.findMany({
       where: {
         shopId: shop.shopId,
         isActive: true,
@@ -112,7 +126,7 @@ export class FacebookLiveCfService {
       take: 5,
     });
 
-    const product =
+    const product = liveItem?.product ||
       candidates.find((p) => p.sku.toUpperCase() === parsed.code) ||
       candidates.find((p) => p.barcode?.toUpperCase() === parsed.code) ||
       candidates[0];
@@ -151,7 +165,10 @@ export class FacebookLiveCfService {
     const order = await orderRepository.transaction(async (tx) => {
       const orderNo = orderRepository.generateOrderNo();
       const promo = activePromoPrice(product);
-      const unitPrice = unitPriceFor(Number(product.standardPrice), [], parsed.qty, promo, null);
+      // The Live price when set (only while that Live is on), else the usual price or promotion.
+      const unitPrice = liveItem?.livePrice != null
+        ? Number(liveItem.livePrice)
+        : unitPriceFor(Number(product.standardPrice), [], parsed.qty, promo, null);
       const costPrice = Number(product.costPrice) || 0;
 
       await orderRepository.moveStock(new Map([[product.productId, parsed.qty]]), tx, {
@@ -183,6 +200,9 @@ export class FacebookLiveCfService {
           courier: 'pickup',
           paymentMethod: 'transfer',
           note: `Facebook CF (${input.channel}): "${input.message.trim()}"`,
+          // For the dashboard: CF bills, and which Live they came from.
+          source: 'facebook_cf',
+          liveId: live?.liveId ?? null,
           ...totals,
         },
         lines,

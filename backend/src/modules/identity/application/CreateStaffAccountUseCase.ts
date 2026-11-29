@@ -12,10 +12,16 @@ export interface CreateStaffInput {
   phone?: string;
 }
 
+/** Adds the new account to a shop's team (back-office rights come only from a shop membership). */
+export interface IShopMembershipWriter {
+  addMember(shopId: number, userId: number, role: 'staff' | 'pack_team'): Promise<unknown>;
+}
+
 export class CreateStaffAccountUseCase {
   constructor(
     private readonly users: IUserRepository,
     private readonly employees: IEmployeeRepository,
+    private readonly memberships?: IShopMembershipWriter,
   ) {}
 
   async execute(input: CreateStaffInput) {
@@ -24,10 +30,12 @@ export class CreateStaffAccountUseCase {
     }
 
     let profile: { fullName?: string; phone?: string | null; employeeId?: number } = {};
+    let employeeShopId: number | null = null;
     if (input.employeeId !== undefined) {
       const emp = await this.employees.findById(input.employeeId);
       if (!emp) throw notFound('Employee not found');
       if (emp.user) throw fail('Employee already has a user account', 409);
+      employeeShopId = emp.shopId ?? null;
       profile = {
         employeeId: emp.employeeId,
         fullName: input.fullName || emp.fullName,
@@ -41,11 +49,16 @@ export class CreateStaffAccountUseCase {
     }
 
     const passwordHash = await bcrypt.hash(input.password, 10);
-    return this.users.create({
+    const user = await this.users.create({
       username: input.username,
       passwordHash,
       role: input.role,
       ...profile,
     } as any);
+    // A sales-desk or packing account works in its employee's shop.
+    if (employeeShopId && this.memberships && (input.role === 'employee' || input.role === 'pack_team')) {
+      await this.memberships.addMember(employeeShopId, user.userId, input.role === 'pack_team' ? 'pack_team' : 'staff');
+    }
+    return user;
   }
 }

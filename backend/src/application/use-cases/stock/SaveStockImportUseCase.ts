@@ -23,9 +23,10 @@ class SaveStockImportUseCase {
     this.stockImportRepository = stockImportRepository;
   }
 
-  async create(input: { lines: ImportLineInput[]; note?: string; supplierId?: number | null; poId?: number | null }, viewer: { userId: number; canSetCost: boolean }) {
-    const items = await this.priceLines(input.lines, viewer.canSetCost);
-    return this.stockImportRepository.create({ items, note: input.note, createdBy: viewer.userId, totalCost: totalOf(items), supplierId: input.supplierId, poId: input.poId });
+  // A receiving bill belongs to one shop and may only list that shop's products.
+  async create(input: { lines: ImportLineInput[]; note?: string; supplierId?: number | null; poId?: number | null; shopId: number }, viewer: { userId: number; canSetCost: boolean }) {
+    const items = await this.priceLines(input.lines, viewer.canSetCost, input.shopId);
+    return this.stockImportRepository.create({ items, note: input.note, createdBy: viewer.userId, totalCost: totalOf(items), supplierId: input.supplierId, poId: input.poId, shopId: input.shopId });
   }
 
   async update(importId: number, input: { lines?: ImportLineInput[]; note?: string; supplierId?: number | null }, viewer: { canSetCost: boolean }) {
@@ -34,14 +35,15 @@ class SaveStockImportUseCase {
     if (!input.lines) return this.stockImportRepository.update(importId, { note: input.note, supplierId: input.supplierId });
 
     const previousCost = new Map<number, number>(current.items.map((i: any) => [i.productId, Number(i.costPerUnit)]));
-    const items = await this.priceLines(input.lines, viewer.canSetCost, previousCost);
+    const items = await this.priceLines(input.lines, viewer.canSetCost, current.shopId, previousCost);
     return this.stockImportRepository.update(importId, { items, note: input.note, totalCost: totalOf(items), supplierId: input.supplierId });
   }
 
-  private async priceLines(lines: ImportLineInput[], canSetCost: boolean, previousCost = new Map<number, number>()): Promise<ImportLine[]> {
+  private async priceLines(lines: ImportLineInput[], canSetCost: boolean, shopId: number, previousCost = new Map<number, number>()): Promise<ImportLine[]> {
     const ids = lines.map((l) => l.productId);
     const [productCost, tracked] = await Promise.all([
-      this.stockImportRepository.productCosts(ids),
+      // Only this shop's products: another shop's product answers "not found".
+      this.stockImportRepository.productCosts(ids, shopId),
       this.stockImportRepository.trackingExpiry(ids),
     ]);
     return lines.map((line) => {

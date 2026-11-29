@@ -14,6 +14,8 @@
       <p v-if="payment.instructions" class="text-xs text-ink-muted whitespace-pre-line pt-1">{{ payment.instructions }}</p>
     </dl>
   </div>
+  <!-- Customers pay each shop directly: never show another shop's account in its place. -->
+  <p v-else-if="loaded && !own" class="rounded border border-warning-line bg-warning-soft p-3 text-sm text-warning">{{ $t('payment.shop_no_details') }}</p>
 </template>
 
 <script setup lang="ts">
@@ -27,6 +29,7 @@ const props = defineProps<{ shopId?: number; own?: boolean }>();
 const media = useMediaUrl();
 const payment = ref<PaymentSetting | null>(null);
 const copied = ref<string | null>(null);
+const loaded = ref(false);
 const qr = computed(() => media(payment.value?.qrImageUrl));
 
 const copy = async (value: string | null) => {
@@ -44,6 +47,8 @@ onMounted(async () => {
     payment.value = await settingsRepository.getPayment({ shopId: props.shopId, own: props.own });
   } catch {
     // Without details the slip upload still works.
+  } finally {
+    loaded.value = true;
   }
 });
 </script>

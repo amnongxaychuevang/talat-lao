@@ -15,10 +15,11 @@ class CreateStockAdjustmentUseCase {
     this.review = review;
   }
 
-  async execute(input: { lines: AdjustmentLine[]; reason: string; note?: string }, viewer: { userId: number; isAdmin: boolean }) {
+  // An adjustment belongs to one shop and may only count that shop's products.
+  async execute(input: { lines: AdjustmentLine[]; reason: string; note?: string; shopId: number }, viewer: { userId: number; isAdmin: boolean }) {
     checkAdjustmentLines(input.lines);
     const ids = input.lines.map((l) => l.productId);
-    if ((await this.stockAdjustmentRepository.countProducts(ids)) !== ids.length) throw notFound('Some products were not found');
+    if ((await this.stockAdjustmentRepository.countProducts(ids, input.shopId)) !== new Set(ids).size) throw notFound('Some products were not found');
 
     const row = await this.stockAdjustmentRepository.create({ ...input, createdBy: viewer.userId });
     if (!viewer.isAdmin) return { row, applied: false };

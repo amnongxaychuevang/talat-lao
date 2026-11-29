@@ -1,13 +1,16 @@
-// One shop card per product "family": the same name in the same category,
-// e.g. a t-shirt sold in several colours and sizes. Each SKU stays its own
+// One shop card per product "family": the same name in the same category of the same shop,
+// e.g. a t-shirt sold in several colours and sizes. Two shops selling the same name stay two cards:
+// a card is bought from one shop. Each SKU stays its own
 // product (own stock, cost and price); only the shop front shows them together.
 
 export interface GroupableProduct {
   name: string;
   categoryId: number | null;
+  shopId?: number | null;
 }
 
-export const groupKey = (p: GroupableProduct) => `${p.categoryId ?? 0}|${p.name.trim().toLowerCase()}`;
+export const groupKey = (p: GroupableProduct) =>
+  `${p.shopId != null ? `s${p.shopId}|` : ''}${p.categoryId ?? 0}|${p.name.trim().toLowerCase()}`;
 
 /** Groups in the order their first product appears. */
 export function groupProducts<T extends GroupableProduct>(products: T[]): { key: string; items: T[] }[] {

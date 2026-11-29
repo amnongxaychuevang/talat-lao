@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs';
 import { fail } from '../../../domain/errors';
 import type { IRefreshTokenRepository, IUserRepository } from '../../../domain/interfaces/IUserRepository';
-import { signAccessToken, sessionUser } from './tokens';
+import { finishSignIn, type ClientInfo } from './session';
 import { normalizeLaoPhone } from './RegisterCustomerUseCase';
 
 class LoginUseCase {
@@ -11,7 +11,7 @@ class LoginUseCase {
     this.refreshTokenRepository = refreshTokenRepository;
   }
 
-  async execute(username: string, password: string, userAgent?: string) {
+  async execute(username: string, password: string, client: ClientInfo = {}) {
     const id = username.trim();
     let user = await this.userRepository.findByUsername(id);
     if (!user && id.includes('@')) {
@@ -26,11 +26,12 @@ class LoginUseCase {
     if (!user || !isMatch) throw Object.assign(fail('Invalid username or password', 401), { userId: user?.userId ?? null });
     if (!user.isActive) throw Object.assign(fail('Your account has been banned', 403), { userId: user.userId });
 
-    const { rawToken: refreshToken } = await this.refreshTokenRepository.issue(user.userId, userAgent);
     this.userRepository.update(user.userId, { lastLogin: new Date() })
       .catch((err) => console.error('Failed to update lastLogin:', err));
 
-    return { token: signAccessToken(user), refreshToken, user: sessionUser(user) };
+    // Signed in, or (two-step sign-in on) a ticket to send with the code from the app.
+    const result = await finishSignIn(this.refreshTokenRepository, user, client, 'password');
+    return { ...result, userId: user.userId as number };
   }
 }
 

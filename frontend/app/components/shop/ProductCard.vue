@@ -18,6 +18,8 @@
         <span v-if="!group.inStock" class="absolute top-2 left-2 badge-neutral">{{ $t('shop.sold_out') }}</span>
         <span v-else-if="rank" class="absolute top-2 left-2 card-flag bg-danger">🔥 {{ $t('shop.best_rank', { rank }) }}</span>
         <span v-if="group.inStock && group.promo" class="absolute top-2 right-2 card-flag bg-warning">{{ $t('shop.promo_badge', { percent: group.promo.percentOff }) }}</span>
+        <!-- Buy X get Y free: under the promotion flag when there is one -->
+        <span v-if="group.inStock && group.deal" :class="['absolute right-2 card-flag bg-success', group.promo ? 'top-9' : 'top-2']">{{ $t('deal.badge', { buy: group.deal.buyQty, free: group.deal.freeQty }) }}</span>
         <span v-if="inCart" class="absolute bottom-2 left-2 badge-info tnum">{{ $t('shop.in_cart', { count: inCart }) }}</span>
       </div>
       <div class="p-2 sm:p-3 flex flex-col gap-0.5 sm:gap-1 flex-1">
@@ -31,6 +33,8 @@
         </p>
         <div class="mt-auto pt-0.5 sm:pt-0 flex items-end justify-between gap-1.5 sm:gap-2">
           <div class="min-w-0 flex-1">
+            <!-- Flash sale: the promotion ends within two days, with the time left -->
+            <p v-if="group.promo && isFlashSale(group.promo.endsAt)" class="text-[11px] font-semibold text-danger flex items-center gap-1"><AppIcon name="clock" class="h-3 w-3" /><Countdown :ends-at="group.promo.endsAt" /></p>
             <p v-if="group.promo" class="text-[11px] text-ink-subtle line-through tnum whitespace-nowrap truncate">{{ f.money(group.promo.regularMinPrice) }}</p>
             <p
               :class="[
@@ -56,6 +60,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { ProductGroup } from '../../domain/models/Catalog';
+import { isFlashSale } from '../../domain/models/Sales';
+import Countdown from './Countdown.vue';
 import { useCartStore } from '../../application/stores/cart';
 import { useFormat } from '../../composables/useFormat';
 import { useThumbUrl } from '../../composables/useMediaUrl';

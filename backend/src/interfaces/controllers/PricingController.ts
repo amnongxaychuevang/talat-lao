@@ -6,11 +6,12 @@ import { assertValidTiers } from '../../domain/pricing';
 import { shippingFee } from '../../domain/shipping';
 import { fail, notFound } from '../../domain/errors';
 import { ROLES } from '../../domain/roles';
-import { audit, idParam } from './http';
+import { audit, idParam, shopIdOf } from './http';
 
-const requireCustomer = async (customerId: number) => {
-  const customer = await userRepository.findById(customerId);
-  if (!customer || customer.role !== ROLES.customer) throw notFound('Customer not found');
+// A shop works only with customers who have bought from it (platform admin: every customer).
+const requireCustomer = async (customerId: number, shopId?: number) => {
+  const customer = await userRepository.getCustomer(customerId, shopId);
+  if (!customer) throw notFound('Customer not found');
   return customer;
 };
 
@@ -19,9 +20,11 @@ class PricingController {
   async customerPrices(req: any, res: any, next: any) {
     try {
       const customerId = idParam(req.params.customerId);
-      await requireCustomer(customerId);
+      const shopId = shopIdOf(req);
+      await requireCustomer(customerId, shopId);
       const [products, discountPercent] = await Promise.all([
         pricingRepository.listForCustomer(customerId, {
+          shopId,
           search: String(req.query.search || '').trim(),
           categoryId: req.query.categoryId ? idParam(req.query.categoryId) : undefined,
         }),
@@ -37,8 +40,11 @@ class PricingController {
     try {
       const customerId = idParam(req.params.customerId);
       const productId = idParam(req.params.productId);
-      await requireCustomer(customerId);
-      if (!(await productRepository.findById(productId))) throw notFound('Product not found');
+      const shopId = shopIdOf(req);
+      await requireCustomer(customerId, shopId);
+      const product = await productRepository.findById(productId);
+      // Another shop's product answers "not found", like any record outside the shop.
+      if (!product || (shopId && product.shopId !== shopId)) throw notFound('Product not found');
       assertValidTiers(req.body.tiers);
 
       const before = (await pricingRepository.tierMap(customerId, [productId])).get(productId) || [];

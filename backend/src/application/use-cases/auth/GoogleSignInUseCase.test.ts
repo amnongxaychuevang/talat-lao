@@ -24,7 +24,7 @@ function setup(users: any[] = [], googleProfile = profile()) {
       return target ?? {};
     },
   };
-  const refreshTokenRepository = { issue: async () => ({ rawToken: 'refresh' }), findValid: async () => null, revoke: async () => null };
+  const refreshTokenRepository = { issue: async () => ({ rawToken: 'refresh', sessionId: 'session-1' }), findValid: async () => null, revoke: async () => null };
   const google = { isEnabled: () => true, verify: async () => googleProfile };
   return { useCase: new GoogleSignInUseCase(userRepository, refreshTokenRepository, google), created };
 }
@@ -49,7 +49,8 @@ describe('GoogleSignInUseCase', () => {
     const { useCase, created } = setup([{ userId: 7, username: 'somchai.k', role: 'customer', isActive: true, googleId: 'g-123' }]);
     const result = await useCase.execute('token');
     expect(result.created).toBe(false);
-    expect(result.user.userId).toBe(7);
+    expect(result.userId).toBe(7);
+    expect('token' in result).toBe(true);
     expect(created).toHaveLength(0);
   });
 
@@ -70,7 +71,7 @@ describe('GoogleSignInUseCase', () => {
     const { useCase, created } = setup(existing);
     const result = await useCase.execute('token');
     expect(result.created).toBe(false);
-    expect(result.user.userId).toBe(12);
+    expect(result.userId).toBe(12);
     expect(existing[0]?.googleId).toBe('g-123');
     expect(created).toHaveLength(0);
   });

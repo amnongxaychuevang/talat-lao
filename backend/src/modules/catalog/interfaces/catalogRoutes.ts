@@ -47,6 +47,7 @@ catalogRoutes.get('/products/:id/stock-card', verifyToken, SALES, productControl
 catalogRoutes.get('/products/:id/stock-card/export', verifyToken, ADMIN, exportController.stockCard);
 catalogRoutes.get('/products/:id', optionalToken, productController.get);
 catalogRoutes.get('/products/:id/family', optionalToken, productController.family);
+catalogRoutes.get('/products/:id/bought-together', optionalToken, productController.boughtTogether);
 catalogRoutes.get('/products/:id/reviews', reviewController.forProduct);
 catalogRoutes.post('/products/:id/stock-alert', guestOrderLimiter, optionalToken, validate(stockAlertSchema), productController.requestStockAlert);
 

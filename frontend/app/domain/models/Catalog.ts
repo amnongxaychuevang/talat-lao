@@ -1,3 +1,4 @@
+import type { DealBadge } from './Sales';
 export interface ShopBadge {
   shopId: number;
   name: string;
@@ -114,6 +115,10 @@ export interface ProductGroup {
   hasStepPrice: boolean;
   /** Best saving among the variants on promotion, the price before it, and the first end. */
   promo: { percentOff: number; regularMinPrice: number; endsAt: string } | null;
+  /** A running "buy X get Y free" deal on this card. */
+  deal?: DealBadge | null;
+  /** On the product page's suggestions: really bought on the same bills (not just the same category). */
+  boughtTogether?: boolean;
   variants: Product[];
 }
 

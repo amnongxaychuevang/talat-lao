@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia';
 import type { Account, RegisterInput, Role, SessionUser, ShopSummary } from '../../domain/models/User';
 import { isStaff } from '../../domain/models/User';
-import { authRepository, type Session } from '../../infrastructure/api/AuthRepository';
+import { authRepository, type Session, needsTwoFactor, type SignInReply } from '../../infrastructure/api/AuthRepository';
 import { shopRepository, type RegisterShopInput } from '../../infrastructure/api/ShopRepository';
 import { getErrorMessage } from '../../utils/errors';
 
@@ -21,6 +21,8 @@ export const useAuthStore = defineStore('auth', {
     error: null as string | null,
     // True once the session has been restored from cookies for this app load.
     initialized: false,
+    // Two-step sign-in: the first step passed, the code from the app is still to come.
+    twoFactor: null as { challenge: string; rememberMe: boolean } | null,
   }),
 
   getters: {
@@ -82,10 +84,8 @@ export const useAuthStore = defineStore('auth', {
       this.loading = true;
       this.error = null;
       try {
-        const session = await authRepository.login(username, password);
-        this.applySession(session, rememberMe);
-        await this.fetchUser();
-        return session.user;
+        const reply = await authRepository.login(username, password);
+        return await this.afterFirstStep(reply, rememberMe);
       } catch (err) {
         this.error = getErrorMessage(err);
         throw err;
@@ -99,10 +99,7 @@ export const useAuthStore = defineStore('auth', {
       this.loading = true;
       this.error = null;
       try {
-        const session = await authRepository.google(credential);
-        this.applySession(session);
-        await this.fetchUser();
-        return session.user;
+        return await this.afterFirstStep(await authRepository.google(credential));
       } catch (err) {
         this.error = getErrorMessage(err);
         throw err;
@@ -116,16 +113,53 @@ export const useAuthStore = defineStore('auth', {
       this.loading = true;
       this.error = null;
       try {
-        const session = await authRepository.facebook(accessToken);
-        this.applySession(session);
-        await this.fetchUser();
-        return session.user;
+        return await this.afterFirstStep(await authRepository.facebook(accessToken));
       } catch (err) {
         this.error = getErrorMessage(err);
         throw err;
       } finally {
         this.loading = false;
       }
+    },
+
+    /**
+     * After the password / Google / Facebook step: signed in (returns the user), or the account has
+     * two-step sign-in and the page must ask for the code (returns null, twoFactor is set).
+     */
+    async afterFirstStep(reply: SignInReply, rememberMe = true) {
+      if (needsTwoFactor(reply)) {
+        this.twoFactor = { challenge: reply.challenge, rememberMe };
+        return null;
+      }
+      this.twoFactor = null;
+      this.applySession(reply, rememberMe);
+      await this.fetchUser();
+      return reply.user;
+    },
+
+    /** Second step: the code from the app (or a recovery code). */
+    async verifyTwoFactor(code: string) {
+      if (!this.twoFactor) throw new Error('Start signing in again');
+      this.loading = true;
+      this.error = null;
+      try {
+        const session = await authRepository.verifyTwoFactor(this.twoFactor.challenge, code.trim());
+        this.applySession(session, this.twoFactor.rememberMe);
+        // twoFactor stays set until the page has moved on (TwoFactorStep clears it after its done event),
+        // otherwise the step would disappear before it can tell the page where to go.
+        await this.fetchUser();
+        return { user: session.user, usedRecoveryCode: !!session.usedRecoveryCode, recoveryCodesLeft: session.recoveryCodesLeft ?? null };
+      } catch (err) {
+        this.error = getErrorMessage(err);
+        throw err;
+      } finally {
+        this.loading = false;
+      }
+    },
+
+    cancelTwoFactor() {
+      this.twoFactor = null;
+      this.error = null;
     },
 
     /** Customers sign themselves up and are signed in straight away. */

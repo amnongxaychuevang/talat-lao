@@ -7,7 +7,7 @@ import auditLogRepository from '../../infrastructure/repositories/AuditLogReposi
 import { parseRange, shopDayKey } from '../../domain/shopTime';
 import { isAdmin } from '../../domain/roles';
 import { LOW_STOCK_AT } from '../../domain/stockCost';
-import { audit, idParam, pageParams, shopIdOf } from './http';
+import { audit, idParam, pageParams, requireShopId, shopIdOf } from './http';
 
 const range = (req: any) => parseRange(req.query.from, req.query.to);
 
@@ -109,7 +109,7 @@ class ReportController {
 
   async addCashAdjustment(req: any, res: any, next: any) {
     try {
-      const adjustment = await reportRepository.addAdjustment({ ...req.body, occurredAt: req.body.occurredAt || new Date(), shopId: shopIdOf(req) }, req.user.userId);
+      const adjustment = await reportRepository.addAdjustment({ ...req.body, occurredAt: req.body.occurredAt || new Date(), shopId: requireShopId(req) }, req.user.userId);
       audit(req, 'create', 'cash_adjustment', adjustment.adjustmentId, req.body);
       res.status(201).json({ success: true, data: { adjustment: { ...adjustment, amount: Number(adjustment.amount) } } });
     } catch (error) {

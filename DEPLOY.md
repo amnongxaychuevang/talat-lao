@@ -43,7 +43,7 @@ sudo certbot --nginx -d shop.example.com
 ```
 
 ເມື່ອ backend ເລີ່ມ, ມັນຈະເຮັດເອງທຸກຄັ້ງ (ເຮັດຊ້ຳກໍບໍ່ເປັນຫຍັງ):
-`prisma migrate deploy` (ອັບເດດໂຄງສ້າງຖານຂໍ້ມູນ) → ສ້າງ admin ຄົນທຳອິດຈາກ `.env`
+`prisma/migrate-safe.ts` → `prisma migrate deploy` (ອັບເດດໂຄງສ້າງຖານຂໍ້ມູນ, ບໍ່ໃຊ້ db push) → ສ້າງ admin ຄົນທຳອິດຈາກ `.env`
 (ສະເພາະຕອນຍັງບໍ່ມີ admin) → ຄ່າສົ່ງເລີ່ມຕົ້ນ → ລາຍຊື່ແຂວງ/ເມືອງຂອງລາວ.
 
 ## ຫຼັງເປີດຄັ້ງທຳອິດ
@@ -60,6 +60,9 @@ sudo certbot --nginx -d shop.example.com
 6. ເພີ່ມໝວດໝູ່ ແລະ ສິນຄ້າ, ແລ້ວຮັບສິນຄ້າເຂົ້າເພື່ອໃຫ້ມີສະຕັອກ ແລະ ຕົ້ນທຶນ
 
 ## Backup ທຸກຄືນ
+
+> stack ນີ້ (`docker-compose.yml`, MySQL ຂອງຕົນເອງ) ໃຫ້ໃສ່ `DB_MODE=compose` ໃນ `.env`. ການເຂົ້າລະຫັດ, ການເກັບນອກ server,
+> ການທົດລອງກູ້ຄືນ ແລະ ການແຈ້ງເຕືອນ: ເບິ່ງ [deploy/DEPLOY_TALATLAO.md](deploy/DEPLOY_TALATLAO.md) ຂັ້ນຕອນທີ 5–6.
 
 `deploy/backup.sh` ເກັບຖານຂໍ້ມູນ (`db-*.sql.gz`) ແລະ ໄຟລ໌ສະລິບ/ຮູບສິນຄ້າ
 (`storage-*.tgz`) ໃນ `backups/`, ເກັບໄວ້ 14 ວັນ.

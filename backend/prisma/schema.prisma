@@ -19,33 +19,41 @@ enum UserRole {
 }
 
 model User {
-  userId          Int       @id @default(autoincrement()) @map("user_id")
-  username        String    @unique @db.VarChar(50)
-  passwordHash    String    @map("password_hash") @db.VarChar(255)
+  userId            Int       @id @default(autoincrement()) @map("user_id")
+  username          String    @unique @db.VarChar(50)
+  passwordHash      String    @map("password_hash") @db.VarChar(255)
   // "Continue with Google" / "Continue with Facebook": provider account ids; null for username sign-up.
-  googleId        String?   @unique @map("google_id") @db.VarChar(64)
-  facebookId      String?   @unique @map("facebook_id") @db.VarChar(64)
-  email           String?   @db.VarChar(255)
-  role            UserRole  @default(customer)
+  googleId          String?   @unique @map("google_id") @db.VarChar(64)
+  facebookId        String?   @unique @map("facebook_id") @db.VarChar(64)
+  email             String?   @db.VarChar(255)
+  role              UserRole  @default(customer)
   // Banned accounts are deactivated, not deleted, so their orders stay in the reports.
-  isActive        Boolean   @default(true) @map("is_active")
-  fullName        String?   @map("full_name") @db.VarChar(150)
-  phone           String?   @db.VarChar(30)
+  isActive          Boolean   @default(true) @map("is_active")
+  fullName          String?   @map("full_name") @db.VarChar(150)
+  phone             String?   @db.VarChar(30)
   // Default delivery address; every order still carries its own copy.
   // Laos: province → district from the lists, village typed in.
-  addressDetail   String?   @map("address_detail") @db.Text
-  province        String?   @db.VarChar(100)
-  district        String?   @db.VarChar(100)
-  village         String?   @db.VarChar(100)
+  addressDetail     String?   @map("address_detail") @db.Text
+  province          String?   @db.VarChar(100)
+  district          String?   @db.VarChar(100)
+  village           String?   @db.VarChar(100)
   // Regular customers: percent off the shop price on everything. Never stacks with a step price
   // or a promotion: the cheapest of the three wins (domain/pricing.ts). Empty = none.
-  discountPercent Decimal?  @map("discount_percent") @db.Decimal(5, 2)
-  lastLogin       DateTime? @map("last_login")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime? @updatedAt @map("updated_at")
-  employeeId      Int?      @unique @map("employee_id")
+  discountPercent   Decimal?  @map("discount_percent") @db.Decimal(5, 2)
+  lastLogin         DateTime? @map("last_login")
+  // Two-step sign-in (TOTP app: Google Authenticator, Authy...). The secret is stored encrypted
+  // (infrastructure/auth/SecretBox.ts); it counts only once totpEnabledAt is set.
+  totpSecret        String?   @map("totp_secret") @db.Text
+  totpEnabledAt     DateTime? @map("totp_enabled_at")
+  // The last 30-second window a code was used in: the same code is refused a second time.
+  totpLastStep      Int?      @map("totp_last_step")
+  // sha256 of the unused one-time recovery codes (JSON array).
+  totpRecoveryCodes Json?     @map("totp_recovery_codes")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime? @updatedAt @map("updated_at")
+  employeeId        Int?      @unique @map("employee_id")
 
-  employee            Employee?          @relation("EmployeeUser", fields: [employeeId], references: [employeeId], onDelete: SetNull)
+  employee Employee? @relation("EmployeeUser", fields: [employeeId], references: [employeeId], onDelete: SetNull)
 
   refreshTokens       RefreshToken[]     @relation("UserRefreshTokens")
   auditLogs           AuditLog[]         @relation("AuditLogUser")
@@ -71,6 +79,12 @@ model User {
   loyalty             LoyaltyEntry[]
   cart                CartSnapshot?
   shopMemberships     ShopMember[]
+  loginEvents         LoginEvent[]
+  shopReviews         ShopReview[]
+  productReports      ProductReport[]
+  disputes            OrderDispute[]
+  deals               BundleDeal[]
+  lives               LiveSession[]
 
   @@index([role])
   @@map("users")
@@ -81,6 +95,9 @@ model RefreshToken {
   userId    Int       @map("user_id")
   tokenHash String    @unique @map("token_hash") @db.VarChar(255)
   userAgent String?   @map("user_agent") @db.VarChar(255)
+  // One sign-in = one session (a device); rotation keeps the id, so "sign out this device" ends it all.
+  sessionId String    @map("session_id") @db.VarChar(36)
+  ipAddress String?   @map("ip_address") @db.VarChar(45)
   expiresAt DateTime  @map("expires_at")
   revokedAt DateTime? @map("revoked_at")
   createdAt DateTime  @default(now()) @map("created_at")
@@ -88,6 +105,7 @@ model RefreshToken {
   user User @relation("UserRefreshTokens", fields: [userId], references: [userId], onDelete: Cascade)
 
   @@index([userId])
+  @@index([sessionId])
   @@index([expiresAt])
   @@map("refresh_tokens")
 }
@@ -164,7 +182,7 @@ model Category {
   isActive   Boolean  @default(true) @map("is_active")
   createdAt  DateTime @default(now()) @map("created_at")
 
-  shopId   Int?      @map("shop_id")
+  shopId Int? @map("shop_id")
 
   shop     Shop?     @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
   products Product[]
@@ -175,43 +193,49 @@ model Category {
 }
 
 model Product {
-  productId     Int       @id @default(autoincrement()) @map("product_id")
-  sku           String    @unique @db.VarChar(60)
-  name          String    @db.VarChar(200)
-  nameEn        String?   @map("name_en") @db.VarChar(200)
+  // Taken down by the platform admin (a report was upheld): hidden, and the shop cannot put it back on sale.
+  blockedAt     DateTime?           @map("blocked_at")
+  blockedReason String?             @map("blocked_reason") @db.VarChar(255)
+  reports       ProductReport[]
+  dealProducts  BundleDealProduct[]
+  liveItems     LiveItem[]
+  productId     Int                 @id @default(autoincrement()) @map("product_id")
+  sku           String              @unique @db.VarChar(60)
+  name          String              @db.VarChar(200)
+  nameEn        String?             @map("name_en") @db.VarChar(200)
   // Optional: shops that sell several brands fill it in; the shop front then offers a brand filter.
-  brand         String?   @db.VarChar(100)
-  categoryId    Int?      @map("category_id")
-  color         String?   @db.VarChar(50)
+  brand         String?             @db.VarChar(100)
+  categoryId    Int?                @map("category_id")
+  color         String?             @db.VarChar(50)
   // The maker's barcode (EAN/UPC…); the POS scanner reads this or the SKU. Empty for most own-brand goods.
-  barcode       String?   @unique @db.VarChar(64)
+  barcode       String?             @unique @db.VarChar(64)
   // English colour name; filled from domain/colors.ts when the shop leaves it empty.
-  colorEn       String?   @map("color_en") @db.VarChar(50)
-  size          String?   @db.VarChar(50)
-  imageUrl      String?   @map("image_url") @db.VarChar(255)
+  colorEn       String?             @map("color_en") @db.VarChar(50)
+  size          String?             @db.VarChar(50)
+  imageUrl      String?             @map("image_url") @db.VarChar(255)
   // Shown on the product page (plain text, line breaks kept): material, sizing, care…
-  description   String?   @db.Text
+  description   String?             @db.Text
   // English text for the English shop; empty = the Lao text is shown.
-  descriptionEn String?   @map("description_en") @db.Text
+  descriptionEn String?             @map("description_en") @db.Text
   // Shop front price; customers without their own price list pay this.
-  standardPrice Decimal   @map("standard_price") @db.Decimal(12, 2)
+  standardPrice Decimal             @map("standard_price") @db.Decimal(12, 2)
   // Weighted-average cost per piece, admin only. Updated when a stock import is approved.
-  costPrice     Decimal   @default(0) @map("cost_price") @db.Decimal(12, 2)
-  stockQty      Int       @default(0) @map("stock_qty")
+  costPrice     Decimal             @default(0) @map("cost_price") @db.Decimal(12, 2)
+  stockQty      Int                 @default(0) @map("stock_qty")
   // Promotion: this price from promoStartsAt (empty = straight away) until promoEndsAt.
   // A customer with their own step price pays whichever is cheaper (domain/pricing.ts).
-  promoPrice    Decimal?  @map("promo_price") @db.Decimal(12, 2)
-  promoStartsAt DateTime? @map("promo_starts_at")
-  promoEndsAt   DateTime? @map("promo_ends_at")
+  promoPrice    Decimal?            @map("promo_price") @db.Decimal(12, 2)
+  promoStartsAt DateTime?           @map("promo_starts_at")
+  promoEndsAt   DateTime?           @map("promo_ends_at")
   // Hidden from the shop but kept for old bills.
-  isActive      Boolean   @default(true) @map("is_active")
+  isActive      Boolean             @default(true) @map("is_active")
   // Optional, per product (food, cosmetics, medicine…): receiving bills then need an expiry date
   // per line, and the expiry page shows what is on the shelf by date (domain/expiry.ts).
-  tracksExpiry  Boolean   @default(false) @map("tracks_expiry")
-  mfgDate       DateTime? @map("mfg_date") @db.Date
-  expiryDate    DateTime? @map("expiry_date") @db.Date
-  createdAt     DateTime  @default(now()) @map("created_at")
-  updatedAt     DateTime? @updatedAt @map("updated_at")
+  tracksExpiry  Boolean             @default(false) @map("tracks_expiry")
+  mfgDate       DateTime?           @map("mfg_date") @db.Date
+  expiryDate    DateTime?           @map("expiry_date") @db.Date
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime?           @updatedAt @map("updated_at")
 
   category        Category?             @relation(fields: [categoryId], references: [categoryId], onDelete: SetNull)
   customerPrices  CustomerPrice[]
@@ -224,10 +248,10 @@ model Product {
   wishlist        WishlistItem[]
   stockAlerts     StockAlert[]
   movements       StockMovement[]
-  shopId          Int?                @map("shop_id")
+  shopId          Int                   @map("shop_id")
 
-  shop            Shop?               @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
-  purchaseItems   PurchaseOrderItem[]
+  shop          Shop                @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
+  purchaseItems PurchaseOrderItem[]
 
   @@index([shopId])
   @@index([categoryId])
@@ -328,57 +352,66 @@ enum SlipStatus {
 }
 
 model Order {
-  orderId           Int           @id @default(autoincrement()) @map("order_id")
-  orderNo           String        @unique @map("order_no") @db.VarChar(40)
-  customerId        Int?          @map("customer_id") // null = guest
-  channel           OrderChannel  @default(online)
-  createdBy         Int?          @map("created_by")
-  status            OrderStatus   @default(pending_payment)
-  recipientName     String        @map("recipient_name") @db.VarChar(150)
-  contactPhone      String        @map("contact_phone") @db.VarChar(30)
+  live              LiveSession?   @relation(fields: [liveId], references: [liveId], onDelete: SetNull)
+  disputes          OrderDispute[]
+  shopReview        ShopReview?
+  orderId           Int            @id @default(autoincrement()) @map("order_id")
+  orderNo           String         @unique @map("order_no") @db.VarChar(40)
+  customerId        Int?           @map("customer_id") // null = guest
+  channel           OrderChannel   @default(online)
+  createdBy         Int?           @map("created_by")
+  status            OrderStatus    @default(pending_payment)
+  recipientName     String         @map("recipient_name") @db.VarChar(150)
+  contactPhone      String         @map("contact_phone") @db.VarChar(30)
   // Loyalty points spent on this bill and what they took off (part of `discount`).
-  pointsUsed        Int           @default(0) @map("points_used")
-  pointsDiscount    Decimal       @default(0) @map("points_discount") @db.Decimal(12, 2)
+  pointsUsed        Int            @default(0) @map("points_used")
+  pointsDiscount    Decimal        @default(0) @map("points_discount") @db.Decimal(12, 2)
+  // Money off from a "buy X get Y free" deal (already inside discount; kept apart to show it).
+  dealDiscount      Decimal        @default(0) @map("deal_discount") @db.Decimal(12, 2)
+  dealName          String?        @map("deal_name") @db.VarChar(100)
+  // Where the bill came from beyond the channel: facebook_cf = a "CF" comment or message (Live or post).
+  source            String?        @db.VarChar(20)
+  liveId            Int?           @map("live_id")
   // Optional: where order e-mails go, and in which language (the customer's at checkout).
-  contactEmail      String?       @map("contact_email") @db.VarChar(255)
-  noticeLang        String        @default("lo") @map("notice_lang") @db.VarChar(2)
-  shippingAddress   String        @map("shipping_address") @db.Text
+  contactEmail      String?        @map("contact_email") @db.VarChar(255)
+  noticeLang        String         @default("lo") @map("notice_lang") @db.VarChar(2)
+  shippingAddress   String         @map("shipping_address") @db.Text
   courier           Courier
-  paymentMethod     PaymentMethod @default(transfer) @map("payment_method")
+  paymentMethod     PaymentMethod  @default(transfer) @map("payment_method")
   // The courier branch the customer collects the parcel at (couriers in Laos deliver branch to branch).
-  destinationBranch String?       @map("destination_branch") @db.VarChar(150)
-  trackingNo        String?       @map("tracking_no") @db.VarChar(60)
+  destinationBranch String?        @map("destination_branch") @db.VarChar(150)
+  trackingNo        String?        @map("tracking_no") @db.VarChar(60)
   // Goods only (freebie / claim lines are 0).
-  subtotal          Decimal       @default(0) @db.Decimal(12, 2)
-  discount          Decimal       @default(0) @db.Decimal(12, 2)
+  subtotal          Decimal        @default(0) @db.Decimal(12, 2)
+  discount          Decimal        @default(0) @db.Decimal(12, 2)
   // Shop coupon used at checkout (its discount is in `discount`). The code is kept even if the coupon is changed later.
-  couponId          Int?          @map("coupon_id")
-  couponCode        String?       @map("coupon_code") @db.VarChar(40)
-  shippingCost      Decimal       @default(0) @map("shipping_cost") @db.Decimal(12, 2)
+  couponId          Int?           @map("coupon_id")
+  couponCode        String?        @map("coupon_code") @db.VarChar(40)
+  shippingCost      Decimal        @default(0) @map("shipping_cost") @db.Decimal(12, 2)
   // subtotal − discount + shippingCost: what the customer transfers.
-  totalAmount       Decimal       @default(0) @map("total_amount") @db.Decimal(12, 2)
-  note              String?       @db.Text // from the customer
-  staffNote         String?       @map("staff_note") @db.Text // promotion note etc, shown to the customer
-  slipUrl           String?       @map("slip_url") @db.VarChar(255)
-  slipStatus        SlipStatus    @default(none) @map("slip_status")
-  slipHash          String?       @map("slip_hash") @db.VarChar(64)
+  totalAmount       Decimal        @default(0) @map("total_amount") @db.Decimal(12, 2)
+  note              String?        @db.Text // from the customer
+  staffNote         String?        @map("staff_note") @db.Text // promotion note etc, shown to the customer
+  slipUrl           String?        @map("slip_url") @db.VarChar(255)
+  slipStatus        SlipStatus     @default(none) @map("slip_status")
+  slipHash          String?        @map("slip_hash") @db.VarChar(64)
   // Bank transaction reference read from the slip; unique so one slip cannot pay two orders.
-  paymentRef        String?       @unique @map("payment_ref") @db.VarChar(100)
-  slipAmount        Decimal?      @map("slip_amount") @db.Decimal(12, 2)
-  slipMessage       String?       @map("slip_message") @db.VarChar(255)
-  slipUploadedAt    DateTime?     @map("slip_uploaded_at")
-  paidAt            DateTime?     @map("paid_at")
-  confirmedAt       DateTime?     @map("confirmed_at")
-  confirmedBy       Int?          @map("confirmed_by")
-  packedAt          DateTime?     @map("packed_at")
-  shippedAt         DateTime?     @map("shipped_at")
-  cancelledAt       DateTime?     @map("cancelled_at")
+  paymentRef        String?        @unique @map("payment_ref") @db.VarChar(100)
+  slipAmount        Decimal?       @map("slip_amount") @db.Decimal(12, 2)
+  slipMessage       String?        @map("slip_message") @db.VarChar(255)
+  slipUploadedAt    DateTime?      @map("slip_uploaded_at")
+  paidAt            DateTime?      @map("paid_at")
+  confirmedAt       DateTime?      @map("confirmed_at")
+  confirmedBy       Int?           @map("confirmed_by")
+  packedAt          DateTime?      @map("packed_at")
+  shippedAt         DateTime?      @map("shipped_at")
+  cancelledAt       DateTime?      @map("cancelled_at")
   // A paid bill that was cancelled: what went back to the customer (0 = kept, e.g. store credit) and when.
-  refundAmount      Decimal?      @map("refund_amount") @db.Decimal(12, 2)
-  refundedAt        DateTime?     @map("refunded_at")
-  refundNote        String?       @map("refund_note") @db.VarChar(255)
-  createdAt         DateTime      @default(now()) @map("created_at")
-  updatedAt         DateTime?     @updatedAt @map("updated_at")
+  refundAmount      Decimal?       @map("refund_amount") @db.Decimal(12, 2)
+  refundedAt        DateTime?      @map("refunded_at")
+  refundNote        String?        @map("refund_note") @db.VarChar(255)
+  createdAt         DateTime       @default(now()) @map("created_at")
+  updatedAt         DateTime?      @updatedAt @map("updated_at")
 
   customer          User?              @relation("OrderCustomer", fields: [customerId], references: [userId], onDelete: SetNull)
   creator           User?              @relation("OrderCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
@@ -388,14 +421,13 @@ model Order {
   items             OrderItem[]
   pushSubscriptions PushSubscription[]
   loyalty           LoyaltyEntry[]
+  shopId            Int                @map("shop_id")
+  shop              Shop               @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
 
   @@index([status])
   @@index([customerId])
   @@index([contactPhone])
   @@index([slipHash])
-  shopId         Int?          @map("shop_id")
-  shop           Shop?         @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
-
   @@index([shopId])
   @@index([paidAt])
   @@index([createdAt])
@@ -454,16 +486,16 @@ model StockImport {
   updatedAt  DateTime?      @updatedAt @map("updated_at")
 
   // Who it came from, and the purchase order it fills (both optional).
-  supplierId    Int?              @map("supplier_id")
-  poId          Int?              @map("po_id")
-  supplier      Supplier?         @relation(fields: [supplierId], references: [supplierId], onDelete: SetNull)
-  purchaseOrder PurchaseOrder?    @relation(fields: [poId], references: [poId], onDelete: SetNull)
-  creator       User?             @relation("ImportCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
-  shopId        Int?              @map("shop_id")
+  supplierId    Int?           @map("supplier_id")
+  poId          Int?           @map("po_id")
+  supplier      Supplier?      @relation(fields: [supplierId], references: [supplierId], onDelete: SetNull)
+  purchaseOrder PurchaseOrder? @relation(fields: [poId], references: [poId], onDelete: SetNull)
+  creator       User?          @relation("ImportCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
+  shopId        Int            @map("shop_id")
 
-  shop          Shop?             @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
-  approver      User?             @relation("ImportApprover", fields: [approvedBy], references: [userId], onDelete: SetNull)
-  items         StockImportItem[]
+  shop     Shop              @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
+  approver User?             @relation("ImportApprover", fields: [approvedBy], references: [userId], onDelete: SetNull)
+  items    StockImportItem[]
 
   @@index([shopId])
   @@index([status])
@@ -513,12 +545,12 @@ model StockAdjustment {
   createdAt    DateTime         @default(now()) @map("created_at")
   updatedAt    DateTime?        @updatedAt @map("updated_at")
 
-  creator  User?                 @relation("AdjustmentCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
-  approver User?                 @relation("AdjustmentApprover", fields: [approvedBy], references: [userId], onDelete: SetNull)
-  shopId   Int?                  @map("shop_id")
+  creator  User? @relation("AdjustmentCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
+  approver User? @relation("AdjustmentApprover", fields: [approvedBy], references: [userId], onDelete: SetNull)
+  shopId   Int   @map("shop_id")
 
-  shop     Shop?                 @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
-  items    StockAdjustmentItem[]
+  shop  Shop                  @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
+  items StockAdjustmentItem[]
 
   @@index([shopId])
   @@index([status])
@@ -568,10 +600,10 @@ model Expense {
   createdAt  DateTime        @default(now()) @map("created_at")
   updatedAt  DateTime?       @updatedAt @map("updated_at")
 
-  creator  User? @relation("ExpenseCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
-  shopId   Int?  @map("shop_id")
+  creator User? @relation("ExpenseCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
+  shopId  Int   @map("shop_id")
 
-  shop     Shop? @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
+  shop     Shop  @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
   approver User? @relation("ExpenseApprover", fields: [approvedBy], references: [userId], onDelete: SetNull)
 
   @@index([shopId])
@@ -595,10 +627,10 @@ model CashAdjustment {
   occurredAt   DateTime           @map("occurred_at")
   createdBy    Int?               @map("created_by")
   createdAt    DateTime           @default(now()) @map("created_at")
-  shopId       Int?               @map("shop_id")
+  shopId       Int                @map("shop_id")
 
   creator User? @relation("CashAdjustmentCreator", fields: [createdBy], references: [userId], onDelete: SetNull)
-  shop    Shop? @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
+  shop    Shop  @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
 
   @@index([shopId])
   @@index([occurredAt])
@@ -874,9 +906,9 @@ model Supplier {
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime? @updatedAt @map("updated_at")
 
-  shopId         Int?            @map("shop_id")
+  shopId Int @map("shop_id")
 
-  shop           Shop?           @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
+  shop           Shop            @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
   purchaseOrders PurchaseOrder[]
   stockImports   StockImport[]
 
@@ -907,10 +939,10 @@ model PurchaseOrder {
   createdAt  DateTime            @default(now()) @map("created_at")
   updatedAt  DateTime?           @updatedAt @map("updated_at")
 
-  supplier     Supplier            @relation(fields: [supplierId], references: [supplierId], onDelete: Restrict)
-  shopId       Int?                @map("shop_id")
+  supplier Supplier @relation(fields: [supplierId], references: [supplierId], onDelete: Restrict)
+  shopId   Int      @map("shop_id")
 
-  shop         Shop?               @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
+  shop         Shop                @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
   items        PurchaseOrderItem[]
   stockImports StockImport[]
 
@@ -961,9 +993,9 @@ model Coupon {
   note               String?    @db.VarChar(255)
   createdAt          DateTime   @default(now()) @map("created_at")
   updatedAt          DateTime?  @updatedAt @map("updated_at")
-  shopId             Int?       @map("shop_id")
+  shopId             Int        @map("shop_id")
 
-  shop   Shop?   @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
+  shop   Shop    @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
   orders Order[]
 
   @@index([shopId])
@@ -1108,9 +1140,9 @@ model Employee {
   isActive    Boolean   @default(true) @map("is_active")
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime? @updatedAt @map("updated_at")
-  shopId      Int?      @map("shop_id")
+  shopId      Int       @map("shop_id")
 
-  shop Shop? @relation(fields: [shopId], references: [shopId], onDelete: SetNull)
+  shop Shop  @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
   user User? @relation("EmployeeUser")
 
   @@index([shopId])
@@ -1140,33 +1172,46 @@ model Shop {
   village          String?   @db.VarChar(100)
   houseNo          String?   @map("house_no") @db.VarChar(50)
   locationUrl      String?   @map("location_url") @db.VarChar(255)
+  // For invoices: the shop's taxpayer number, and whether its prices include VAT (VAT-registered).
+  taxId            String?   @map("tax_id") @db.VarChar(30)
+  vatRegistered    Boolean   @default(false) @map("vat_registered")
   shippingCouriers Json?     @map("shipping_couriers")
   openingHours     Json?     @map("opening_hours")
   payoutAccount    Json?     @map("payout_account")
   commissionRate   Decimal   @default(0) @map("commission_rate") @db.Decimal(5, 2)
-  fbPageId       String?   @unique @map("fb_page_id") @db.VarChar(64)
-  fbPageName     String?   @map("fb_page_name") @db.VarChar(150)
-  fbAccessToken  String?   @map("fb_access_token") @db.Text
-  aiAutoReply    Boolean   @default(false) @map("ai_auto_reply")
-  aiPromptNote   String?   @map("ai_prompt_note") @db.Text
-  isActive       Boolean   @default(true) @map("is_active")
-  deletedAt      DateTime? @map("deleted_at")
-  createdAt      DateTime  @default(now()) @map("created_at")
-  updatedAt      DateTime? @updatedAt @map("updated_at")
+  fbPageId         String?   @unique @map("fb_page_id") @db.VarChar(64)
+  fbPageName       String?   @map("fb_page_name") @db.VarChar(150)
+  fbAccessToken    String?   @map("fb_access_token") @db.Text
+  aiAutoReply      Boolean   @default(false) @map("ai_auto_reply")
+  aiPromptNote     String?   @map("ai_prompt_note") @db.Text
+  isActive         Boolean   @default(true) @map("is_active")
+  // End of the shop's free trial or paid package (see domain/shopPlans.ts). Set when the shop is
+  // approved (trial) and extended by each approved package; after it the shop front is closed.
+  planEndsAt       DateTime? @map("plan_ends_at")
+  deletedAt        DateTime? @map("deleted_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime? @updatedAt @map("updated_at")
 
-  members          ShopMember[]
-  categories       Category[]
-  products         Product[]
-  orders           Order[]
-  stockImports     StockImport[]
-  stockAdjustments StockAdjustment[]
-  expenses         Expense[]
-  cashAdjustments  CashAdjustment[]
-  suppliers        Supplier[]
-  purchaseOrders   PurchaseOrder[]
+  members           ShopMember[]
+  subscriptions     ShopSubscription[]
+  kyc               ShopKyc?
+  reviews           ShopReview[]
+  productReports    ProductReport[]
+  disputes          OrderDispute[]
+  categories        Category[]
+  products          Product[]
+  orders            Order[]
+  stockImports      StockImport[]
+  stockAdjustments  StockAdjustment[]
+  expenses          Expense[]
+  cashAdjustments   CashAdjustment[]
+  suppliers         Supplier[]
+  purchaseOrders    PurchaseOrder[]
   coupons           Coupon[]
   employees         Employee[]
   chatConversations ChatConversation[]
+  BundleDeal        BundleDeal[]
+  LiveSession       LiveSession[]
 
   @@index([isActive])
   @@map("shops")
@@ -1186,4 +1231,362 @@ model ShopMember {
   @@unique([shopId, userId])
   @@index([userId])
   @@map("shop_members")
+}
+
+// ─── Shop packages (how the marketplace earns) ─────────────
+// A package a shop can buy to stay open: 1, 3, 6, 12 months… set up by the platform admin.
+model ShopPlan {
+  planId    Int       @id @default(autoincrement()) @map("plan_id")
+  name      String    @db.VarChar(100)
+  nameEn    String?   @map("name_en") @db.VarChar(100)
+  months    Int
+  price     Decimal   @db.Decimal(14, 2)
+  isActive  Boolean   @default(true) @map("is_active")
+  sortOrder Int       @default(0) @map("sort_order")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+
+  subscriptions ShopSubscription[]
+
+  @@map("shop_plans")
+}
+
+enum SubscriptionStatus {
+  pending
+  approved
+  rejected
+}
+
+enum SubscriptionKind {
+  paid // the shop transferred money and sent a slip
+  grant // the platform admin gave time by hand (friends, compensation)
+}
+
+// One purchase (or grant) of shop time. A paid one waits for the platform admin to check the slip;
+// approving it moves shops.plan_ends_at forward by its months.
+model ShopSubscription {
+  subscriptionId Int                @id @default(autoincrement()) @map("subscription_id")
+  shopId         Int                @map("shop_id")
+  planId         Int?               @map("plan_id")
+  kind           SubscriptionKind   @default(paid)
+  status         SubscriptionStatus @default(pending)
+  // Copied from the package when ordered, so a later price change does not alter this bill.
+  months         Int
+  amount         Decimal            @db.Decimal(14, 2)
+  slipUrl        String?            @map("slip_url") @db.VarChar(255)
+  slipHash       String?            @unique @map("slip_hash") @db.VarChar(64)
+  note           String?            @db.Text
+  rejectReason   String?            @map("reject_reason") @db.VarChar(255)
+  periodStart    DateTime?          @map("period_start")
+  periodEnd      DateTime?          @map("period_end")
+  requestedBy    Int?               @map("requested_by")
+  reviewedBy     Int?               @map("reviewed_by")
+  reviewedAt     DateTime?          @map("reviewed_at")
+  createdAt      DateTime           @default(now()) @map("created_at")
+
+  shop Shop      @relation(fields: [shopId], references: [shopId], onDelete: Cascade)
+  plan ShopPlan? @relation(fields: [planId], references: [planId], onDelete: SetNull)
+
+  @@index([shopId, createdAt])
+  @@index([status])
+  @@map("shop_subscriptions")
+}
+
+// The platform's own bank account that shops pay their packages into, and the trial length.
+// One row (id = 1). Separate from payment_settings, which are each shop's account for its customers.
+model PlatformBilling {
+  id           Int       @id @default(1)
+  bankName     String?   @map("bank_name") @db.VarChar(100)
+  accountName  String?   @map("account_name") @db.VarChar(150)
+  accountNo    String?   @map("account_no") @db.VarChar(50)
+  qrImageUrl   String?   @map("qr_image_url") @db.VarChar(255)
+  instructions String?   @db.Text
+  trialDays    Int       @default(90) @map("trial_days")
+  updatedAt    DateTime? @updatedAt @map("updated_at")
+
+  @@map("platform_billing")
+}
+
+// ─── Trust & safety ────────────────────────────────────────
+// Every sign-in attempt (success or not), for "my login history" and the platform's security view.
+model LoginEvent {
+  eventId    Int      @id @default(autoincrement()) @map("event_id")
+  userId     Int?     @map("user_id")
+  identifier String?  @db.VarChar(150)
+  // password | google | facebook | two_factor
+  method     String   @db.VarChar(20)
+  success    Boolean
+  // Why it failed: bad_password, banned, bad_code...
+  reason     String?  @db.VarChar(50)
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User? @relation(fields: [userId], references: [userId], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("login_events")
+}
+
+enum KycStatus {
+  pending
+  approved
+  rejected
+}
+
+enum KycDocType {
+  id_card
+  passport
+}
+
+// Who runs a shop: the owner's ID card or passport, checked by the platform admin before the shop opens.
+// Pictures are private files (served only to the shop owner and the platform admin).
+model ShopKyc {
+  kycId        Int        @id @default(autoincrement()) @map("kyc_id")
+  shopId       Int        @unique @map("shop_id")
+  docType      KycDocType @map("doc_type")
+  docNumber    String     @map("doc_number") @db.VarChar(50)
+  fullName     String     @map("full_name") @db.VarChar(150)
+  frontImage   String     @map("front_image") @db.VarChar(255)
+  backImage    String?    @map("back_image") @db.VarChar(255)
+  selfieImage  String?    @map("selfie_image") @db.VarChar(255)
+  status       KycStatus  @default(pending)
+  rejectReason String?    @map("reject_reason") @db.VarChar(255)
+  submittedBy  Int        @map("submitted_by")
+  submittedAt  DateTime   @default(now()) @map("submitted_at")
+  reviewedBy   Int?       @map("reviewed_by")
+  reviewedAt   DateTime?  @map("reviewed_at")
+
+  shop Shop @relation(fields: [shopId], references: [shopId], onDelete: Cascade)
+
+  @@index([status])
+  @@map("shop_kyc")
+}
+
+// One review of the shop per delivered bill, by the buyer. The shop may answer; the platform may hide it.
+model ShopReview {
+  reviewId   Int       @id @default(autoincrement()) @map("review_id")
+  shopId     Int       @map("shop_id")
+  orderId    Int       @unique @map("order_id")
+  customerId Int       @map("customer_id")
+  rating     Int
+  comment    String?   @db.Text
+  reply      String?   @db.Text
+  repliedAt  DateTime? @map("replied_at")
+  isHidden   Boolean   @default(false) @map("is_hidden")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime? @updatedAt @map("updated_at")
+
+  shop     Shop  @relation(fields: [shopId], references: [shopId], onDelete: Cascade)
+  order    Order @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+  customer User  @relation(fields: [customerId], references: [userId], onDelete: Cascade)
+
+  @@index([shopId, isHidden])
+  @@map("shop_reviews")
+}
+
+enum ReportReason {
+  counterfeit // fake brand goods
+  illegal // forbidden by law: drugs, weapons, protected wildlife...
+  prohibited // against the marketplace rules
+  misleading // wrong description, pictures or price
+  scam
+  other
+}
+
+enum ReportStatus {
+  open
+  dismissed
+  actioned // the product was taken down
+}
+
+// Anyone may report a product; the platform admin dismisses the report or takes the product down.
+model ProductReport {
+  reportId   Int          @id @default(autoincrement()) @map("report_id")
+  productId  Int          @map("product_id")
+  shopId     Int          @map("shop_id")
+  reporterId Int?         @map("reporter_id")
+  email      String?      @db.VarChar(255)
+  reason     ReportReason
+  detail     String?      @db.Text
+  status     ReportStatus @default(open)
+  resolution String?      @db.VarChar(255)
+  resolvedBy Int?         @map("resolved_by")
+  resolvedAt DateTime?    @map("resolved_at")
+  ipAddress  String?      @map("ip_address") @db.VarChar(45)
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  product  Product @relation(fields: [productId], references: [productId], onDelete: Cascade)
+  shop     Shop    @relation(fields: [shopId], references: [shopId], onDelete: Cascade)
+  reporter User?   @relation(fields: [reporterId], references: [userId], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([productId])
+  @@map("product_reports")
+}
+
+enum DisputeReason {
+  not_received
+  wrong_item
+  damaged
+  not_as_described
+  missing_items
+  other
+}
+
+enum DisputeStatus {
+  open // the customer and the shop talk it through
+  escalated // the platform admin was asked to decide
+  resolved // settled (by agreement or by the platform)
+  cancelled // the customer withdrew it
+}
+
+// A complaint about one bill: a thread between the customer and the shop; either side may ask the
+// platform admin to step in, who writes the decision. Money moves outside the system (customers pay
+// shops directly): a refund agreed here is recorded on the bill as a return by the shop.
+model OrderDispute {
+  disputeId   Int           @id @default(autoincrement()) @map("dispute_id")
+  orderId     Int           @map("order_id")
+  shopId      Int           @map("shop_id")
+  customerId  Int           @map("customer_id")
+  reason      DisputeReason
+  status      DisputeStatus @default(open)
+  resolution  String?       @db.Text
+  resolvedBy  Int?          @map("resolved_by")
+  resolvedAt  DateTime?     @map("resolved_at")
+  escalatedAt DateTime?     @map("escalated_at")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime?     @updatedAt @map("updated_at")
+
+  order    Order            @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+  shop     Shop             @relation(fields: [shopId], references: [shopId], onDelete: Cascade)
+  customer User             @relation(fields: [customerId], references: [userId], onDelete: Cascade)
+  messages DisputeMessage[]
+
+  @@index([shopId, status])
+  @@index([customerId])
+  @@index([status, createdAt])
+  @@map("order_disputes")
+}
+
+enum DisputeSide {
+  customer
+  shop
+  platform
+}
+
+model DisputeMessage {
+  messageId Int         @id @default(autoincrement()) @map("message_id")
+  disputeId Int         @map("dispute_id")
+  side      DisputeSide
+  senderId  Int?        @map("sender_id")
+  body      String      @db.Text
+  imageUrl  String?     @map("image_url") @db.VarChar(255)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  dispute OrderDispute @relation(fields: [disputeId], references: [disputeId], onDelete: Cascade)
+
+  @@index([disputeId, createdAt])
+  @@map("dispute_messages")
+}
+
+// Background jobs (unpaid-order cancelling, stock alerts, cart reminders): one row per job.
+// A run takes the row atomically (lockedUntil), so two backend containers never run the same job at
+// once (e.g. during a deploy); the last run's result feeds /api/health.
+model JobRun {
+  name           String    @id @db.VarChar(50)
+  lockedUntil    DateTime? @map("locked_until")
+  lastStartedAt  DateTime? @map("last_started_at")
+  lastFinishedAt DateTime? @map("last_finished_at")
+  lastOk         Boolean?  @map("last_ok")
+  lastError      String?   @map("last_error") @db.Text
+  runs           Int       @default(0)
+
+  @@map("job_runs")
+}
+
+// ─── Sales tools ───────────────────────────────────────────
+// "Buy X get Y free" on a set of the shop's products (mixed freely): for every X + Y pieces in one
+// bill, the Y cheapest are free. A product is in at most one running deal (domain/deals.ts).
+model BundleDeal {
+  dealId    Int       @id @default(autoincrement()) @map("deal_id")
+  shopId    Int       @map("shop_id")
+  name      String    @db.VarChar(100)
+  nameEn    String?   @map("name_en") @db.VarChar(100)
+  buyQty    Int       @map("buy_qty")
+  freeQty   Int       @map("free_qty")
+  startsAt  DateTime? @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  isActive  Boolean   @default(true) @map("is_active")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+
+  shop       Shop                @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
+  products   BundleDealProduct[]
+  User       User?               @relation(fields: [userUserId], references: [userId])
+  userUserId Int?
+
+  @@index([shopId, isActive])
+  @@map("bundle_deals")
+}
+
+model BundleDealProduct {
+  dealId    Int @map("deal_id")
+  productId Int @map("product_id")
+
+  deal    BundleDeal @relation(fields: [dealId], references: [dealId], onDelete: Cascade)
+  product Product    @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@id([dealId, productId])
+  @@index([productId])
+  @@map("bundle_deal_products")
+}
+
+enum LiveStatus {
+  scheduled
+  live
+  ended
+}
+
+// A Facebook Live planned by the shop, with its line-up: each product gets a short code (A1, A2…)
+// that viewers type ("CF A1 x2"). While the Live is on, those codes (and the Live price) win over SKUs.
+model LiveSession {
+  liveId    Int        @id @default(autoincrement()) @map("live_id")
+  shopId    Int        @map("shop_id")
+  title     String     @db.VarChar(150)
+  startsAt  DateTime   @map("starts_at")
+  endedAt   DateTime?  @map("ended_at")
+  status    LiveStatus @default(scheduled)
+  liveUrl   String?    @map("live_url") @db.VarChar(255)
+  note      String?    @db.Text
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime?  @updatedAt @map("updated_at")
+
+  shop       Shop       @relation(fields: [shopId], references: [shopId], onDelete: Restrict)
+  items      LiveItem[]
+  orders     Order[]
+  User       User?      @relation(fields: [userUserId], references: [userId])
+  userUserId Int?
+
+  @@index([shopId, startsAt])
+  @@index([status, startsAt])
+  @@map("live_sessions")
+}
+
+model LiveItem {
+  itemId    Int      @id @default(autoincrement()) @map("item_id")
+  liveId    Int      @map("live_id")
+  productId Int      @map("product_id")
+  code      String   @db.VarChar(20)
+  // Special price for this Live only (empty = the usual price).
+  livePrice Decimal? @map("live_price") @db.Decimal(12, 2)
+  sortOrder Int      @default(0) @map("sort_order")
+
+  live    LiveSession @relation(fields: [liveId], references: [liveId], onDelete: Cascade)
+  product Product     @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@unique([liveId, code])
+  @@unique([liveId, productId])
+  @@map("live_items")
 }

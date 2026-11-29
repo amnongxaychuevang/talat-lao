@@ -93,7 +93,9 @@ export class FacebookGraphService {
 
   verifyWebhookSignature(rawBody: Buffer | string | undefined, signatureHeader: string | undefined): boolean {
     const secret = process.env.FB_APP_SECRET?.trim();
-    if (!secret) return true; // Signature check enforced when FB_APP_SECRET is configured
+    // Without the app secret nobody can prove a webhook came from Meta: in production refuse it
+    // (a forged "CF" comment would place orders and reserve stock). Local development may test unsigned.
+    if (!secret) return process.env.NODE_ENV !== 'production';
     if (!rawBody || !signatureHeader || !signatureHeader.startsWith('sha256=')) return false;
     const expected = `sha256=${crypto.createHmac('sha256', secret).update(rawBody).digest('hex')}`;
     try {

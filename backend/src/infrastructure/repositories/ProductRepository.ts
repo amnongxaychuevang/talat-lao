@@ -30,12 +30,21 @@ const withCategory = {
   shop: { select: { shopId: true, name: true, slug: true, logoUrl: true } },
 } as const;
 
+/**
+ * Shops that sell on the shop front right now: approved, not deleted, inside their trial or package
+ * (same rule as domain/shopPlans.shopTakesOrders, as a query).
+ */
+export const openShopWhere = (now: Date = new Date()) => ({ isActive: true, deletedAt: null, planEndsAt: { gt: now } });
+
 class ProductRepository {
-  async list({ search = '', categoryId, brand, shopId, includeInactive = false, inStockOnly = false, lowStockAt, page = 1, limit = 50 }: {
-    search?: string; categoryId?: number; brand?: string; shopId?: number; includeInactive?: boolean; inStockOnly?: boolean; lowStockAt?: number; page?: number; limit?: number;
+  async list({ search = '', categoryId, brand, shopId, includeInactive = false, inStockOnly = false, lowStockAt, openShopsOnly = false, page = 1, limit = 50 }: {
+    search?: string; categoryId?: number; brand?: string; shopId?: number; includeInactive?: boolean; inStockOnly?: boolean; lowStockAt?: number;
+    /** Shop front: only goods of shops that are open (back office lists its own shop whatever its plan). */
+    openShopsOnly?: boolean; page?: number; limit?: number;
   } = {}) {
     const where: any = {};
     if (!includeInactive) where.isActive = true;
+    if (openShopsOnly) where.shop = openShopWhere();
     if (shopId) where.shopId = shopId;
     if (categoryId) where.categoryId = categoryId;
     if (brand) where.brand = brand;
@@ -75,7 +84,8 @@ class ProductRepository {
    * still brings the whole t-shirt with all its colours and sizes.
    */
   async listFamilies({ search = '', categoryId, brand, shopId }: { search?: string; categoryId?: number; brand?: string; shopId?: number } = {}) {
-    const base: any = { isActive: true, ...(shopId ? { shopId } : {}), ...(categoryId ? { categoryId } : {}), ...(brand ? { brand } : {}) };
+    // The shop front: only open shops' goods.
+    const base: any = { isActive: true, shop: openShopWhere(), ...(shopId ? { shopId } : {}), ...(categoryId ? { categoryId } : {}), ...(brand ? { brand } : {}) };
     let where = base;
     if (search) {
       const matched = await prisma.product.findMany({
@@ -117,12 +127,33 @@ class ProductRepository {
     return new Map(rows.map((r) => [r.productId, r._sum.qty ?? 0]));
   }
 
+  /**
+   * "Bought together": products that were on the same paid bills as any of `productIds` (the family on
+   * screen) since `since`, with how many bills each shared. The family itself is left out.
+   */
+  async boughtWith(productIds: number[], since: Date, statuses: string[]) {
+    if (!productIds.length) return new Map<number, number>();
+    const rows = await prisma.$queryRaw<{ productId: number; n: bigint }[]>`
+      SELECT oi2.product_id AS productId, COUNT(DISTINCT oi2.order_id) AS n
+      FROM order_items oi1
+      JOIN orders o ON o.order_id = oi1.order_id
+      JOIN order_items oi2 ON oi2.order_id = oi1.order_id
+      WHERE oi1.product_id IN (${Prisma.join(productIds)})
+        AND oi2.product_id NOT IN (${Prisma.join(productIds)})
+        AND o.status IN (${Prisma.join(statuses)})
+        AND o.created_at >= ${since}
+      GROUP BY oi2.product_id
+      ORDER BY n DESC
+      LIMIT 60`;
+    return new Map(rows.map((r) => [Number(r.productId), Number(r.n)]));
+  }
+
   /** The product's family (same name in the same category, as on the shop card), each with its extra photos. */
   async findFamily(productId: number, { includeInactive = false } = {}) {
     const product = await prisma.product.findUnique({ where: { productId } });
     if (!product) return [];
     const candidates = await prisma.product.findMany({
-      where: { categoryId: product.categoryId, ...(includeInactive ? {} : { isActive: true }) },
+      where: { categoryId: product.categoryId, shopId: product.shopId, ...(includeInactive ? {} : { isActive: true }) },
       orderBy: [{ color: 'asc' }, { productId: 'asc' }],
       include: { ...withCategory, images: { orderBy: [{ sortOrder: 'asc' }, { imageId: 'asc' }] } },
     });

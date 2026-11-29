@@ -30,6 +30,8 @@
             <td class="px-4 py-3">
               <p class="font-semibold">{{ s.name }}</p>
               <p class="text-xs text-ink-muted">@{{ s.slug }}</p>
+              <!-- A new shop opens only once the owner identity check (KYC) is approved -->
+              <NuxtLink to="/admin/kyc" :class="['mt-1 inline-block', s.kycStatus ? KYC_STATUS_TONE[s.kycStatus] : 'badge-neutral']">{{ s.kycStatus ? $t('kyc.status_' + s.kycStatus) : $t('kyc.not_sent') }}</NuxtLink>
             </td>
             <td class="px-4 py-3 text-ink-muted">{{ s.phone || '—' }}</td>
             <td class="px-4 py-3 text-ink-muted tnum">{{ s.shopId }}</td>
@@ -213,6 +215,7 @@
 </template>
 
 <script setup lang="ts">
+import { KYC_STATUS_TONE } from '../../domain/models/Trust';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { shopRepository, type ShopAdminSummary, type ShopMemberView } from '../../infrastructure/api/ShopRepository';

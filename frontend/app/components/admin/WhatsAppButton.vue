@@ -33,6 +33,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { suggestedWhatsApp, whatsappNumber, type Order, type WhatsAppTemplate } from '../../domain/models/Order';
 import { useFormat } from '../../composables/useFormat';
+import { useLocalized } from '../../composables/useLocalized';
 
 const props = defineProps<{ order: Order }>();
 
@@ -42,7 +43,10 @@ const open = ref(false);
 const root = ref<HTMLElement | null>(null);
 
 const courierLink = useTrackingLink();
-const { name: shopName } = useShop();
+const { name: platformName } = useShop();
+const { pick } = useLocalized();
+// The shop that sold this bill (marketplace), not the platform brand.
+const shopName = computed(() => (props.order.shopName ? pick(props.order.shopName, props.order.shopNameEn ?? null) : platformName.value));
 const phone = computed(() => whatsappNumber(props.order.contactPhone));
 const suggested = computed(() => suggestedWhatsApp(props.order));
 

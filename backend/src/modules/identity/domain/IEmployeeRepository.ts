@@ -37,7 +37,7 @@ export interface AvailableEmployeeDTO {
 }
 
 export interface CreateEmployeeInput {
-  shopId?: number;
+  shopId: number;
   fullName: string;
   fullNameEn?: string | null;
   gender?: string | null;

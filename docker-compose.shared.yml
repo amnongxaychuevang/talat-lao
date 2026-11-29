@@ -1,6 +1,10 @@
 # TalatLao Production Stack (Shared MySQL with rental-uat-db)
 # Backend:  127.0.0.1:6001
 # Frontend: 127.0.0.1:6000
+#
+# Secrets come ONLY from a .env file next to this file on the server (never committed):
+#   cp deploy/talatlao.env.example .env   # fill in every value
+# Compose refuses to start when a required value is missing — there are no built-in fallbacks.
 name: talatlao
 
 services:
@@ -14,21 +18,33 @@ services:
       PORT: 4000
       TZ: Asia/Vientiane
       # Connects directly to rental-uat-db inside Docker network
-      DATABASE_URL: ${DATABASE_URL:-mysql://root:RentalUatRoot2026!@rental-uat-db:3306/talatlao?charset=utf8mb4}
-      JWT_SECRET: ${JWT_SECRET:-talatlao-secret-jwt-key-min-32-chars-long-2026}
+      # Its own MySQL user with rights on the talatlao database only (see deploy/DEPLOY_TALATLAO.md), not root.
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (openssl rand -hex 32)}
+      # Encrypts two-step sign-in keys in the database. Set once and never change (changing it turns 2FA off for everyone).
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env (openssl rand -hex 32)}
       JWT_EXPIRES_IN: 15m
       CORS_ORIGIN: ${PUBLIC_URL:-https://talatlao.leetrading.cc}
       PUBLIC_URL: ${PUBLIC_URL:-https://talatlao.leetrading.cc}
       TRUST_PROXY: "1"
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-TalatLaoAdmin2026!}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-lite-latest}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       FB_APP_ID: ${FB_APP_ID:-}
       FB_LOGIN_APP_ID: ${FB_LOGIN_APP_ID:-${FB_APP_ID:-}}
       FB_APP_SECRET: ${FB_APP_SECRET:-}
-      FB_VERIFY_TOKEN: ${FB_VERIFY_TOKEN:-khaidee_fb_verify}
+      FB_VERIFY_TOKEN: ${FB_VERIFY_TOKEN:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      ALERT_EMAIL: ${ALERT_EMAIL:-}
     volumes:
       - talatlao_storage:/app/storage
     ports:

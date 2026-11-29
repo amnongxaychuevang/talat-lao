@@ -1,6 +1,6 @@
+import { decodeAccessToken } from '../../application/use-cases/auth/tokens';
 import type { Server as HttpServer } from 'http';
 import { Server, type Socket } from 'socket.io';
-import jwt from 'jsonwebtoken';
 import prisma from '../database/PrismaClient';
 import chatRepository from '../repositories/ChatRepository';
 import { isSalesDesk } from '../../domain/roles';
@@ -126,7 +126,7 @@ class ChatSocketServer {
     if (!token) return { userId: null, role: null, name: 'Guest', staffShopIds: [] };
 
     try {
-      const decoded = jwt.verify(token, process.env.JWT_SECRET as string, { algorithms: ['HS256'] }) as { userId?: number };
+      const decoded = decodeAccessToken(token);
       if (!decoded?.userId) return { userId: null, role: null, name: 'Guest', staffShopIds: [] };
       const user = await prisma.user.findUnique({
         where: { userId: Number(decoded.userId) },

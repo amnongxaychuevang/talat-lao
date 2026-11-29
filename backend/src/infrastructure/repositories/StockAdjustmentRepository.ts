@@ -46,15 +46,15 @@ class StockAdjustmentRepository implements IStockAdjustmentRepository {
     return row;
   }
 
-  countProducts(productIds: number[]) {
-    return prisma.product.count({ where: { productId: { in: productIds } } });
+  countProducts(productIds: number[], shopId?: number) {
+    return prisma.product.count({ where: { productId: { in: [...new Set(productIds)] }, ...(shopId ? { shopId } : {}) } });
   }
 
-  create({ lines, reason, note, createdBy, shopId }: { lines: AdjustmentLine[]; reason: string; note?: string; createdBy: number; shopId?: number | null }) {
+  create({ lines, reason, note, createdBy, shopId }: { lines: AdjustmentLine[]; reason: string; note?: string; createdBy: number; shopId: number }) {
     return prisma.stockAdjustment.create({
       data: {
         adjustmentNo: this.generateNo(),
-        shopId: shopId ?? null,
+        shopId,
         reason: reason as any,
         note: note || null,
         createdBy,

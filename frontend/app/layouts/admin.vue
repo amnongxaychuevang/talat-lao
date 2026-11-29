@@ -43,6 +43,16 @@
         <AppIcon :name="soundOn ? 'bell' : 'bellOff'" class="h-5 w-5" />
       </button>
     </template>
+    <!-- The shop's package ends soon or has ended: the owner is sent to renew (shop staff only see it) -->
+    <div
+      v-if="planWarning"
+      :class="['mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-2.5 text-sm', planWarning.tone]"
+      role="status"
+    >
+      <AppIcon name="alert" class="h-4 w-4 shrink-0" />
+      <span class="flex-1 min-w-0">{{ planWarning.text }}</span>
+      <NuxtLink v-if="authStore.isAdmin && route.path !== '/admin/billing'" to="/admin/billing" class="btn-primary h-8 px-3 text-xs">{{ $t('billing.renew') }}</NuxtLink>
+    </div>
     <slot />
     <OrderAlerts :alerts="alerts" :describe="describe" @dismiss="dismiss" />
   </AppShell>
@@ -63,6 +73,18 @@ import { reportRepository } from '../infrastructure/api/ReportRepository';
 import { orderRepository } from '../infrastructure/api/OrderRepository';
 
 const authStore = useAuthStore();
+const route = useRoute();
+
+// Shop team only (the platform admin supporting a shop sees the shop page itself).
+const planWarning = computed(() => {
+  if (authStore.isPlatformAdmin) return null;
+  const shop = authStore.activeShop;
+  if (!shop?.planState) return null;
+  if (shop.planState === 'expiring') return { tone: 'border-warning-line bg-warning-soft text-warning', text: t('billing.expiring_notice', { n: shop.planDaysLeft ?? 0 }) };
+  if (shop.planState === 'expired') return { tone: 'border-danger-line bg-danger-soft text-danger', text: t('billing.expired_notice') };
+  if (shop.planState === 'none') return { tone: 'border-danger-line bg-danger-soft text-danger', text: t('billing.none_notice') };
+  return null;
+});
 
 // Options this shop uses (from the dashboard); their menu entries show only then.
 const features = ref(new Set<AdminFeature>());
@@ -105,7 +127,11 @@ const loadBadges = async () => {
     }
     const dash = await reportRepository.getDashboard();
     badges.value = {
-      '/admin/shops': authStore.isPlatformAdmin ? ((dash.pending as any).pendingShops ?? 0) : 0,
+      '/admin/shops': authStore.isPlatformAdmin ? (dash.pending.pendingShops ?? 0) : 0,
+      '/admin/subscriptions': authStore.isPlatformAdmin ? (dash.pending.planPayments ?? 0) : 0,
+      '/admin/kyc': authStore.isPlatformAdmin ? (dash.pending.kycPending ?? 0) : 0,
+      '/admin/product-reports': authStore.isPlatformAdmin ? (dash.pending.reportsOpen ?? 0) : 0,
+      '/admin/disputes': dash.pending.disputesWaiting ?? 0,
       '/admin/error-logs': authStore.isPlatformAdmin ? (dash.pending.errorsOpen ?? 0) : 0,
       '/admin/orders': dash.pending.slipsToCheck,
       '/admin/chat': dash.pending.unreadChats ?? 0,
@@ -132,7 +158,7 @@ const describe = (a: OrderAlert) => ({
 const { alerts, soundOn, toggleSound, dismiss } = useOrderAlerts(() => void loadBadges(), describe);
 onOrderActivity(() => void loadBadges());
 onBadgesRefresh(() => void loadBadges());
-onLiveWork(['error_log', 'shop', 'stock_import', 'stock_adjustment', 'expense', 'product'], () => void loadBadges());
+onLiveWork(['error_log', 'shop', 'shop_subscription', 'shop_kyc', 'dispute', 'stock_import', 'stock_adjustment', 'expense', 'product'], () => void loadBadges());
 const { connect: connectChat } = useChatSocket({
   onMessage() {
     void loadBadges();

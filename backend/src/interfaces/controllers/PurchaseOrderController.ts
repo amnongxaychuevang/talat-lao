@@ -1,3 +1,4 @@
+import stockAdjustmentRepository from '../../infrastructure/repositories/StockAdjustmentRepository';
 import purchaseOrderRepository from '../../infrastructure/repositories/PurchaseOrderRepository';
 import supplierRepository from '../../infrastructure/repositories/SupplierRepository';
 import stockImportRepository from '../../infrastructure/repositories/StockImportRepository';
@@ -26,6 +27,12 @@ const view = (po: any, role: string) => {
   };
 };
 
+// A purchase order lists only products of its own shop.
+async function requireOwnProducts(shopId: number, items: { productId: number }[]) {
+  const ids = [...new Set(items.map((i) => i.productId))];
+  if ((await stockAdjustmentRepository.countProducts(ids, shopId)) !== ids.length) throw notFound('Some products were not found');
+}
+
 class PurchaseOrderController {
   async list(req: any, res: any, next: any) {
     try {
@@ -53,8 +60,9 @@ class PurchaseOrderController {
     try {
       const shopId = requireShopId(req);
       const supplier = await supplierRepository.find(req.body.supplierId);
-      if (!supplier || (supplier.shopId && supplier.shopId !== shopId)) throw notFound('Supplier not found');
+      if (!supplier || supplier.shopId !== shopId) throw notFound('Supplier not found');
       const items = req.body.items.map((l: any) => ({ productId: l.productId, qty: l.qty, costPerUnit: l.costPerUnit ?? 0 }));
+      await requireOwnProducts(shopId, items);
       const po = await purchaseOrderRepository.create({
         supplierId: supplier.supplierId, shopId, expectedAt: req.body.expectedAt ?? null, note: req.body.note || null,
         createdBy: req.user.userId, totalCost: poTotal(items), items,
@@ -74,6 +82,11 @@ class PurchaseOrderController {
       if (!before || (sid && before.shopId !== sid)) throw notFound('Purchase order not found');
       if (!poEditable(before.status as PurchaseOrderStatus)) throw fail('Only a draft purchase order can be changed', 409);
       const items = req.body.items?.map((l: any) => ({ productId: l.productId, qty: l.qty, costPerUnit: l.costPerUnit ?? 0 }));
+      if (items) await requireOwnProducts(before.shopId, items);
+      if (req.body.supplierId !== undefined) {
+        const supplier = await supplierRepository.find(req.body.supplierId);
+        if (!supplier || supplier.shopId !== before.shopId) throw notFound('Supplier not found');
+      }
       const po = await purchaseOrderRepository.update(poId, {
         supplierId: req.body.supplierId, expectedAt: req.body.expectedAt, note: req.body.note,
         ...(items ? { items, totalCost: poTotal(items) } : {}),
@@ -119,8 +132,8 @@ class PurchaseOrderController {
         note: po.note ? `${po.poNo} · ${po.note}` : po.poNo,
         supplierId: po.supplierId,
         poId,
-        shopId: po.shopId ?? requireShopId(req),
-      } as any, { userId: req.user.userId, canSetCost: true });
+        shopId: po.shopId,
+      }, { userId: req.user.userId, canSetCost: true });
       audit(req, 'status_change', 'purchase_order', poId, { from: po.status, to: 'received', importNo: bill.importNo });
       audit(req, 'create', 'stock_import', bill.importId, { importNo: bill.importNo, poNo: po.poNo });
       res.json({ success: true, data: { order: view((await purchaseOrderRepository.get(poId))!, effectiveRole(req.user) ?? req.user.role), importId: bill.importId, importNo: bill.importNo } });

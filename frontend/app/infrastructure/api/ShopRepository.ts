@@ -1,3 +1,4 @@
+import type { KycStatus } from '../../domain/models/Trust';
 import { useApiClient } from './apiClient';
 import { API_ENDPOINTS, path } from './endpoints';
 import type { ApiResponse } from './types';
@@ -41,9 +42,14 @@ export interface RegisterShopInput {
 export type UpdateShopInput = Partial<Omit<RegisterShopInput, 'slug'>> & {
   commissionRate?: number;
   isActive?: boolean;
+  /** Invoices: taxpayer number and whether prices include VAT. */
+  taxId?: string | null;
+  vatRegistered?: boolean;
 };
 
 export interface ShopAdminSummary extends Omit<ShopSummary, 'memberRole'> {
+  /** The owner identity check; null = not sent yet. */
+  kycStatus?: KycStatus | null;
   orderCount: number;
   grossSales: number;
   commissionAmount: number;

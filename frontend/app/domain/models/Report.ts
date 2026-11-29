@@ -48,7 +48,13 @@ export interface Dashboard {
   /** How many products on sale are at or under lowStockAt pieces (the list above is the first few). */
   lowStockCount: number;
   lowStockAt: number;
-  pending: { stockImports: number; stockAdjustments: number; expenses: number; slipsToCheck: number; codToCollect?: number; errorsOpen?: number; unreadChats?: number };
+  pending: {
+    stockImports: number; stockAdjustments: number; expenses: number; slipsToCheck: number; codToCollect?: number; errorsOpen?: number; unreadChats?: number;
+    /** Platform admin: shops waiting for approval, and shops' package payments waiting to be checked. */
+    pendingShops?: number; planPayments?: number;
+    /** Trust & safety: identity checks and product reports (platform), complaints waiting (shop: open, platform: escalated). */
+    kycPending?: number; reportsOpen?: number; disputesWaiting?: number;
+  };
   /** Lots expired or expiring soon; tracking is false when no product tracks expiry. */
   expiry: ExpirySummary & { tracking: boolean };
   generatedAt: string;

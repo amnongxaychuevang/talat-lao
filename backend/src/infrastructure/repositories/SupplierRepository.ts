@@ -29,7 +29,7 @@ class SupplierRepository {
     return prisma.supplier.findUnique({ where: { supplierId } });
   }
 
-  create(data: SupplierInput & { name: string }) {
+  create(data: SupplierInput & { name: string; shopId: number }) {
     return prisma.supplier.create({ data });
   }
 

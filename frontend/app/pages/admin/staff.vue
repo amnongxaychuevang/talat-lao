@@ -53,6 +53,8 @@
               <td>
                 <div class="flex items-center justify-end gap-1 whitespace-nowrap">
                   <button type="button" class="btn-ghost px-2" :aria-label="$t('common.edit')" @click="openEditor(u)"><AppIcon name="edit" class="h-4 w-4" /></button>
+                  <!-- Lost phone and recovery codes: two-step sign-in off, every device signed out -->
+                  <button v-if="u.userId !== authStore.user?.userId" type="button" class="btn-ghost px-2" :aria-label="$t('security.reset_2fa')" :title="$t('security.reset_2fa')" @click="resetTwoFactor(u)"><AppIcon name="shield" class="h-4 w-4" /></button>
                   <button v-if="u.userId !== authStore.user?.userId" type="button" :class="['btn-ghost px-2 w-20', u.isActive ? 'text-danger' : '']" @click="toggleBan(u)">
                     {{ u.isActive ? $t('account.ban') : $t('account.unban') }}
                   </button>
@@ -118,6 +120,7 @@ import { adminRepository, type AvailableEmployee } from '../../infrastructure/ap
 import { STAFF_ROLES, type Account, type Role } from '../../domain/models/User';
 import { useAuthStore } from '../../application/stores/auth';
 import { useDialog } from '../../composables/useDialog';
+import { securityRepository } from '../../infrastructure/api/SecurityRepository';
 import { useFormat } from '../../composables/useFormat';
 import { getErrorMessage } from '../../utils/errors';
 import { onLiveWork } from '../../composables/useOrderAlerts';
@@ -204,6 +207,16 @@ const save = async () => {
   } finally {
     saving.value = false;
   }
+};
+
+const resetTwoFactor = async (u: Account) => {
+  const ok = await dialog.confirm({
+    message: t('security.reset_2fa_confirm', { name: u.fullName || u.username }),
+    tone: 'danger',
+    confirmLabel: t('security.reset_2fa'),
+    onConfirm: () => securityRepository.resetTwoFactor(u.userId),
+  });
+  if (ok) void dialog.success(t('security.reset_done'));
 };
 
 const toggleBan = async (u: Account) => {

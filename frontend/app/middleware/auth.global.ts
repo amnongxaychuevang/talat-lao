@@ -21,7 +21,7 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const inAccount = to.path.startsWith('/account');
 
   if (!authStore.isAuthenticated) {
-    if (inAdmin || inAccount || to.path === '/sell') {
+    if (inAdmin || inAccount || to.path === '/sell' || to.path.startsWith('/invoice/')) {
       return navigateTo({ path: '/login', query: { redirect: to.fullPath } }, { replace: true });
     }
     return;

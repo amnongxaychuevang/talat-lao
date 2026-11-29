@@ -18,14 +18,12 @@ const emptySetting = (id: number) => ({
   shopPhone: null, unpaidCancelHours: DEFAULT_UNPAID_CANCEL_HOURS, updatedAt: null,
 });
 
-// Each shop has its own payment details (id = shopId), with fallback to shop #1 when unset.
+// Each shop has its own payment details (id = shopId); row 1 also holds the platform-wide settings
+// (unpaid-cancel hours, contact number). Customers pay each shop directly, so a shop's details never
+// fall back to another shop's account: an empty shop shows no account at all.
 class PaymentSettingRepository {
-  async get(shopId = SETTING_ID, fallbackToDefault = true) {
+  async get(shopId = SETTING_ID) {
     const row = await prisma.paymentSetting.findUnique({ where: { id: shopId } });
-    if (row && (row.qrImageUrl || row.accountNo || row.bankName || !fallbackToDefault)) return row;
-    if (fallbackToDefault && shopId !== SETTING_ID) {
-      return (await prisma.paymentSetting.findUnique({ where: { id: SETTING_ID } })) ?? emptySetting(SETTING_ID);
-    }
     return row ?? emptySetting(shopId);
   }
 

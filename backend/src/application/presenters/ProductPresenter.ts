@@ -44,6 +44,9 @@ export function presentProduct(product: any, role?: string | null, tiers: PriceT
 
   if (role === ROLES.admin || role === ROLES.employee) {
     view.stockQty = product.stockQty;
+    // Taken down by the platform: the shop sees why.
+    view.blockedAt = product.blockedAt ?? null;
+    view.blockedReason = product.blockedReason ?? null;
     view.tracksExpiry = !!product.tracksExpiry;
     view.mfgDate = product.mfgDate ? (product.mfgDate instanceof Date ? product.mfgDate.toISOString().slice(0, 10) : String(product.mfgDate).slice(0, 10)) : null;
     view.expiryDate = product.expiryDate ? (product.expiryDate instanceof Date ? product.expiryDate.toISOString().slice(0, 10) : String(product.expiryDate).slice(0, 10)) : null;

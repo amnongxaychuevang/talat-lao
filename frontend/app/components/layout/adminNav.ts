@@ -35,6 +35,9 @@ export const ADMIN_NAV: AdminNavSection[] = [
   { key: 'overview', hideHeader: true, items: [
     { to: '/admin', key: 'nav.dashboard', icon: 'dashboard', roles: SALES },
     { to: '/admin/shops', key: 'nav.shops', icon: 'store', roles: ADMIN, platformOnly: true },
+    { to: '/admin/subscriptions', key: 'nav.subscriptions', icon: 'credit-card', roles: ADMIN, platformOnly: true },
+    { to: '/admin/kyc', key: 'nav.kyc', icon: 'shield', roles: ADMIN, platformOnly: true },
+    { to: '/admin/product-reports', key: 'nav.product_reports', icon: 'flag', roles: ADMIN, platformOnly: true },
   ] },
   { key: 'sales', icon: 'cart', collapsible: true, items: [
     { to: '/admin/orders', key: 'nav.orders', icon: 'receipt', roles: SALES, shopOnly: true },
@@ -49,8 +52,12 @@ export const ADMIN_NAV: AdminNavSection[] = [
   { key: 'people', icon: 'users', collapsible: true, items: [
     { to: '/admin/customers', key: 'nav.customers', icon: 'users', roles: SALES },
     { to: '/admin/chat', key: 'nav.chat', icon: 'chat', roles: SALES, shopOnly: true },
+    { to: '/admin/disputes', key: 'nav.disputes', icon: 'flag', roles: SALES },
+    { to: '/admin/shop-reviews', key: 'nav.shop_reviews', icon: 'star', roles: ADMIN },
     { to: '/admin/reviews', key: 'nav.reviews', icon: 'star', roles: ADMIN },
     { to: '/admin/coupons', key: 'nav.coupons', icon: 'ticket', roles: ADMIN, shopOnly: true },
+    { to: '/admin/deals', key: 'nav.deals', icon: 'tag', roles: ADMIN, shopOnly: true },
+    { to: '/admin/lives', key: 'nav.lives', icon: 'monitor', roles: ADMIN, shopOnly: true },
   ] },
   { key: 'money', icon: 'wallet', collapsible: true, items: [
     { to: '/admin/expenses', key: 'nav.expenses', icon: 'wallet', roles: SALES, shopOnly: true },
@@ -68,6 +75,7 @@ export const ADMIN_NAV: AdminNavSection[] = [
     { to: '/admin/staff', key: 'nav.staff', icon: 'user', roles: ADMIN, platformOnly: true },
     { to: '/admin/roles', key: 'nav.roles', icon: 'shield', roles: ADMIN, platformOnly: true },
     { to: '/admin/audit-logs', key: 'nav.auditLogs', icon: 'list', roles: ADMIN, platformOnly: true },
+    { to: '/admin/security-log', key: 'nav.security_log', icon: 'key', roles: ADMIN, platformOnly: true },
     { to: '/admin/error-logs', key: 'nav.error_logs', icon: 'alert', roles: ADMIN, platformOnly: true },
   ] },
   { key: 'system', icon: 'adjustments', collapsible: true, items: [
@@ -75,6 +83,8 @@ export const ADMIN_NAV: AdminNavSection[] = [
     { to: '/admin/settings/shop', key: 'nav.shop_profile', icon: 'home', roles: ADMIN },
     { to: '/admin/settings/pages', key: 'nav.info_pages', icon: 'edit', roles: ADMIN, platformOnly: true },
     { to: '/admin/settings/payment', key: 'nav.payment', icon: 'credit-card', roles: ADMIN, shopOnly: true },
+    { to: '/admin/billing', key: 'nav.billing', icon: 'ticket', roles: ADMIN, shopOnly: true },
+    { to: '/admin/settings/billing', key: 'nav.billing_settings', icon: 'wallet', roles: ADMIN, platformOnly: true },
     { to: '/admin/settings/facebook', key: 'nav.facebook_ai', icon: 'chat', roles: ADMIN, shopOnly: true },
     { to: '/admin/settings/loyalty', key: 'nav.loyalty', icon: 'star', roles: ADMIN, platformOnly: true },
   ] },

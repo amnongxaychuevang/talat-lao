@@ -1,3 +1,4 @@
+import type { PlanState } from './Billing';
 import type { ProfileAddress } from './Address';
 
 export type Role = 'admin' | 'employee' | 'pack_team' | 'customer';
@@ -22,6 +23,15 @@ export interface ShopSummary {
   commissionRate: number;
   isActive: boolean;
   memberRole: ShopMemberRole;
+  /** The shop's trial or paid package (see domain/models/Billing.ts). */
+  planEndsAt?: string | null;
+  planState?: PlanState;
+  planDaysLeft?: number;
+  /** For invoices: taxpayer number, and whether prices include VAT. */
+  taxId?: string | null;
+  vatRegistered?: boolean;
+  /** Buyers' stars for the shop (shop list and shop page). */
+  rating?: { average: number | null; count: number };
 }
 
 /** The signed-in account as the auth endpoints return it. */

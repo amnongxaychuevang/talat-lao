@@ -39,3 +39,16 @@ export const uploadOptionalImage = (field: string, maxMb = 5) => (req, res, next
 };
 
 export default uploadImage;
+
+/** Several named image fields in one form (e.g. both sides of an ID card); `required` must be present. */
+export const uploadImageFields = (fields: string[], required: string[] = [], maxMb = 8) => (req, res, next) => {
+  uploaderFor(maxMb).fields(fields.map((name) => ({ name, maxCount: 1 })))(req, res, (err) => {
+    if (err) {
+      const message = err.code === 'LIMIT_FILE_SIZE' ? `Image must be ${maxMb} MB or smaller` : err.message;
+      return res.status(400).json({ success: false, message });
+    }
+    const missing = required.filter((f) => !req.files?.[f]?.[0]);
+    if (missing.length) return res.status(400).json({ success: false, message: 'Please attach an image' });
+    next();
+  });
+};

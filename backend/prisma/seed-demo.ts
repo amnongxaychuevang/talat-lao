@@ -184,7 +184,7 @@ const ENGLISH: Record<string, [string, string]> = {
 };
 
 // Adds the extra demo SKUs that are missing (safe to run again), with one approved receiving bill for their stock.
-async function seedExtraCatalogue(adminId: number) {
+async function seedExtraCatalogue(adminId: number, shopId: number) {
   const categoryId = new Map<string, number>();
   for (const [i, name] of CATEGORIES.entries()) {
     const existing = await prisma.category.findUnique({ where: { name } });
@@ -194,11 +194,11 @@ async function seedExtraCatalogue(adminId: number) {
   const have = new Set((await prisma.product.findMany({ where: { sku: { in: wanted.map((w) => w.sku) } }, select: { sku: true } })).map((p) => p.sku));
   const lines: { productId: number; qty: number; costPerUnit: number }[] = [];
   for (const w of wanted.filter((x) => !have.has(x.sku))) {
-    const p = await productRepository.create({ sku: w.sku, name: w.name, categoryId: categoryId.get(w.category), color: w.colour, colorEn: colorEnFor(w.colour), size: w.size || null, standardPrice: w.price } as any);
+    const p = await productRepository.create({ sku: w.sku, name: w.name, categoryId: categoryId.get(w.category), color: w.colour, colorEn: colorEnFor(w.colour), size: w.size || null, standardPrice: w.price, shopId } as any);
     if (w.qty > 0) lines.push({ productId: p.productId, qty: w.qty, costPerUnit: w.cost });
   }
   if (lines.length) {
-    const bill = await new SaveStockImportUseCase(stockImportRepository).create({ lines, note: 'ສິນຄ້າໃໝ່ ເພີ່ມເຂົ້າຮ້ານ' }, { userId: adminId, canSetCost: true });
+    const bill = await new SaveStockImportUseCase(stockImportRepository).create({ lines, note: 'ສິນຄ້າໃໝ່ ເພີ່ມເຂົ້າຮ້ານ', shopId }, { userId: adminId, canSetCost: true });
     await new ReviewStockImportUseCase(stockImportRepository).approve(bill.importId, adminId);
     await prisma.stockImport.update({ where: { importId: bill.importId }, data: { createdAt: daysAgo(25, 9), approvedAt: daysAgo(25, 10) } });
   }
@@ -252,7 +252,7 @@ async function seedProductDetails() {
 // Recent sales for the dashboard: a demo seeded weeks ago has nothing in "the last 14 days".
 // Only when the last 10 days hold fewer than 10 bills. Goes through the real use-cases (stock, cost,
 // totals stay right); a fixed pseudo-random sequence, so every run makes the same kind of month.
-async function seedRecentSales(adminId: number) {
+async function seedRecentSales(adminId: number, shopId: number) {
   const recent = await prisma.order.count({ where: { createdAt: { gte: daysAgo(10, 0) } } });
   if (recent >= 10) return;
 
@@ -283,7 +283,7 @@ async function seedRecentSales(adminId: number) {
         if (rand() < 0.25 && employee) {
           // A walk-in or WhatsApp bill keyed in at the shop, paid on the spot.
           const c = pickOne(customers);
-          orderId = (await createPos.execute({ userId: employee.userId, role: 'employee' }, { customerId: c.userId, items: lines, courier: 'pickup', paid: true, staffNote: 'ສັ່ງທາງ WhatsApp' })).orderId;
+          orderId = (await createPos.execute({ userId: employee.userId, role: 'employee', shopId, shopRole: 'staff' }, { customerId: c.userId, items: lines, courier: 'pickup', paid: true, staffNote: 'ສັ່ງທາງ WhatsApp' })).orderId;
           // Reports count a bill on the day it was paid: that day, not today.
           await prisma.order.update({ where: { orderId }, data: { paidAt: when } });
         } else {
@@ -292,7 +292,7 @@ async function seedRecentSales(adminId: number) {
           orderId = (await createOrder.execute(account ? { userId: account.userId, role: 'customer' } : {}, {
             items: lines, courier: pickOne([...COURIERS]), recipientName: c.fullName, contactPhone: c.phone,
             address: profileAddress(c), destinationBranch: `ສາຂາ${c.district}`,
-          })).orderId;
+          }))[0].orderId;
           // Older bills have travelled further along; today's may still wait for payment.
           const stop = day > 4 ? 'shipped' : day > 2 ? 'packed' : day > 0 ? 'confirmed' : rand() < 0.5 ? 'paid' : null;
           for (const status of FLOW) {
@@ -312,13 +312,23 @@ async function seedRecentSales(adminId: number) {
   console.log(`Demo recent sales: ${made} bills over the last 30 days.`);
 }
 
+// The demo shop everything below belongs to (marketplace: every product, bill and stock bill has a shop).
+async function demoShop() {
+  const existing = await prisma.shop.findFirst({ where: { deletedAt: null }, orderBy: { shopId: 'asc' } });
+  if (existing) return existing;
+  return prisma.shop.create({
+    data: { name: 'ຂາຍດີ', nameEn: 'KhaiDee', slug: 'main-shop', isActive: true, planEndsAt: new Date(Date.now() + 90 * 86_400_000) },
+  });
+}
+
 async function main() {
   await seedPaymentDetails();
   if (await prisma.user.findUnique({ where: { username: 'demo_employee' } })) {
     const firstAdmin = await prisma.user.findFirst({ where: { role: 'admin' }, orderBy: { userId: 'asc' } });
-    if (firstAdmin) await seedExtraCatalogue(firstAdmin.userId);
+    const shop = await demoShop();
+    if (firstAdmin) await seedExtraCatalogue(firstAdmin.userId, shop.shopId);
     await seedProductDetails();
-    if (firstAdmin) await seedRecentSales(firstAdmin.userId);
+    if (firstAdmin) await seedRecentSales(firstAdmin.userId, shop.shopId);
     console.log('Demo data is already there — only missing product details were filled in.');
     return;
   }
@@ -331,7 +341,15 @@ async function main() {
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 10);
   const employee = await userRepository.create({ username: 'demo_employee', passwordHash, role: 'employee', fullName: 'ນ້ອງແກ້ວ (ພະນັກງານ)', phone: '02000000001' });
   await userRepository.create({ username: 'demo_pack', passwordHash, role: 'pack_team', fullName: 'ອ້າຍຕຸ້ຍ (ທີມແພັກ)', phone: '02000000002' });
-  const asEmployee = { userId: employee.userId, role: 'employee' };
+  const shop = await demoShop();
+  const shopId = shop.shopId;
+  const packer = await prisma.user.findUniqueOrThrow({ where: { username: 'demo_pack' } });
+  // Back-office rights come from the shop membership.
+  await prisma.shopMember.createMany({ data: [
+    { shopId, userId: employee.userId, role: 'staff' },
+    { shopId, userId: packer.userId, role: 'pack_team' },
+  ], skipDuplicates: true });
+  const asEmployee = { userId: employee.userId, role: 'employee', shopId, shopRole: 'staff' };
   const customers = [];
   for (const c of CUSTOMERS) customers.push(await userRepository.create({ ...c, passwordHash, role: 'customer' }));
   const [souk, malee, vilay, somchai] = customers;
@@ -344,10 +362,10 @@ async function main() {
   }
   const product = new Map<string, number>();
   for (const [sku, name, category, color, size, price] of PRODUCTS) {
-    const p = await productRepository.create({ sku, name, categoryId: categoryId.get(category), color, colorEn: colorEnFor(color), size: size || null, standardPrice: price } as any);
+    const p = await productRepository.create({ sku, name, categoryId: categoryId.get(category), color, colorEn: colorEnFor(color), size: size || null, standardPrice: price, shopId } as any);
     product.set(sku, p.productId);
   }
-  await seedExtraCatalogue(admin.userId);
+  await seedExtraCatalogue(admin.userId, shopId);
   await seedProductDetails();
 
   // ── Stock in: a first big round 30 days ago, a second round 10 days ago (re-averages cost) ──
@@ -358,18 +376,19 @@ async function main() {
   const firstRound = await saveImport.create({
     lines: PRODUCTS.filter((p) => p[7] > 0).map(([sku, , , , , , cost, qty]) => ({ productId: product.get(sku)!, qty, costPerUnit: cost })),
     note: 'ລັອດທຳອິດ ເປີດຮ້ານ',
+    shopId,
   }, adminCost);
   await reviewImport.approve(firstRound.importId, admin.userId);
   const restock = [
     { productId: product.get('TS-WHT-M')!, qty: 60, costPerUnit: 52000 },
     { productId: product.get('TS-BLK-M')!, qty: 60, costPerUnit: 55000 },
   ];
-  const secondRound = await saveImport.create({ lines: restock, note: 'ເຕີມເສື້ອຢືດຂາຍດີ' }, employeeCost);
+  const secondRound = await saveImport.create({ lines: restock, note: 'ເຕີມເສື້ອຢືດຂາຍດີ', shopId }, employeeCost);
   // The employee leaves cost blank; the admin fills it in and approves.
   await saveImport.update(secondRound.importId, { lines: restock }, adminCost);
   await reviewImport.approve(secondRound.importId, admin.userId);
   // One still waiting for the admin (shows on the dashboard).
-  await saveImport.create({ lines: [{ productId: product.get('BG-SLING-BLK')!, qty: 30 }], note: 'ຂອງເຂົ້າມື້ນີ້ ລໍແອັດມິນໃສ່ຕົ້ນທຶນ' }, employeeCost);
+  await saveImport.create({ lines: [{ productId: product.get('BG-SLING-BLK')!, qty: 30 }], note: 'ຂອງເຂົ້າມື້ນີ້ ລໍແອັດມິນໃສ່ຕົ້ນທຶນ', shopId }, employeeCost);
   await prisma.stockImport.update({ where: { importId: firstRound.importId }, data: { createdAt: daysAgo(30, 9), approvedAt: daysAgo(30, 10) } });
   await prisma.stockImport.update({ where: { importId: secondRound.importId }, data: { createdAt: daysAgo(10, 9), approvedAt: daysAgo(10, 10) } });
 
@@ -435,13 +454,13 @@ async function main() {
 
   const orders: number[] = [];
   for (const p of plan) {
-    const order = await createOrder.execute(p.who, p.input);
+    const [order] = await createOrder.execute(p.who, p.input);
     await advance(order.orderId, p.stop, daysAgo(p.days, 10 + (orders.length % 8)));
     orders.push(order.orderId);
   }
 
   // Promotion "buy 3 get 1": the customer ordered 4, the employee makes one of them free.
-  const promo = await createOrder.execute(asCustomer(malee), { items: [line('TS-BLK-M', 4)], courier: 'anousith', ...shipTo(CUSTOMERS[1]) });
+  const [promo] = await createOrder.execute(asCustomer(malee), { items: [line('TS-BLK-M', 4)], courier: 'anousith', ...shipTo(CUSTOMERS[1]) });
   const promoLine = promo.items[0];
   await updateBill.execute(promo.orderId, asEmployee, {
     items: [
@@ -457,12 +476,12 @@ async function main() {
   await prisma.order.update({ where: { orderId: pos.orderId }, data: { createdAt: daysAgo(2, 15), paidAt: daysAgo(2, 15) } });
 
   // One cancelled order: its stock went back on the shelf.
-  const cancelled = await createOrder.execute({}, { items: [line('HT-CAP-BLK', 2)], courier: 'anousith', ...guest });
+  const [cancelled] = await createOrder.execute({}, { items: [line('HT-CAP-BLK', 2)], courier: 'anousith', ...guest });
   await changeStatus.execute(cancelled.orderId, asAdmin, { status: 'cancelled' });
   await prisma.order.update({ where: { orderId: cancelled.orderId }, data: { createdAt: daysAgo(5, 13) } });
 
   // ── Money ──
-  await reportRepository.addAdjustment({ type: 'opening', amount: 80000000, note: 'ເງິນທຶນເປີດຮ້ານ', occurredAt: daysAgo(31, 9) }, admin.userId);
+  await reportRepository.addAdjustment({ type: 'opening', amount: 80000000, note: 'ເງິນທຶນເປີດຮ້ານ', occurredAt: daysAgo(31, 9), shopId }, admin.userId);
   const expenses: [string, number, string, number, boolean][] = [
     ['ຄ່າເຊົ່າໜ້າຮ້ານ', 5200000, 'rent', 28, true],
     ['ຄ່າໄຟເດືອນນີ້', 950000, 'electricity', 7, true],
@@ -470,7 +489,7 @@ async function main() {
     ['ຄ່ານ້ຳ', 120000, 'water', 2, false], // employee's, still waiting for approval
   ];
   for (const [title, amount, category, days, approved] of expenses) {
-    const row = await expenseRepository.create({ title, amount, category }, approved ? admin.userId : employee.userId, approved);
+    const row = await expenseRepository.create({ title, amount, category, shopId }, approved ? admin.userId : employee.userId, approved);
     await prisma.expense.update({ where: { expenseId: row.expenseId }, data: { createdAt: daysAgo(days, 16), ...(approved ? { approvedAt: daysAgo(days, 17) } : {}) } });
   }
 

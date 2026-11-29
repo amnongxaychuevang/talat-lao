@@ -4,7 +4,7 @@ import { fail } from '../../../domain/errors';
 import { ROLES } from '../../../domain/roles';
 import type { IRefreshTokenRepository, IUserRepository } from '../../../domain/interfaces/IUserRepository';
 import { usernameFromEmail } from './GoogleSignInUseCase';
-import { signAccessToken, sessionUser } from './tokens';
+import { openSession, type ClientInfo } from './session';
 
 export interface RegisterInput {
   identifier?: string;
@@ -44,7 +44,7 @@ class RegisterCustomerUseCase {
     return candidate;
   }
 
-  async execute(input: RegisterInput, userAgent?: string) {
+  async execute(input: RegisterInput, client: ClientInfo = {}) {
     let username = input.username?.trim() || '';
     let email = input.email?.trim() || undefined;
     let phone = input.phone?.trim() || undefined;
@@ -83,8 +83,7 @@ class RegisterCustomerUseCase {
       passwordHash: await bcrypt.hash(password, 10),
     });
 
-    const { rawToken: refreshToken } = await this.refreshTokenRepository.issue(user.userId, userAgent);
-    return { token: signAccessToken(user), refreshToken, user: sessionUser(user) };
+    return openSession(this.refreshTokenRepository, user, client);
   }
 }
 

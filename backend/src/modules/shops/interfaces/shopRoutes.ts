@@ -47,6 +47,8 @@ const shopUpdateSchema = z.object({
   payoutAccount: z.unknown().optional(),
   commissionRate: z.number().min(0).max(100).optional(),
   isActive: z.boolean().optional(),
+  taxId: z.string().trim().max(30).optional().nullable(),
+  vatRegistered: z.boolean().optional(),
 });
 
 const shopMemberAddSchema = z.object({
@@ -58,6 +60,7 @@ const shopRoutes = Router();
 
 shopRoutes.get('/shops', optionalToken, shopController.list);
 shopRoutes.get('/shops/my', verifyToken, shopController.mine);
+shopRoutes.get('/shops/my/pending', verifyToken, shopController.minePending);
 shopRoutes.get('/shops/admin/overview', verifyToken, PLATFORM_ADMIN, shopController.adminOverview);
 shopRoutes.get('/shops/:slug', shopController.getBySlug);
 shopRoutes.post('/shops/upload', verifyToken, uploadImage('image', 5), shopController.uploadImage);

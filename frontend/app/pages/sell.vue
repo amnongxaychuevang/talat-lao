@@ -173,15 +173,25 @@
         </div>
       </div>
     </div>
+
+    <!-- Shops waiting for approval: the owner sends their identity check (KYC) here -->
+    <div v-if="pendingShops.length" class="w-full max-w-5xl mx-auto px-4 md:px-0 py-4 flex flex-col gap-4">
+      <div v-for="s in pendingShops" :key="s.shopId" class="flex flex-col gap-2">
+        <p class="text-sm font-semibold">{{ s.name }} <span class="badge-warning ml-1">{{ $t('shop_approval.pending') }}</span></p>
+        <KycForm :shop-id="s.shopId" @sent="loadPending" />
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useAuthStore } from '../application/stores/auth';
 import { useShop } from '../composables/useShop';
 import { useMediaUrl } from '../composables/useMediaUrl';
 import ShopOnboardingForm from '../components/shop/ShopOnboardingForm.vue';
+import KycForm from '../components/shop/KycForm.vue';
+import { trustRepository, type PendingShop } from '../infrastructure/api/TrustRepository';
 
 const authStore = useAuthStore();
 const { name: brand } = useShop();
@@ -190,9 +200,18 @@ const creating = useState('sell-creating', () => false);
 const pendingCreated = ref(false);
 onBeforeUnmount(() => { creating.value = false; });
 
+// Shops this user opened that wait for the platform: each needs the owner identity check.
+const pendingShops = ref<PendingShop[]>([]);
+const loadPending = async () => {
+  if (!authStore.isAuthenticated) return;
+  pendingShops.value = await trustRepository.getPendingShops().catch(() => []);
+};
+onMounted(loadPending);
+
 const onCreated = () => {
   creating.value = false;
   pendingCreated.value = true;
+  void loadPending();
 };
 
 const goToShop = (shopId: number) => {

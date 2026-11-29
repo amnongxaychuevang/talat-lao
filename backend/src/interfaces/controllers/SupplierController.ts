@@ -21,7 +21,7 @@ class SupplierController {
 
   async create(req: any, res: any, next: any) {
     try {
-      const supplier = await supplierRepository.create({ ...clean(req.body), shopId: requireShopId(req) } as any);
+      const supplier = await supplierRepository.create({ ...clean(req.body), name: req.body.name, shopId: requireShopId(req) });
       audit(req, 'create', 'supplier', supplier.supplierId, req.body);
       res.status(201).json({ success: true, data: { supplier: view(supplier) } });
     } catch (error) {

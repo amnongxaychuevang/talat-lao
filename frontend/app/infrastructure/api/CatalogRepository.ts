@@ -125,6 +125,12 @@ export const catalogRepository = {
     return res.data.groups;
   },
 
+  /** Product page: "people who bought this also bought" (topped up with more from the shop). */
+  async getBoughtTogether(productId: number) {
+    const res = await useApiClient()<ApiResponse<{ groups: ProductGroup[] }>>(path(API_ENDPOINTS.sales.boughtTogether, { id: productId }));
+    return res.data.groups;
+  },
+
   async getProduct(productId: number) {
     const res = await useApiClient()<ApiResponse<{ product: Product }>>(path(API_ENDPOINTS.products.detail, { id: productId }));
     return res.data.product;
