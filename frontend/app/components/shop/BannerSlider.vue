@@ -40,6 +40,8 @@
       />
     </div>
   </section>
+  <!-- No banners yet: a built-in opener so the shop front never starts with a bare list -->
+  <HomeHero v-else-if="loaded" />
 </template>
 
 <script setup lang="ts">
@@ -48,11 +50,13 @@ import { settingsRepository } from '../../infrastructure/api/SettingsRepository'
 import { bannerSmall, type Banner } from '../../domain/models/Banner';
 import { useMediaUrl } from '../../composables/useMediaUrl';
 import { useLocalized } from '../../composables/useLocalized';
+import HomeHero from './HomeHero.vue';
 
 const NuxtLink = resolveComponent('NuxtLink');
 const media = useMediaUrl();
 const { pick } = useLocalized();
 const banners = ref<Banner[]>([]);
+const loaded = ref(false);
 const track = ref<HTMLElement | null>(null);
 const current = ref(0);
 const paused = ref(false);
@@ -80,6 +84,7 @@ onMounted(async () => {
   } catch {
     banners.value = [];
   }
+  loaded.value = true;
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (banners.value.length > 1 && !reduceMotion) {
     timer = setInterval(() => { if (!paused.value && !document.hidden) go(current.value + 1); }, 5000);

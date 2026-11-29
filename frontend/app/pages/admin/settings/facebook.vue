@@ -209,7 +209,7 @@
               v-for="preset in presets"
               :key="preset"
               type="button"
-              class="text-xs px-2.5 py-1 rounded-full bg-surface-2 hover:bg-surface-3 text-ink-muted transition-colors"
+              class="text-xs px-3 py-2 sm:px-2.5 sm:py-1 rounded-full bg-surface-2 hover:bg-surface-3 text-ink-muted transition-colors"
               @click="testMessage = preset"
             >
               {{ preset }}
@@ -291,7 +291,7 @@
                 <td class="text-right">
                   <button
                     type="button"
-                    class="btn-secondary h-7 px-2.5 text-xs"
+                    class="btn-secondary h-9 sm:h-7 px-2.5 text-xs"
                     @click="tryCfProduct(p.sku)"
                   >
                     {{ $t('facebook_ai.cf_try_btn') }}

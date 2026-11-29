@@ -48,6 +48,21 @@
       <button type="button" class="btn-ghost px-2 py-0.5 text-xs" :aria-label="$t('common.close')" @click="syncNotice = null"><AppIcon name="close" class="h-3.5 w-3.5" /></button>
     </div>
 
+    <!-- The last sale: print its receipt or open it; the till is already empty for the next customer -->
+    <div v-if="lastSale" class="panel px-4 py-3 border-success bg-success/10 flex flex-wrap items-center justify-between gap-3" role="status">
+      <div class="flex flex-col">
+        <span class="font-semibold text-success">{{ $t('pos.sale_done', { no: lastSale.orderNo }) }}</span>
+        <span class="text-xs text-ink-muted tnum">
+          {{ f.money(lastSale.total) }}<template v-if="lastSale.change !== null"> · {{ $t('pos.change') }} {{ f.money(lastSale.change) }}</template>
+        </span>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a :href="`/admin/receipt/${lastSale.orderId}?print=1`" target="_blank" rel="noopener" class="btn-primary h-9"><AppIcon name="print" class="h-4 w-4" />{{ $t('receipt.action') }}</a>
+        <NuxtLink :to="`/admin/orders/${lastSale.orderId}`" class="btn-secondary h-9">{{ $t('pos.open_bill') }}</NuxtLink>
+        <button type="button" class="btn-ghost h-9 px-2" :aria-label="$t('common.close')" @click="lastSale = null"><AppIcon name="close" class="h-4 w-4" /></button>
+      </div>
+    </div>
+
     <form class="grid gap-5 xl:grid-cols-[1fr_24rem] items-start" @submit.prevent="submit">
       <section class="panel overflow-hidden">
         <!-- Customer and product side by side on wide screens (one long box each was too wide) -->
@@ -106,6 +121,24 @@
             </tbody>
           </table>
         </div>
+        <!-- Quick tiles: tap to add one piece (the shop's products in stock; the search box above finds the rest) -->
+        <div v-if="tiles.length" class="px-5 py-3 border-t border-line">
+          <button type="button" class="flex w-full items-center justify-between text-sm font-semibold" :aria-expanded="showTiles" @click="toggleTiles">
+            {{ $t('pos.quick_tiles') }}
+            <AppIcon name="back" :class="['h-4 w-4 text-ink-muted transition-transform', showTiles ? 'rotate-90' : '-rotate-90']" />
+          </button>
+          <ul v-if="showTiles" class="mt-3 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
+            <li v-for="p in tiles" :key="p.productId">
+              <button type="button" class="w-full h-full rounded-lg border border-line bg-surface hover:border-primary active:scale-[0.98] transition flex flex-col overflow-hidden text-left" @click="add(p)">
+                <img v-if="p.imageUrl" :src="thumb(p.imageUrl) ?? undefined" alt="" class="aspect-square w-full object-cover bg-surface-2" loading="lazy">
+                <span v-else class="aspect-square w-full grid place-items-center bg-surface-2 text-ink-subtle"><AppIcon name="box" class="h-6 w-6" /></span>
+                <span class="px-1.5 pt-1 text-xs font-medium leading-tight line-clamp-2">{{ p.name }}<template v-if="p.color || p.size"> · {{ [p.color, p.size].filter(Boolean).join('/') }}</template></span>
+                <span class="px-1.5 pb-1.5 text-xs tnum font-semibold text-primary-ink">{{ f.money(p.promoPrice ?? p.standardPrice) }}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+
       </section>
 
       <aside class="panel p-5 flex flex-col gap-3 xl:sticky xl:top-24">
@@ -135,6 +168,24 @@
           <span>{{ $t('cod.cod') }}<template v-if="chosenRate.codFee"> (+{{ f.money(chosenRate.codFee) }})</template></span>
         </label>
 
+        <!-- Counter sale paid in cash: what the customer handed over, and the change -->
+        <div v-if="form.paid" class="flex flex-col gap-2 rounded-lg bg-surface-2 p-3">
+          <label class="flex items-center justify-between gap-2">
+            <span class="text-sm font-semibold">{{ $t('pos.received') }}</span>
+            <input v-model.number="received" type="number" min="0" step="1000" inputmode="numeric" class="input-field !w-36 text-right tnum" :placeholder="f.number(grandTotal)">
+          </label>
+          <div class="flex flex-wrap gap-1.5">
+            <button v-for="amt in cashShortcuts" :key="amt" type="button" class="btn-secondary h-8 px-2.5 text-xs tnum" @click="received = amt">{{ f.number(amt) }}</button>
+          </div>
+          <p v-if="received" :class="['flex justify-between text-sm font-bold tnum', change < 0 ? 'text-danger' : 'text-success']">
+            <span>{{ change < 0 ? $t('pos.short') : $t('pos.change') }}</span><span>{{ f.money(Math.abs(change)) }}</span>
+          </p>
+        </div>
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="autoPrint" type="checkbox">
+          <span>{{ $t('pos.auto_print') }}</span>
+        </label>
+
         <dl class="text-sm space-y-1 tnum border-t border-line pt-3">
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.subtotal') }}</dt><dd>{{ f.money(subtotal) }}</dd></div>
           <div class="flex justify-between"><dt class="text-ink-muted">{{ $t('checkout.shipping') }}</dt><dd>{{ f.money(shipping) }}</dd></div>
@@ -152,7 +203,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import CustomerPicker from '../../components/admin/CustomerPicker.vue';
 import ProductPicker from '../../components/admin/ProductPicker.vue';
 import AddressFields from '../../components/shop/AddressFields.vue';
@@ -163,6 +213,7 @@ import { customerRepository } from '../../infrastructure/api/CustomerRepository'
 import { shippingFee, unitPriceFor, type Courier, type PriceTier, type Product, type ShippingRate, shippingFor } from '../../domain/models/Catalog';
 import type { Customer } from '../../domain/models/User';
 import { useFormat } from '../../composables/useFormat';
+import { useThumbUrl } from '../../composables/useMediaUrl';
 import { getErrorMessage } from '../../utils/errors';
 import {
   cachePosProducts,
@@ -181,7 +232,6 @@ import {
 
 definePageMeta({ layout: 'admin' });
 
-const router = useRouter();
 const f = useFormat();
 const rates = ref<ShippingRate[]>([]);
 const customer = ref<Customer | null>(null);
@@ -215,6 +265,33 @@ const shipping = computed(() => {
   return rate ? shippingFor(rate, pieces.value, form.cod) : 0;
 });
 const grandTotal = computed(() => Math.max(0, subtotal.value - (form.discount || 0)) + shipping.value);
+
+// Cash at the counter: the change to give back, and quick amounts (exact, then round notes up).
+const received = ref<number | null>(null);
+const change = computed(() => (received.value || 0) - grandTotal.value);
+const cashShortcuts = computed(() => {
+  const total = Math.ceil(grandTotal.value);
+  if (!total) return [];
+  const ups = [10000, 50000, 100000].map((n) => Math.ceil(total / n) * n);
+  return [...new Set([total, ...ups])].slice(0, 4);
+});
+
+// After a sale the till stays here for the next customer; the receipt can print by itself.
+const lastSale = ref<{ orderId: number; orderNo: string; total: number; change: number | null } | null>(null);
+const AUTO_PRINT_KEY = 'talatlao.pos.autoPrint';
+const autoPrint = ref(false);
+watch(autoPrint, (on) => { try { localStorage.setItem(AUTO_PRINT_KEY, on ? '1' : '0'); } catch { /* private mode */ } });
+
+// Quick tiles: products in stock from the list loaded for offline scanning.
+const thumb = useThumbUrl();
+const allProducts = ref<Product[]>([]);
+const tiles = computed(() => allProducts.value.filter((p) => (p.stockQty ?? 0) > 0).slice(0, 24));
+const TILES_KEY = 'talatlao.pos.tiles';
+const showTiles = ref(true);
+const toggleTiles = () => {
+  showTiles.value = !showTiles.value;
+  try { localStorage.setItem(TILES_KEY, showTiles.value ? '1' : '0'); } catch { /* private mode */ }
+};
 
 const { t } = useI18n();
 // Scanner input: barcode or SKU, one piece per scan.
@@ -271,6 +348,7 @@ const resetBill = async () => {
   form.staffNote = '';
   form.paid = false;
   form.cod = false;
+  received.value = null;
   await clearPosDraft();
 };
 
@@ -365,6 +443,10 @@ onMounted(async () => {
     Object.assign(form, draft.form);
   }
 
+  try {
+    autoPrint.value = localStorage.getItem(AUTO_PRINT_KEY) === '1';
+    showTiles.value = localStorage.getItem(TILES_KEY) !== '0';
+  } catch { /* private mode */ }
   scanBox.value?.focus();
 
   if (isOnline.value) {
@@ -378,7 +460,10 @@ onMounted(async () => {
     // Pre-cache active shop products in IndexedDB for offline barcode scanning & searching
     void catalogRepository
       .getProducts({ limit: 200 })
-      .then((res) => cachePosProducts(res.products))
+      .then((res) => {
+        allProducts.value = res.products;
+        return cachePosProducts(res.products);
+      })
       .catch(() => {});
 
     if (queued.length) {
@@ -436,11 +521,19 @@ const submit = async () => {
     return;
   }
 
+  // Opened now, inside the click, so the browser does not block it as a pop-up; filled once the bill exists.
+  const printWindow = autoPrint.value ? window.open('', '_blank') : null;
   try {
     const order = await orderRepository.createPosOrder(payload);
-    await clearPosDraft();
-    await router.push(`/admin/orders/${order.orderId}`);
+    const total = grandTotal.value;
+    const givenChange = form.paid && received.value ? received.value - total : null;
+    await resetBill();
+    lastSale.value = { orderId: order.orderId, orderNo: order.orderNo, total, change: givenChange };
+    if (printWindow) printWindow.location.href = `/admin/receipt/${order.orderId}?print=1`;
+    await nextTick();
+    scanBox.value?.focus();
   } catch (err: unknown) {
+    printWindow?.close();
     // If the network dropped mid-request (no HTTP status code from server), save offline automatically
     const httpErr = err as { response?: unknown; statusCode?: number; status?: number } | null;
     const isNetworkDrop = !navigator.onLine || (!httpErr?.response && !httpErr?.statusCode && !httpErr?.status);

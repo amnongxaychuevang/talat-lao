@@ -559,3 +559,13 @@
     max-width: none !important;
   }
 }
+
+/* Touch screens: checkboxes and radios big enough to hit with a thumb (their labels stay tappable too). */
+@media (pointer: coarse) {
+  input[type='checkbox'],
+  input[type='radio'] {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+  }
+}

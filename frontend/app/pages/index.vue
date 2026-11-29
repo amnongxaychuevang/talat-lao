@@ -4,7 +4,7 @@
     <BannerSlider v-if="isPlainHome" />
 
     <!-- Categories: circular icon strip on plain home, compact chips when filtering -->
-    <section :aria-label="$t('shop.categories')">
+    <section id="categories" class="scroll-mt-20" :aria-label="$t('shop.categories')">
       <div class="flex items-center justify-between mb-3">
         <h2 class="text-base sm:text-lg font-bold text-ink">{{ $t('shop.categories') }}</h2>
         <button

@@ -484,7 +484,14 @@
     "saved_offline_notice": "Bill saved offline in IndexedDB — will auto-sync when internet returns",
     "sync_success": "Synced {count} offline bill(s) to the server",
     "sync_failed": "Failed to sync offline bills",
-    "not_found_offline": "Product not found in offline cache"
+    "not_found_offline": "Product not found in offline cache",
+    "sale_done": "Sold · bill {no}",
+    "change": "Change",
+    "short": "Still short",
+    "received": "Cash received",
+    "auto_print": "Print the receipt after each sale",
+    "open_bill": "Open bill",
+    "quick_tiles": "Products (tap to add)"
   },
   "pack": {
     "search_placeholder": "Order no. or tracking no.",
@@ -2078,5 +2085,14 @@
   },
   "seo": {
     "home_description": "TalatLao — an online marketplace of shops across Laos. Easy ordering, pay the shop directly, delivery nationwide."
+  },
+  "hero": {
+    "title": "Shops from all over Laos, in one place",
+    "subtitle": "Pick from many shops, pay the shop directly and follow your order any time.",
+    "shop_now": "Start shopping",
+    "open_shop": "Open your shop",
+    "point_pay": "Pay the shop directly",
+    "point_delivery": "Delivery nationwide",
+    "point_track": "Track your order 24/7"
   }
 }
